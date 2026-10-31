@@ -1,0 +1,35 @@
+# Generic RPC and Wi-Fi setup over BLE
+
+[← Back to the README](../README.md)
+
+Shelly Gen3 devices (for example the Bulb Gen3) take their Wi-Fi settings over Bluetooth, with
+no pairing or bonding. The bridge can do the same for any device that is not configured in
+YAML: it connects to the MAC you give it, sends one RPC call, hands you the reply and
+disconnects. Calls are queued, one at a time.
+
+```yaml
+button:
+  - platform: template
+    name: "Send Wi-Fi settings"
+    on_press:
+      - shelly_blu_bridge.wifi_setup:
+          id: ble_bridge
+          mac: "AA:BB:CC:00:00:03"
+          ssid: !secret wifi_ssid
+          password: !secret wifi_password
+          on_success:
+            - logger.log: "accepted"
+          on_error:
+            - logger.log:
+                format: "failed: %s"
+                args: [ 'x.c_str()' ]
+```
+
+`shelly_blu_bridge.rpc_call` sends any method (`method:`, optional `params:` as a JSON object
+string); `on_success` receives the raw reply JSON as `x`. `mac`, `ssid` and the rest accept
+lambdas, so the MAC can come from a text entity. See `examples/wifi_setup.yaml`.
+
+The call sequence matches a capture of the official app. The wire format is length-framed:
+write the 4-byte length to the TX control characteristic, the JSON to the data characteristic,
+then read the RX control characteristic until it holds a length and read that many bytes from
+the data characteristic. Passwords are never written to the log.

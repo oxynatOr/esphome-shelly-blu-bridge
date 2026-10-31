@@ -1,0 +1,27 @@
+# Roadmap
+
+Shelly BLU Bridge is a hobby project; this list shows direction, not promises or dates.
+
+## Supported today
+
+| Device | Model | Status |
+|---|---|---|
+| Door/Window | SBDW-002C | Passive BTHome (encrypted), pairing and key read-back |
+| Button1 | SBBT-002C | Events and settings |
+| Button Tough 1 | | Events, settings, provisioning |
+| RC Button 4 | SBBT-004CUS | Events, secure mode, provisioning |
+| Remote Control ZB | SBRC-005B | Buttons and wheel; Just-Works bond, no encrypted advertisements |
+| TRV | SBTR-001AEU | Works on older ESPHome, **does not build on ESPHome 2026.9** |
+
+## Next
+
+- [ ] Port `shelly_blu_trv` to the current ESPHome climate and string APIs
+- [ ] CI: `esphome config` for every example, compile for at least one board
+- [ ] Host-side unit tests for the BTHome parser that run in CI
+- [ ] A board file for a purpose-built case with status/pair LEDs and buttons
+
+## Later
+
+- [ ] More Shelly BLU models (H&T, Motion, Wall Switch) once a capture of each is available
+- [ ] Documentation of the pairing flow per device, with the log output to expect
+- [ ] Pairing status LED patterns that work without Home Assistant

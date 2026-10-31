@@ -1,0 +1,36 @@
+#!/bin/sh
+# Blocks what must never reach the repository: credentials, captures, private notes.
+# Enable once per clone:  git config core.hooksPath .githooks
+
+fail=0
+
+for f in $(git diff --cached --name-only --diff-filter=ACM); do
+  case "$f" in
+    secrets.yaml|*/secrets.yaml|local/*|.claude/*|docs/logo/*|*.btsnoop*|*.log|*.pcap*)
+      echo "pre-commit: refusing to commit '$f' (private or capture data)"
+      fail=1
+      ;;
+  esac
+done
+
+# Added lines only, the example secrets file excluded.
+added=$(git diff --cached -U0 --no-color -- . ':(exclude)secrets.yaml.example' | grep -E '^\+[^+]')
+
+# Credentials with a real-looking value (placeholders are YOUR_*, !secret, ${...}).
+if printf '%s\n' "$added" | grep -Eiq '(wifi_password|ap_password|ota_password|api_encryption_key|provisioningKey)[[:space:]]*[:=][[:space:]]*"?[A-Za-z0-9+/=_-]{12,}' &&
+   printf '%s\n' "$added" | grep -Ei '(wifi_password|ap_password|ota_password|api_encryption_key|provisioningKey)[[:space:]]*[:=]' | grep -Eviq 'YOUR_|!secret|\$\{'; then
+  echo "pre-commit: a staged line looks like a real credential (wifi/ap/ota password, API key, provisioningKey)"
+  fail=1
+fi
+
+# 32-hex-digit keys that are not one of the known placeholder values.
+keys=$(printf '%s\n' "$added" | grep -Eio '\b[0-9a-f]{32}\b' | grep -Eiv '^(00112233445566778899aabbccddeeff|ffeeddccbbaa99887766554433221100|0{32}|0123456789abcdef0123456789abcdef)$')
+if [ -n "$keys" ]; then
+  echo "pre-commit: a staged line contains a 32-hex-digit key that is not a known placeholder"
+  fail=1
+fi
+
+# Advisory only: the imported code base still has trailing whitespace in places.
+git diff --cached --check >/dev/null 2>&1 || echo "pre-commit: warning, staged changes contain whitespace errors (git diff --cached --check)"
+
+exit $fail

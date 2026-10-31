@@ -1,0 +1,22 @@
+# Shelly BLU Bridge example: put a Shelly device (e.g. Bulb Gen3) on Wi-Fi over Bluetooth
+#
+# Copy this file next to your secrets.yaml (see ../secrets.yaml.example). The device has to
+# be powered and in Bluetooth range of the bridge. Enter its MAC in Home Assistant, press
+# "Send Wi-Fi settings to Shelly device", read the result in the log.
+#
+# Swap the board line to match your hardware:
+#   ../boards/esp32dev.yaml  |  ../boards/esp32-c6-devkit.yaml  |  ../boards/esp32-c5-devkitc1.yaml
+
+substitutions:
+  devicename: "shelly-blu-bridge-rpc"
+  friendly_name: Shelly BLU Bridge RPC
+
+external_components:
+  - source: github://oxynatOr/esphome-shelly-blu-bridge@main
+    components: [shelly_blu_bridge]
+
+packages:
+  board: !include ../boards/esp32dev.yaml
+  base: !include ../packages/base.yaml
+  bridge: !include ../packages/bridge.yaml
+  rpc_tools: !include ../packages/rpc_tools.yaml

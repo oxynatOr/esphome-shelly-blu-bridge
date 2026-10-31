@@ -1,0 +1,123 @@
+import esphome.codegen as cg
+import esphome.config_validation as cv
+from esphome.components import climate, sensor, button
+from esphome.const import (
+    CONF_ID,
+    CONF_MAC_ADDRESS,
+    DEVICE_CLASS_BATTERY,
+    DEVICE_CLASS_TEMPERATURE,
+    STATE_CLASS_MEASUREMENT,
+    UNIT_CELSIUS,
+    UNIT_PERCENT,
+    ICON_RADIATOR,
+    ICON_BLUETOOTH,
+)
+
+DEPENDENCIES = ["shelly_blu_bridge"]
+AUTO_LOAD = ["sensor", "climate","button"]
+MULTI_CONF = True
+
+shelly_blu_ns = cg.esphome_ns.namespace("shelly_blu_bridge")
+shelly_blu_trv_ns = cg.esphome_ns.namespace("shelly_blu_trv")
+
+ShellyBluBridge = shelly_blu_ns.class_("ShellyBluBridge", cg.Component)
+ShellyBluTrv = shelly_blu_trv_ns.class_("ShellyBluTrv", cg.Component)
+ShellyBluTrvClimate = shelly_blu_trv_ns.class_(
+    "ShellyBluTrvClimate", climate.Climate, cg.Component
+)
+ShellyBluTrvPairingButton = shelly_blu_trv_ns.class_(
+    "ShellyBluTrvPairingButton", button.Button, cg.Component
+)
+
+CONF_BRIDGE_ID = "bridge_id"
+CONF_BTHOME_FORCE_UPDATE_COUNT = "bthome_force_update_count" 
+CONF_CLIMATE = "climate"
+CONF_BATTERY = "battery"
+CONF_VALVE_POSITION = "valve_position"
+CONF_TEMPERATURE = "temperature"
+CONF_PAIRING_BUTTON = "pairing_button"
+CONF_RPC_DATA_HANDLE = "rpc_data_handle"
+CONF_RPC_RX_HANDLE = "rpc_rx_handle"
+CONF_RPC_RX_CCCD_HANDLE = "rpc_rx_cccd_handle"
+CONF_RPC_TX_HANDLE = "rpc_tx_handle"
+
+CONFIG_SCHEMA = cv.Schema(
+    {
+        cv.GenerateID(): cv.declare_id(ShellyBluTrv),
+        cv.Required(CONF_BRIDGE_ID): cv.use_id(ShellyBluBridge),
+        cv.Required(CONF_MAC_ADDRESS): cv.mac_address,
+        cv.Optional(CONF_CLIMATE): climate.climate_schema(ShellyBluTrvClimate).extend(
+            cv.COMPONENT_SCHEMA
+        ),
+        cv.Optional(CONF_BATTERY): sensor.sensor_schema(
+            unit_of_measurement=UNIT_PERCENT,
+            accuracy_decimals=0,
+            device_class=DEVICE_CLASS_BATTERY,
+            state_class=STATE_CLASS_MEASUREMENT,
+        ),
+        cv.Optional(CONF_VALVE_POSITION): sensor.sensor_schema(
+            unit_of_measurement=UNIT_PERCENT,
+            accuracy_decimals=0,
+            icon=ICON_RADIATOR,
+            state_class=STATE_CLASS_MEASUREMENT,
+        ),
+        cv.Optional(CONF_TEMPERATURE): sensor.sensor_schema(
+            unit_of_measurement=UNIT_CELSIUS,
+            accuracy_decimals=1,
+            device_class=DEVICE_CLASS_TEMPERATURE,
+            state_class=STATE_CLASS_MEASUREMENT,
+        ),
+        cv.Optional(CONF_PAIRING_BUTTON): button.button_schema(
+            ShellyBluTrvPairingButton,
+            icon=ICON_BLUETOOTH,
+        ).extend(cv.COMPONENT_SCHEMA),
+        cv.Optional(CONF_RPC_DATA_HANDLE, default=38): cv.int_range(min=1, max=65535),
+        cv.Optional(CONF_RPC_RX_HANDLE, default=40): cv.int_range(min=1, max=65535),
+        cv.Optional(CONF_RPC_RX_CCCD_HANDLE, default=41): cv.int_range(min=1, max=65535),
+        cv.Optional(CONF_RPC_TX_HANDLE, default=43): cv.int_range(min=1, max=65535),
+        cv.Optional(CONF_BTHOME_FORCE_UPDATE_COUNT, default=0): cv.int_range(min=0, max=200),
+    }
+).extend(cv.COMPONENT_SCHEMA)
+
+
+async def to_code(config):
+    var = cg.new_Pvariable(config[CONF_ID])
+    await cg.register_component(var, config)
+
+    bridge = await cg.get_variable(config[CONF_BRIDGE_ID])
+    cg.add(bridge.register_device(var))
+
+    mac = config[CONF_MAC_ADDRESS]
+    cg.add(var.set_mac_address(*mac.parts))
+
+    cg.add(var.set_handle_data(config[CONF_RPC_DATA_HANDLE]))
+    cg.add(var.set_handle_rx(config[CONF_RPC_RX_HANDLE]))
+    cg.add(var.set_handle_cccd(config[CONF_RPC_RX_CCCD_HANDLE]))
+    cg.add(var.set_handle_tx(config[CONF_RPC_TX_HANDLE]))
+
+    cg.add(var.set_bthome_force_update(config[CONF_BTHOME_FORCE_UPDATE_COUNT]))
+
+    if CONF_CLIMATE in config:
+        clim_cfg = config[CONF_CLIMATE]
+        clim = cg.new_Pvariable(clim_cfg[CONF_ID])
+        await cg.register_component(clim, clim_cfg)
+        await climate.register_climate(clim, clim_cfg)
+        cg.add(clim.set_trv_device(var))
+
+    if CONF_BATTERY in config:
+        sens = await sensor.new_sensor(config[CONF_BATTERY])
+        cg.add(var.set_battery_sensor(sens))
+
+    if CONF_VALVE_POSITION in config:
+        sens = await sensor.new_sensor(config[CONF_VALVE_POSITION])
+        cg.add(var.set_valve_sensor(sens))
+
+    if CONF_TEMPERATURE in config:
+        sens = await sensor.new_sensor(config[CONF_TEMPERATURE])
+        cg.add(var.set_temperature_sensor(sens))
+
+    if CONF_PAIRING_BUTTON in config:
+        btn_cfg = config[CONF_PAIRING_BUTTON]
+        btn = await button.new_button(btn_cfg)
+        await cg.register_component(btn, btn_cfg)
+        cg.add(btn.set_button_device(var))

@@ -1,0 +1,53 @@
+# Shelly BLU Bridge example: one bridge, several devices, on the ESP32-C5 DevKitC-1.
+#
+# Every device is one `!include` with its own `slug` (unique id), `name` (entity prefix)
+# and `mac`. Add or remove blocks as needed; the same package can be included any number
+# of times. The BOOT button on the devkit starts a pairing run, the onboard LED is the
+# status LED.
+#
+# Copy this file next to your secrets.yaml (see ../secrets.yaml.example).
+
+substitutions:
+  devicename: "shelly-blu-bridge"
+  friendly_name: Shelly BLU Bridge
+  timezone: Europe/Berlin
+
+# Use the components straight from GitHub. For a checkout of this repository use
+#   source: { type: local, path: ../components }
+external_components:
+  - source: github://oxynatOr/esphome-shelly-blu-bridge@main
+    components: [shelly_blu_bridge, shelly_blu_door_window, shelly_blu_button1, shelly_blu_rc_button_4]
+
+packages:
+  board: !include ../boards/esp32-c5-devkitc1.yaml
+  base: !include ../packages/base.yaml
+  bridge: !include ../packages/bridge.yaml
+  time: !include ../packages/time.yaml
+
+  office_window: !include
+    file: ../packages/door_window.yaml
+    vars:
+      slug: office_window
+      name: Office Window
+      mac: "AA:BB:CC:00:00:02"
+
+  bedroom_window: !include
+    file: ../packages/door_window.yaml
+    vars:
+      slug: bedroom_window
+      name: Bedroom Window
+      mac: "AA:BB:CC:00:00:07"
+
+  hall_button: !include
+    file: ../packages/button1.yaml
+    vars:
+      slug: hall_button
+      name: Hall Button
+      mac: "AA:BB:CC:00:00:05"
+
+  remote: !include
+    file: ../packages/rc_button_4.yaml
+    vars:
+      slug: rc4
+      name: RC4
+      mac: "AA:BB:CC:00:00:01"

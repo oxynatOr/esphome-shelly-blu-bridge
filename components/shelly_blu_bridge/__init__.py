@@ -1,0 +1,205 @@
+import esphome.codegen as cg
+import esphome.config_validation as cv
+from esphome import automation
+from esphome.components import button, text_sensor
+from esphome.const import CONF_ID
+from esphome.core import CORE
+
+CODEOWNERS = ["@oxynatOr"]
+# shelly_blu_button.h (compiled as part of this component) pulls in these
+# ESPHome components' headers, so they must be auto-loaded into the build.
+DEPENDENCIES = []
+AUTO_LOAD = ["sensor", "button", "select", "switch", "text_sensor", "time"]
+MULTI_CONF = False
+
+shelly_blu_ns = cg.esphome_ns.namespace("shelly_blu_bridge")
+
+ShellyBluBridge = shelly_blu_ns.class_("ShellyBluBridge", cg.Component)
+ShellyBluPairButton = shelly_blu_ns.class_(
+    "ShellyBluPairButton", button.Button, cg.Component
+)
+
+RpcCallAction = shelly_blu_ns.class_("RpcCallAction", automation.Action)
+WifiSetupAction = shelly_blu_ns.class_("WifiSetupAction", RpcCallAction)
+
+CONF_BRIDGE_ID = "bridge_id"
+CONF_MAC = "mac"
+CONF_METHOD = "method"
+CONF_PARAMS = "params"
+CONF_SSID = "ssid"
+CONF_PASSWORD = "password"
+CONF_ON_SUCCESS = "on_success"
+CONF_ON_ERROR = "on_error"
+CONF_TRIGGER_ID = "trigger_id"
+CONF_PAIR_BUTTON = "pair_button"
+CONF_PAIRING_STATUS = "pairing_status"
+CONF_PASSKEY = "passkey"
+# Bridge only: fires once when a pairing run begins, whoever started it (global pair button
+# from Home Assistant or a physical button, or one device's own provisioning button).
+CONF_ON_PAIRING_STARTED = "on_pairing_started"
+
+DOMAIN = "shelly_blu_bridge"
+
+# Re-export so dependents can keep importing it from the package root.
+from . import shared  # noqa: E402
+from .shared import validate_encryption_key  # noqa: E402,F401
+
+CONFIG_SCHEMA = cv.Schema(
+    {
+        cv.GenerateID(): cv.declare_id(ShellyBluBridge),
+        # One button for "pair whatever device is asking", instead of one per device.
+        # The devices announce pairing mode in their advertisements, so the bridge can
+        # work out which one it is. The per-device buttons stay: not every model raises
+        # that flag, and sometimes a specific device needs re-provisioning on purpose.
+        cv.Optional(CONF_PAIR_BUTTON): button.button_schema(
+            ShellyBluPairButton, icon="mdi:bluetooth-connect"
+        ).extend(cv.COMPONENT_SCHEMA),
+        cv.Optional(CONF_PAIRING_STATUS): text_sensor.text_sensor_schema(
+            entity_category="diagnostic",
+            icon="mdi:bluetooth-settings",
+        ),
+        # The NEW passkey written during provisioning, inherited by every device that does
+        # not set its own. Deliberately only this one: ble_passkey is the PIN a device
+        # currently expects, and that is a per-model factory value.
+        cv.Optional(CONF_PASSKEY): cv.int_range(min=0, max=999999),
+        cv.Optional(CONF_ON_PAIRING_STARTED): automation.validate_automation(),
+    }
+).extend(cv.COMPONENT_SCHEMA)
+# The same three keys as the devices have. Needed here because with the global pair button
+# there is no way to know in advance which device will answer — and because a window that
+# expires with nothing in pairing mode never reaches a device at all.
+CONFIG_SCHEMA = CONFIG_SCHEMA.extend(shared.PAIRING_TRIGGER_SCHEMA)
+CONFIG_SCHEMA = cv.All(CONFIG_SCHEMA, shared.validate_distinct_passkeys)
+
+
+def get_global_passkey():
+    """The bridge-level passkey, or None. Devices call this to fill their own default."""
+    return CORE.data.get(DOMAIN, {}).get(CONF_PASSKEY)
+
+
+def _request_idf_components():
+    """Keep the ESP-IDF components this bridge compiles against in the build.
+
+    From ESPHome 2026.x on, the esp32 platform prunes built-in ESP-IDF components
+    that no configured component asked for; both `bt` and `json` are excluded by
+    default. This bridge talks to NimBLE directly instead of going through
+    esp32_ble, and parses RPC responses with cJSON, so nothing else requests them
+    and the build dies on `host/ble_gap.h: No such file or directory` or on
+    `cJSON.h` — the headers live in components that were never added.
+
+    request_bluetooth() re-includes `bt` and sets CONFIG_BT_ENABLED as a default;
+    the NimBLE host selection still comes from the sdkconfig_options in the YAML.
+    Older ESPHome versions have neither the pruning nor the API, hence the guard.
+    """
+    try:
+        from esphome.components.esp32 import (
+            include_builtin_idf_component,
+            request_bluetooth,
+        )
+    except ImportError:
+        return
+    request_bluetooth()
+    include_builtin_idf_component("json")  # cJSON.h in shelly_blu_button_device_info.cpp
+
+
+async def to_code(config):
+    _request_idf_components()
+    var = cg.new_Pvariable(config[CONF_ID])
+    await cg.register_component(var, config)
+
+    if CONF_PASSKEY in config:
+        CORE.data.setdefault(DOMAIN, {})[CONF_PASSKEY] = config[CONF_PASSKEY]
+
+    await shared.register_optional_button(config, CONF_PAIR_BUTTON, var)
+    await shared.register_optional_text_sensor(
+        config, CONF_PAIRING_STATUS, var.set_pair_status_sensor
+    )
+    await shared.register_pairing_triggers(config, var)
+    for conf in config.get(CONF_ON_PAIRING_STARTED, []):
+        await automation.build_callback_automation(
+            var, "add_on_pairing_started_callback", [], conf
+        )
+
+
+# ---------------------------------------------------------------------------
+# Actions: generic RPC to any Shelly device over BLE
+# ---------------------------------------------------------------------------
+RpcResultTrigger = automation.Trigger.template(cg.std_string)
+
+
+def _mac_string(value):
+    """A literal MAC as written (validated); lambdas are handled by templatable()."""
+    value = cv.string_strict(value)
+    cv.mac_address(value)
+    return value
+
+
+def _result_automation():
+    return automation.validate_automation(
+        {cv.GenerateID(CONF_TRIGGER_ID): cv.declare_id(RpcResultTrigger)},
+        single=True,
+    )
+
+
+_RPC_RESULT_SCHEMA = {
+    cv.Optional(CONF_ON_SUCCESS): _result_automation(),
+    cv.Optional(CONF_ON_ERROR): _result_automation(),
+}
+
+RPC_CALL_SCHEMA = cv.Schema(
+    {
+        cv.GenerateID(): cv.use_id(ShellyBluBridge),
+        cv.Required(CONF_MAC): cv.templatable(_mac_string),
+        cv.Required(CONF_METHOD): cv.templatable(cv.string_strict),
+        cv.Optional(CONF_PARAMS, default=""): cv.templatable(cv.string),
+        **_RPC_RESULT_SCHEMA,
+    }
+)
+
+WIFI_SETUP_SCHEMA = cv.Schema(
+    {
+        cv.GenerateID(): cv.use_id(ShellyBluBridge),
+        cv.Required(CONF_MAC): cv.templatable(_mac_string),
+        cv.Required(CONF_SSID): cv.templatable(cv.string_strict),
+        cv.Optional(CONF_PASSWORD, default=""): cv.templatable(cv.string),
+        **_RPC_RESULT_SCHEMA,
+    }
+)
+
+
+async def _result_triggers(var, config):
+    for key, setter in (
+        (CONF_ON_SUCCESS, var.set_success_trigger),
+        (CONF_ON_ERROR, var.set_error_trigger),
+    ):
+        if key in config:
+            conf = config[key]
+            trigger = cg.new_Pvariable(conf[CONF_TRIGGER_ID])
+            await automation.build_automation(trigger, [(cg.std_string, "x")], conf)
+            cg.add(setter(trigger))
+
+
+@automation.register_action(
+    "shelly_blu_bridge.rpc_call", RpcCallAction, RPC_CALL_SCHEMA, synchronous=True
+)
+async def rpc_call_to_code(config, action_id, template_arg, args):
+    var = cg.new_Pvariable(action_id, template_arg)
+    await cg.register_parented(var, config[CONF_ID])
+    cg.add(var.set_mac(await cg.templatable(config[CONF_MAC], args, cg.std_string)))
+    cg.add(var.set_method(await cg.templatable(config[CONF_METHOD], args, cg.std_string)))
+    cg.add(var.set_params(await cg.templatable(config[CONF_PARAMS], args, cg.std_string)))
+    await _result_triggers(var, config)
+    return var
+
+
+@automation.register_action(
+    "shelly_blu_bridge.wifi_setup", WifiSetupAction, WIFI_SETUP_SCHEMA, synchronous=True
+)
+async def wifi_setup_to_code(config, action_id, template_arg, args):
+    var = cg.new_Pvariable(action_id, template_arg)
+    await cg.register_parented(var, config[CONF_ID])
+    cg.add(var.set_mac(await cg.templatable(config[CONF_MAC], args, cg.std_string)))
+    cg.add(var.set_ssid(await cg.templatable(config[CONF_SSID], args, cg.std_string)))
+    cg.add(var.set_password(await cg.templatable(config[CONF_PASSWORD], args, cg.std_string)))
+    await _result_triggers(var, config)
+    return var

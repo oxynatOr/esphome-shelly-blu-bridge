@@ -1,0 +1,38 @@
+# Shelly BLU TRV (SBTR-001AEU): thermostatic radiator valve with climate entity.
+#
+# KNOWN ISSUE: shelly_blu_trv does not build against ESPHome 2026.9 yet
+# (ClimateTraits::set_supports_current_temperature was removed, str_sprintf calls are
+# ambiguous). The configuration below validates, but compiling fails until the component is
+# ported. See ROADMAP.md.
+#
+#   packages:
+#     living_room_trv: !include
+#       file: packages/trv.yaml
+#       vars:
+#         slug: living_room_trv
+#         name: Living Room
+#         mac: "AA:BB:CC:00:00:04"
+#
+# Pairing: factory-reset the TRV (remove the batteries, wait 10 s, reinsert) and press
+# "<name> Start Pairing" in Home Assistant.
+
+logger:
+  logs:
+    shelly_blu_trv: INFO
+
+shelly_blu_trv:
+  - id: ${slug}
+    bridge_id: ble_bridge
+    mac_address: ${mac}
+    bthome_force_update_count: 10
+
+    climate:
+      name: "${name} Heating"
+    battery:
+      name: "${name} TRV Battery"
+    valve_position:
+      name: "${name} TRV Valve Position"
+    temperature:
+      name: "${name} TRV Temperature"
+    pairing_button:
+      name: "${name} Start Pairing"

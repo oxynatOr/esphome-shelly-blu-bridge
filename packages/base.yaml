@@ -1,0 +1,64 @@
+# Shelly BLU Bridge base: everything every node needs besides the bridge and the devices.
+# Logging, native API, OTA, Wi-Fi and the NimBLE settings the bridge relies on.
+#
+# Your node file must define these substitutions:
+#   devicename:    ESPHome node name, e.g. "shelly-blu-bridge"
+#   friendly_name: name shown in Home Assistant, e.g. "Shelly BLU Bridge"
+#
+# Secrets (see secrets.yaml.example): wifi_ssid, wifi_password, ap_password,
+# api_encryption_key, ota_password.
+
+esphome:
+  name: ${devicename}
+  friendly_name: ${friendly_name}
+
+esp32:
+  framework:
+    type: esp-idf
+    version: recommended
+    sdkconfig_options:
+      # NimBLE as central + observer. One connection at a time: the bridge connects to a
+      # device only to pair or configure it and stays passive otherwise.
+      CONFIG_BT_ENABLED: "y"
+      CONFIG_BT_NIMBLE_ENABLED: "y"
+      CONFIG_BT_NIMBLE_ROLE_CENTRAL: "y"
+      CONFIG_BT_NIMBLE_ROLE_OBSERVER: "y"
+      CONFIG_BT_NIMBLE_ROLE_BROADCASTER: "n"
+      CONFIG_BT_NIMBLE_ROLE_PERIPHERAL: "n"
+      CONFIG_BT_NIMBLE_SM_SC: "y"
+      CONFIG_BT_NIMBLE_NVS_PERSIST: "y"
+      CONFIG_BT_NIMBLE_MAX_CONNECTIONS: "1"
+      CONFIG_BT_NIMBLE_SM_BONDING: "y"
+      CONFIG_BT_NIMBLE_SM_MITM: "y"
+      CONFIG_BT_NIMBLE_MAX_BONDS: "10"
+      # BtHomeParser decrypts encrypted advertisements with mbedtls_ccm_*; recent ESPHome/IDF
+      # builds leave CCM out by default, which fails at link time.
+      CONFIG_MBEDTLS_CCM_C: "y"
+
+logger:
+  # DEBUG globally so the per-component levels below (and in the device packages) are
+  # allowed to go to DEBUG. The provisioning phases log at DEBUG; without them a failed
+  # pairing cannot be diagnosed.
+  level: DEBUG
+  logs:
+    NimBLE: WARN
+    shelly_blu_bridge: INFO
+    bthome: DEBUG
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    # Fixed and short: an SSID is limited to 32 characters, a long ${devicename} would not fit.
+    ssid: "Shelly BLU Bridge Fallback"
+    password: !secret ap_password
+
+captive_portal:

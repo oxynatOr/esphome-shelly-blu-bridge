@@ -1,0 +1,40 @@
+# Shelly BLU RC Button 4 (SBBT-004CUS): four buttons, secure mode.
+#
+#   packages:
+#     remote: !include
+#       file: packages/rc_button_4.yaml
+#       vars:
+#         slug: rc4
+#         name: RC4
+#         mac: "AA:BB:CC:00:00:01"
+
+logger:
+  logs:
+    shelly_blu_btn: INFO
+    shelly_blu_btn_rc4: INFO
+
+shelly_blu_rc_button_4:
+  - id: ${slug}
+    bridge_id: ble_bridge
+    mac_address: ${mac}
+
+    # Provisioning writes this passkey to the device.
+    passkey: 123456
+    # BLE bonding passkey used in the bond phase. 521241 is the factory value of this model.
+    ble_passkey: 521241
+
+    # Set after provisioning (or from the Shelly app) to receive encrypted advertisements.
+    # encryption_key: "FFEEDDCCBBAA99887766554433221100"
+
+    battery:
+      name: "${name} Battery"
+
+    provisioning_button:
+      name: "${name} Start Provisioning"
+    read_button:
+      name: "${name} Read Device Info"
+
+    # Per button: on_button_N_press / _double_press / _long_press / _hold / _release, N = 1..4
+    # on_button_1_press:
+    #   then:
+    #     - logger.log: "button 1 press"

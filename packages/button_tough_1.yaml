@@ -1,0 +1,75 @@
+# Shelly BLU Button Tough 1: press, double, triple, long, hold, plus device settings.
+#
+# Needs the time package (packages/time.yaml) for the time-sync button.
+#
+#   packages:
+#     time: !include packages/time.yaml
+#     garage_button: !include
+#       file: packages/button_tough_1.yaml
+#       vars:
+#         slug: garage_button
+#         name: Garage Button
+#         mac: "AA:BB:CC:00:00:03"
+#
+# Provisioning:
+#   1. Hold the device button for more than 10 s to enter pairing mode (a melody plays).
+#   2. Press "Start Provisioning" in Home Assistant.
+#   3. Wait for all phases to finish and copy the encryption_key from the log.
+#   4. Put the key below as `encryption_key` and comment `provisioning_button` out.
+# All setting changes (multiclick, buzzer, beacon) need: press the config button in Home
+# Assistant, then press the physical button within 10 s. Locate and time sync do not.
+
+logger:
+  logs:
+    shelly_blu_btn: INFO
+    shelly_blu_btn_tough: INFO
+
+shelly_blu_button_tough_1:
+  - id: ${slug}
+    bridge_id: ble_bridge
+    mac_address: ${mac}
+    time_id: sntp_time
+
+    # encryption_key: "00112233445566778899AABBCCDDEEFF"
+
+    battery:
+      name: "${name} Battery"
+    firmware_version:
+      name: "${name} Firmware"
+    model_number:
+      name: "${name} Model"
+    bootloader_mac:
+      name: "${name} Bootloader MAC"
+    multiclick_speed_sensor:
+      name: "${name} Multiclick Speed"
+    max_clicks:
+      name: "${name} Max Detectable Clicks"
+    status:
+      name: "${name} Status"
+
+    provisioning_button:
+      name: "${name} Start Provisioning"
+
+    multiclick_button:
+      name: "${name} Cycle Multiclick Speed"
+    # Buzzer and LED for 30 s. Needs beacon_switch to be on first.
+    locate_button:
+      name: "${name} Find"
+    time_sync_button:
+      name: "${name} Sync Time"
+    device_info_button:
+      name: "${name} Read Info"
+    # WARNING: erases all pairing data. The device has to be provisioned again.
+    factory_reset_button:
+      name: "${name} Factory Reset"
+
+    buzzer_switch:
+      name: "${name} Buzzer"
+    # WARNING: shortens battery life considerably (about 2 years normal, 6 months in beacon mode).
+    beacon_switch:
+      name: "${name} Beacon Mode"
+
+    # on_press:
+    #   then:
+    #     - logger.log: "press"
+    # on_double_press / on_triple_press / on_long_press / on_hold work the same way.

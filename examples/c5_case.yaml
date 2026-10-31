@@ -1,0 +1,25 @@
+# Shelly BLU Bridge example: the C5 case with status/pair LEDs and buttons, one Door/Window sensor.
+#
+# Copy this file next to your secrets.yaml (see ../secrets.yaml.example) and change the MAC
+# address. Add more devices by including more packages, see multi_device.yaml.
+
+substitutions:
+  devicename: "shelly-blu-bridge"
+  friendly_name: Shelly BLU Bridge
+
+# Use the components straight from GitHub. For a checkout of this repository use
+#   source: { type: local, path: ../components }
+external_components:
+  - source: github://oxynatOr/esphome-shelly-blu-bridge@main
+    components: [shelly_blu_bridge, shelly_blu_door_window]
+
+packages:
+  board: !include ../boards/esp32-c5-case.yaml
+  base: !include ../packages/base.yaml
+  bridge: !include ../packages/bridge.yaml
+  office_window: !include
+    file: ../packages/door_window.yaml
+    vars:
+      slug: office_window
+      name: Office Window
+      mac: "AA:BB:CC:00:00:02"

@@ -1,0 +1,65 @@
+# Shelly BLU Bridge RPC tools: talk to a Shelly device that is not configured as a device.
+#
+# The bridge connects to the MAC you give it without bonding, sends one RPC call and
+# disconnects. That is how the official Shelly app puts a Gen3 device (e.g. the Bulb Gen3)
+# on Wi-Fi over Bluetooth. Needs the bridge package.
+#
+# Enter the device's MAC (as printed on it / shown in a BLE scanner) into the text field
+# in Home Assistant, then press the button. SSID and password come from secrets.yaml.
+#
+# Any other RPC works the same way, for example:
+#   - shelly_blu_bridge.rpc_call:
+#       mac: "AA:BB:CC:00:00:03"
+#       method: "WiFi.GetStatus"
+#       on_success:
+#         - logger.log:
+#             format: "reply: %s"
+#             args: [ 'x.c_str()' ]
+
+text:
+  - platform: template
+    id: rpc_target_mac
+    name: "Shelly device MAC"
+    optimistic: true
+    mode: text
+    min_length: 17
+    max_length: 17
+    initial_value: "AA:BB:CC:DD:EE:FF"
+    restore_value: true
+
+button:
+  - platform: template
+    name: "Send Wi-Fi settings to Shelly device"
+    icon: "mdi:wifi-cog"
+    on_press:
+      - shelly_blu_bridge.wifi_setup:
+          id: ble_bridge
+          mac: !lambda 'return id(rpc_target_mac).state;'
+          ssid: !secret wifi_ssid
+          password: !secret wifi_password
+          on_success:
+            - logger.log: "Wi-Fi settings accepted"
+          on_error:
+            - logger.log:
+                format: "Wi-Fi setup failed: %s"
+                args: [ 'x.c_str()' ]
+
+  # Harmless read-only call: shows what a device answers over BLE (model, firmware, whether
+  # it is already on Wi-Fi). Handy to check that the connection is served before sending
+  # anything that changes the device.
+  - platform: template
+    name: "Read Shelly device info over BLE"
+    icon: "mdi:information-outline"
+    on_press:
+      - shelly_blu_bridge.rpc_call:
+          id: ble_bridge
+          mac: !lambda 'return id(rpc_target_mac).state;'
+          method: "Shelly.GetDeviceInfo"
+          on_success:
+            - logger.log:
+                format: "device info: %s"
+                args: [ 'x.c_str()' ]
+          on_error:
+            - logger.log:
+                format: "device info failed: %s"
+                args: [ 'x.c_str()' ]

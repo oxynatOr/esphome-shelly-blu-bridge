@@ -1,0 +1,27 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+
+namespace esphome {
+namespace shelly_blu_bridge {
+
+// Connection Timeouts
+inline constexpr uint32_t IDLE_DISCONNECT_MS = 15000;
+inline constexpr uint32_t RPC_TIMEOUT_MS = 15000;
+inline constexpr uint32_t CONNECT_TIMEOUT_MS = 60000;
+// Whole generic RPC job (connect + discover + call), counted from the moment it starts.
+inline constexpr uint32_t RPC_JOB_TIMEOUT_MS = 40000;
+// How often RX_CTL is read while waiting for the response on a polling device.
+inline constexpr uint32_t RPC_POLL_INTERVAL_MS = 400;
+// Pause between connecting to a generic RPC target and the first write.
+inline constexpr uint32_t RPC_TARGET_SEND_DELAY_MS = 500;
+inline constexpr uint32_t STATUS_POLL_INTERVAL_MS = 300000;
+
+// Limits of the queues that hand data from the NimBLE task to loop(). They only fill up when
+// loop() stalls; past the limit the oldest entry goes, so a hung loop cannot eat the heap.
+inline constexpr size_t BTHOME_QUEUE_MAX = 64;
+inline constexpr size_t NOTIFY_QUEUE_MAX = 16;
+
+}  // namespace shelly_blu_bridge
+}  // namespace esphome

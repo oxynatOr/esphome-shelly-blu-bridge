@@ -1,0 +1,3 @@
+# Generic ESP32 dev board (classic ESP32, built with ESP-IDF).
+esp32:
+  board: esp32dev

@@ -1,0 +1,27 @@
+# Shelly BLU Bridge example: Shelly BLU Bridge Button1
+#
+# Copy this file next to your secrets.yaml (see ../secrets.yaml.example) and change the MAC
+# address below to your device's. Swap the board line to match your hardware:
+#   ../boards/esp32dev.yaml  |  ../boards/esp32-c6-devkit.yaml  |  ../boards/esp32-c5-devkitc1.yaml
+
+substitutions:
+  devicename: "shelly-blu-button1"
+  friendly_name: Shelly BLU Bridge Button1
+
+# Use the components straight from GitHub. For a checkout of this repository use
+#   source: { type: local, path: ../components }
+external_components:
+  - source: github://oxynatOr/esphome-shelly-blu-bridge@main
+    components: [shelly_blu_bridge, shelly_blu_button1]
+
+packages:
+  board: !include ../boards/esp32dev.yaml
+  base: !include ../packages/base.yaml
+  bridge: !include ../packages/bridge.yaml
+  time: !include ../packages/time.yaml
+  hall_button: !include
+    file: ../packages/button1.yaml
+    vars:
+      slug: hall_button
+      name: Hall Button
+      mac: "AA:BB:CC:00:00:05"

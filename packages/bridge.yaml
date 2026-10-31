@@ -1,0 +1,40 @@
+# Shelly BLU Bridge bridge: the BLE scanner and connection manager. Always required.
+#
+# One pair button serves every device. Press it, then put a device into pairing mode:
+# the bridge reads the model id out of the advertisement, works out which of the
+# configured devices it is and provisions that one. Pressing it while a device is already
+# in pairing mode starts straight away, so either order works.
+#
+# The per-device `provisioning_button` still exists. Not every model advertises pairing
+# mode, and sometimes one specific device needs re-provisioning on purpose.
+#
+# Board packages with a physical button press this one through its id:
+#   - button.press: shelly_blu_pair_button
+
+shelly_blu_bridge:
+  id: ble_bridge
+
+  pair_button:
+    id: shelly_blu_pair_button
+    name: "Pair a Shelly BLU device"
+
+  pairing_status:
+    name: "BLU Pairing"
+
+  # Fires once when a pairing run begins, from whichever starts it (this pair button, a
+  # physical button, or one device's provisioning button). Handy for a status LED.
+  # on_pairing_started:
+  #   - logger.log: "pairing started"
+
+  # Fires at the end of every provisioning run, from whichever device, and for the
+  # outcomes only the bridge can see, such as a pairing window that expired with nothing
+  # in pairing mode. on_pairing_success / on_pairing_failed are the filtered variants.
+  # on_pairing_finished:
+  #   - logger.log:
+  #       format: "pairing finished, success=%d"
+  #       args: [ 'success' ]
+
+  # The NEW passkey written during provisioning, inherited by every device that does not
+  # set its own. Only this one is global: ble_passkey is the PIN a device currently
+  # expects, and that is a per-model factory value. Default is 123456.
+  # passkey: 123456

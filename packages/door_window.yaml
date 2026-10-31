@@ -1,0 +1,86 @@
+# Shelly BLU Door/Window (SBDW-002C): reed contact, brightness, tilt angle, button.
+#
+# Include once per sensor and pass its values with `vars` (a package can be included
+# several times):
+#
+#   packages:
+#     office_window: !include
+#       file: packages/door_window.yaml
+#       vars:
+#         slug: office_window         # unique id fragment, lowercase, no spaces
+#         name: Office Window         # prefix of every entity name in Home Assistant
+#         mac: "AA:BB:CC:00:00:02"    # MAC of the sensor
+#
+# Factory-reset sensors advertise in the clear, so this works out of the box. To switch to
+# encrypted operation press the bridge's pair button (or this sensor's provisioning
+# button) and follow the prompts; the bridge reads the bindkey back and remembers it.
+
+logger:
+  logs:
+    shelly_blu_btn: DEBUG
+    shelly_blu_dw: DEBUG
+
+shelly_blu_door_window:
+  - id: ${slug}
+    bridge_id: ble_bridge
+    mac_address: ${mac}
+
+    # --- Encrypted operation -------------------------------------------------
+    # Set encryption_key once the device has a passkey. Three ways to get it:
+    #   1. press `provisioning_button` below: the bridge bonds and reads the key
+    #      from eb0fb41b-af4b-4724-a6f9-974f55aba81a, then logs it as a YAML line
+    #   2. read it from the Shelly BLE Debug App (merge JSON)
+    #   3. factory reset the device and run unencrypted
+    # encryption_key: "00112233445566778899AABBCCDDEEFF"
+
+    # passkey: the NEW BTHome passkey provisioning writes. It must differ from the PIN the
+    # device already uses: writing that one back is accepted but changes nothing, so the
+    # device stays unencrypted. Defaults to 123456, or to the bridge-wide passkey.
+    # passkey: 123456
+    #
+    # ble_passkey: the device's CURRENT PIN for the bond. You normally do NOT need this: a
+    # factory-reset SBDW-002C uses 288466 (the default), and after provisioning the
+    # component remembers the passkey it wrote. Set it only to override both.
+    # ble_passkey: 288466
+
+    # Follows provisioning step by step so it can be watched in Home Assistant.
+    provisioning_status:
+      name: "${name} Provisioning"
+
+    window:
+      name: "${name}"
+    illuminance:
+      name: "${name} Brightness"
+    rotation:
+      name: "${name} Angle"
+    battery:
+      name: "${name} Battery"
+    firmware_version:
+      name: "${name} Firmware"
+
+    # Counts advertisements whose MIC did not verify (wrong encryption_key).
+    mic_failures:
+      name: "${name} MIC Failures"
+
+    # Encryption counter. Restarts at 0 on every reboot or battery change, so a drop to a
+    # small value means the device rebooted. It is NOT a replay counter.
+    # counter:
+    #   name: "${name} Counter"
+
+    provisioning_button:
+      name: "${name} Start Provisioning"
+    read_button:
+      name: "${name} Read Device Info"
+
+    # Beacon mode makes the device send periodic frames with the last state. It is the only
+    # way to get regular brightness readings; without it lux only comes with an event.
+    beacon_switch:
+      name: "${name} Beacon Mode"
+
+    # Hold is 0x80 from FW 1.0.20 on and 0xFE before that; both fire this trigger.
+    # on_button_press:
+    #   then:
+    #     - logger.log: "button press"
+    # on_button_hold:
+    #   then:
+    #     - logger.log: "button hold"

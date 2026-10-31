@@ -1,0 +1,219 @@
+#pragma once
+
+#include "esphome/core/component.h"
+#include "esphome/core/preferences.h"
+#include "esphome/components/climate/climate.h"
+#include "esphome/components/sensor/sensor.h"
+#include "esphome/components/button/button.h"
+#include "../shelly_blu_bridge/shelly_blu_bridge.h"
+
+namespace esphome {
+namespace shelly_blu_trv {
+
+struct QueuedCommand {
+  std::string method;
+  std::string params;
+  shelly_blu_bridge::RpcCallback callback;
+};
+
+// ==================== ShellyBluTrv ====================
+
+class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component {
+ public:
+  void setup() override;
+  void loop() override;
+  void dump_config() override {}
+
+  // --- ShellyBluDevice interface ---
+  void on_bthome_data(const shelly_blu_bridge::BtHomeData &data) override;
+  void on_connected() override;
+  void on_disconnected() override;
+  bool needs_connection() const override { return !command_queue_.empty() || pairing_requested_; }
+
+  // --- GATT handle config (from YAML, applied to bridge when connecting) ---
+  void set_handle_data(uint16_t h) { handle_data_ = h; }
+  void set_handle_rx(uint16_t h)   { handle_rx_   = h; }
+  void set_handle_cccd(uint16_t h) { handle_cccd_ = h; }
+  void set_handle_tx(uint16_t h)   { handle_tx_   = h; }
+  void set_bthome_force_update(uint16_t count)  { bthome_fore_update_count   = count; }
+
+  uint16_t get_handle_data() const override { return handle_data_; }
+  uint16_t get_handle_rx()   const override { return handle_rx_;   }
+  uint16_t get_handle_cccd() const override { return handle_cccd_; }
+  uint16_t get_handle_tx()   const override { return handle_tx_;   }
+  uint16_t get_bthome_force_update() const { return bthome_fore_update_count; }
+
+  
+
+  // --- Actions (called by Climate / Button entities) ---
+  void set_target_temperature(float temp_c);
+  void set_boost(uint16_t duration_s = 0);
+  void clear_boost();
+  void set_override(float temp_c, uint16_t duration_s);
+  void clear_override();
+  void set_enable(bool enable);
+  void set_external_temperature(float temp_c);
+  void set_valve_position(uint8_t percent);
+  void set_min_valve_position(uint8_t percent);
+  void calibrate();
+  void request_status_update();
+  void start_pairing();
+  // The global pair button talks to ShellyBluDevice, which calls this; the TRV's verb is
+  // start_pairing(). Note its advertisement has never been checked for the pairing-mode
+  // flag, so in practice the global button will not reach it yet.
+  void start_provisioning() override { this->start_pairing(); }
+  void reboot();
+  void factory_reset();
+  void show_message(const std::string &msg);  // max 10 chars
+
+  // --- Flag control (floor_heating, accel, auto_calibrate, anticlog, silent_mode) ---
+  void set_flag(const std::string &flag);
+  void clear_flag(const std::string &flag);
+
+  // --- Convenience flag wrappers ---
+  void set_silent_mode(bool enable)    { enable ? set_flag("silent_mode")    : clear_flag("silent_mode"); }
+  void set_anticlog(bool enable)       { enable ? set_flag("anticlog")       : clear_flag("anticlog"); }
+  void set_auto_calibrate(bool enable) { enable ? set_flag("auto_calibrate") : clear_flag("auto_calibrate"); }
+  void set_floor_heating(bool enable)  { enable ? set_flag("floor_heating")  : clear_flag("floor_heating"); }
+  void set_accel(bool enable)          { enable ? set_flag("accel")          : clear_flag("accel"); }
+
+  // --- State getters ---
+  float get_current_temperature() const { return current_temp_; }
+  float get_target_temperature()  const { return target_temp_;  }
+  bool  is_enabled()              const { return enabled_;       }
+
+  // --- Entity registration ---
+  void set_climate(climate::Climate *c) { climate_ = c; }
+  void set_battery_sensor(sensor::Sensor *s)     { battery_sensor_     = s; }
+  void set_valve_sensor(sensor::Sensor *s)       { valve_sensor_       = s; }
+  void set_temperature_sensor(sensor::Sensor *s) { temperature_sensor_ = s; }
+
+  void add_on_state_callback(std::function<void()> &&cb) { state_callbacks_.add(std::move(cb)); }
+
+ protected:
+  // --- Command queue ---
+  void queue_command_(const std::string &method, const std::string &params = "",
+                      shelly_blu_bridge::RpcCallback callback = nullptr);
+  void process_queue_();
+  void refresh_remote_state_();
+
+  // --- RPC response handlers ---
+  void on_get_status_(bool success, const std::string &json);
+  void on_get_config_(bool success, const std::string &json);
+  void on_get_device_info_(bool success, const std::string &json);
+  void on_pairing_complete_(bool success, const std::string &json);
+
+  // --- JSON helpers ---
+  float       json_extract_float_(const std::string &json, const std::string &key);
+  int         json_extract_int_(const std::string &json, const std::string &key);
+  std::string json_extract_string_(const std::string &json, const std::string &key);
+  bool        json_contains_(const std::string &json, const std::string &key);
+
+  // --- Entity update ---
+  void update_entities_();
+  void save_paired_();
+
+  // --- GATT handles (TRV-specific, default = Shelly BLU TRV firmware) ---
+  uint16_t handle_data_ = 38;
+  uint16_t handle_rx_   = 40;
+  uint16_t handle_cccd_ = 41;
+  uint16_t handle_tx_   = 43;
+
+  uint16_t bthome_fore_update_count = 0;
+
+  // --- Cached TRV state ---
+  float current_temp_ = NAN;
+  float target_temp_  = NAN;
+  float battery_      = NAN;
+  int   valve_pos_    = 0;
+  bool  enabled_      = true;
+  bool  calibrated_   = false;
+  std::string firmware_version_;
+  std::string device_id_;
+
+  // --- Pairing / connection state ---
+  bool     is_paired_         = false;
+  bool     pairing_requested_ = false;
+  uint32_t last_status_poll_  = 0;
+  bool     initial_status_done_ = false;
+
+  // --- Command queue ---
+  std::deque<QueuedCommand> command_queue_;
+
+  // --- Preferences ---
+  ESPPreferenceObject pref_;
+
+  // --- Entities ---
+  climate::Climate *climate_            = nullptr;
+  sensor::Sensor   *battery_sensor_     = nullptr;
+  sensor::Sensor   *valve_sensor_       = nullptr;
+  sensor::Sensor   *temperature_sensor_ = nullptr;
+
+  CallbackManager<void()> state_callbacks_;
+
+  bool connection_active_ = false;
+  uint8_t bthome_skip_counter_ = 0;
+  
+
+ private:
+  void disconnect_if_idle_();  
+
+};
+
+// ==================== ShellyBluTrvClimate ====================
+
+class ShellyBluTrvClimate : public climate::Climate, public Component {
+ public:
+  void setup() override {}
+  void dump_config() override {}
+
+  void set_trv_device(ShellyBluTrv *device) {
+    this->device_ = device;
+    device->add_on_state_callback([this]() { this->update_state_(); });
+    device->set_climate(this);
+  }
+
+  climate::ClimateTraits traits() override {
+    auto traits = climate::ClimateTraits();
+    traits.set_supports_current_temperature(true);
+    //traits.add_feature_flags(climate::ClimateFeatureFlags::CLIMATE_FEATURE_CURRENT_TEMPERATURE);    
+    traits.set_visual_min_temperature(4.0f);
+    traits.set_visual_max_temperature(31.0f);
+    traits.set_visual_temperature_step(0.5f);
+    traits.set_supported_modes({climate::CLIMATE_MODE_OFF, climate::CLIMATE_MODE_HEAT});
+    traits.set_supported_presets({climate::CLIMATE_PRESET_NONE, climate::CLIMATE_PRESET_BOOST});    
+    return traits;
+  }
+
+  void control(const climate::ClimateCall &call) override {
+    if (!this->device_) return;
+    if (call.get_target_temperature().has_value())
+      this->device_->set_target_temperature(*call.get_target_temperature());
+    if (call.get_mode().has_value())
+      this->device_->set_enable(*call.get_mode() != climate::CLIMATE_MODE_OFF);
+    if (call.get_preset().has_value())
+      if (*call.get_preset() == climate::CLIMATE_PRESET_BOOST)
+        this->device_->set_boost();
+    this->publish_state();
+  }
+
+ protected:
+  void update_state_() {
+    if (!this->device_) return;
+    float current = this->device_->get_current_temperature();
+    float target  = this->device_->get_target_temperature();
+    if (!std::isnan(current)) this->current_temperature = current;
+    if (!std::isnan(target))  this->target_temperature  = target;
+    this->mode = this->device_->is_enabled() ? climate::CLIMATE_MODE_HEAT : climate::CLIMATE_MODE_OFF;
+    this->publish_state();
+  }
+
+  ShellyBluTrv *device_ = nullptr;
+};
+
+// ==================== ShellyBluTrvPairingButton ====================
+// Generated via the shared generic macro; exposes set_button_device(ShellyBluTrv*).
+SHELLY_BLU_DEVICE_ACTION_BUTTON(ShellyBluTrvPairingButton, ShellyBluTrv, start_pairing)
+
+}  // namespace shelly_blu_trv
+}  // namespace esphome

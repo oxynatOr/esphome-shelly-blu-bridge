@@ -1,0 +1,306 @@
+#include "shelly_blu_button_tough.h"
+
+#include "esphome/core/log.h"
+#include "esp_random.h"
+
+namespace esphome {
+namespace shelly_blu_button_tough {
+
+using namespace esphome::shelly_blu_bridge;
+
+static const char *const TAG = "shelly_blu_btn_tough";
+
+const uint8_t ShellyBluButtonTough::UUID_BUZZER_LEVEL_LE_[16] = {
+    0x14, 0x8e, 0x73, 0xe7, 0xc1, 0x1b, 0x86, 0xad,
+    0x4e, 0x48, 0x80, 0x76, 0x35, 0xbf, 0x78, 0xdd};
+
+bool ShellyBluButtonTough::needs_connection() const {
+  return tough_op_ != ToughOp::NONE || ShellyBluButton::needs_connection();
+}
+
+bool ShellyBluButtonTough::needs_encryption() const {
+  if (tough_op_ != ToughOp::NONE)
+    return false;
+
+  const auto config_phase = get_config_phase_();
+  if (config_phase == ButtonConfigPhase::MULTICLICK ||
+      config_phase == ButtonConfigPhase::BUZZER ||
+      config_phase == ButtonConfigPhase::BEACON ||
+      config_phase == ButtonConfigPhase::LOCATE ||
+      config_phase == ButtonConfigPhase::SYNC_TIME) {
+    return true;
+  }
+
+  // Tough provisioning uses encrypted GATT in phases 1-3, reconnect for phase 6,
+  // and final key read after key rotation.
+  if (get_prov_phase_() == ProvPhase::BOND ||
+      get_prov_phase_() == ProvPhase::WRITE_PASSKEY ||
+      get_prov_phase_() == ProvPhase::READ_KEY ||
+      (dynamic_key_rotation_enabled_ &&
+       (get_prov_phase_() == ProvPhase::RECONNECT || get_prov_phase_() == ProvPhase::READ_KEY_FINAL)))
+    return true;
+  return ShellyBluButton::needs_encryption();
+}
+
+uint32_t ShellyBluButtonTough::get_ble_passkey() const {
+  const uint32_t override_pk = this->get_ble_passkey_override_();
+  if (override_pk != 0)
+    return override_pk;
+  // Behind the explicit override but ahead of the strategy below: once provisioning has
+  // run, the device expects the passkey it was given, whichever attempt we are on.
+  const uint32_t remembered = this->get_remembered_passkey_();
+  if (remembered != 0)
+    return remembered;
+  // Tough devices: Just Works first, then MITM with configured passkey, then legacy fallback.
+  // If a peer unexpectedly requests passkey during the nominal Just Works attempt,
+  // use the configured passkey instead of the old static value.
+  if (pair_attempt_ == PairAttempt::JUST_WORKS)
+    return this->get_passkey_();
+  if (pair_attempt_ == PairAttempt::MITM_CONFIGURED)
+    return this->get_passkey_();
+  if (pair_attempt_ == PairAttempt::MITM_LEGACY)
+    return mitm_legacy_passkey_;
+  return this->get_passkey_();
+}
+
+void ShellyBluButtonTough::start_provisioning() {
+  pair_attempt_ = PairAttempt::JUST_WORKS;
+  expected_disconnect_cause_ = ExpectedDisconnectCause::BOND_ATTEMPT;
+  key_rotation_passkey_1_ = 0;
+  key_rotation_passkey_2_ = 0;
+  dynamic_passkey_retry_count_ = 0;
+  ESP_LOGD(TAG, "prov: strategy=just_works_first fallback_configured=%06u fallback_legacy=%06u",
+           (unsigned) this->get_passkey_(), (unsigned) mitm_legacy_passkey_);
+  ShellyBluButton::start_provisioning();
+}
+
+void ShellyBluButtonTough::on_connected() {
+  if (this->get_bridge()->get_negotiated_mtu() != 247 && this->get_bridge()->get_negotiated_mtu() != 23) {
+    ESP_LOGW(TAG, "Unexpected MTU=%u (spec target: 247)", this->get_bridge()->get_negotiated_mtu());
+  }
+
+  if (tough_op_ == ToughOp::BUZZER_LEVEL_WRITE) {
+    handle_buzzer_level_write_();
+    return;
+  }
+
+  if (get_prov_phase_() == ProvPhase::READ_KEY) {
+    ESP_LOGD(TAG, "prov: read_key start");
+    this->get_bridge()->gatt_read_char(UUID_ENC_KEY_LE, [this](bool ok, const uint8_t *data, uint16_t len) {
+      if (ok && len == 16) {
+        set_encryption_key_raw_(data);
+        save_key_to_flash_protected_();
+
+        if (!dynamic_key_rotation_enabled_) {
+          // Stable mode: this key is the final one, so announce it like every other model.
+          this->finish_provisioning_();
+          this->get_bridge()->disconnect();
+          return;
+        }
+        ESP_LOGD(TAG, "prov: intermediate key read, rotating");
+        this->announce_prov_step_(4, "rotating the key");
+
+        set_prov_phase_(ProvPhase::KEY_ROTATION_1);
+        dynamic_passkey_retry_count_ = 0;
+        key_rotation_passkey_1_ = ::esp_random() % 1000000;
+        ESP_LOGI(TAG, "prov: key rotation phase 1 passkey=%06u", (unsigned) key_rotation_passkey_1_);
+        // Start on next tick to avoid overlap with previous gatt_read_char discovery EDONE callback.
+        this->set_timeout("tough_key_rotation_1_write", 50, [this]() {
+          write_dynamic_passkey_(key_rotation_passkey_1_);
+        });
+      } else {
+        ESP_LOGW(TAG, "prov: read_key failed ok=%d len=%d", ok, len);
+        this->abort_provisioning_("the encryption key could not be read from the device",
+                                  "try again; if it keeps failing, factory reset the device");
+        this->get_bridge()->disconnect();
+      }
+    });
+    return;
+  }
+
+  if (get_prov_phase_() == ProvPhase::RECONNECT) {
+    set_prov_phase_(ProvPhase::KEY_ROTATION_2);
+    dynamic_passkey_retry_count_ = 0;
+    key_rotation_passkey_2_ = ::esp_random() % 1000000;
+    ESP_LOGI(TAG, "prov: key rotation phase 2 passkey=%06u", (unsigned) key_rotation_passkey_2_);
+    write_dynamic_passkey_(key_rotation_passkey_2_);
+    return;
+  }
+
+  if (get_prov_phase_() == ProvPhase::READ_KEY_FINAL) {
+    ESP_LOGD(TAG, "prov: read_key_final start");
+    this->get_bridge()->gatt_read_char(UUID_ENC_KEY_LE, [this](bool ok, const uint8_t *data, uint16_t len) {
+      if (ok && len == 16) {
+        set_encryption_key_raw_(data);
+        save_key_to_flash_protected_();
+        this->finish_provisioning_();
+      } else {
+        ESP_LOGW(TAG, "prov: final read_key failed ok=%d len=%d", ok, len);
+        this->abort_provisioning_("the rotated encryption key could not be read back",
+                                  "the key in the log above may already be stale — "
+                                  "provision again");
+      }
+      this->get_bridge()->disconnect();
+    });
+    return;
+  }
+
+  ShellyBluButton::on_connected();
+}
+
+bool ShellyBluButtonTough::on_status_19_disconnect() {
+  const auto phase = get_prov_phase_();
+  if (phase == ProvPhase::BOND) {
+    expected_disconnect_cause_ = ExpectedDisconnectCause::BOND_ATTEMPT;
+    ESP_LOGI(TAG, "Status 19 during pairing attempt (treated as expected auth disconnect)");
+    return true;
+  }
+  if (phase == ProvPhase::KEY_ROTATION_1) {
+    expected_disconnect_cause_ = ExpectedDisconnectCause::KEY_ROTATION;
+    ESP_LOGI(TAG, "Status 19 during key rotation phase 1 (expected)");
+    schedule_reconnect_(2500);
+    return true;
+  }
+  if (phase == ProvPhase::KEY_ROTATION_2) {
+    expected_disconnect_cause_ = ExpectedDisconnectCause::KEY_ROTATION;
+    ESP_LOGI(TAG, "Status 19 during key rotation phase 2 (expected)");
+    set_prov_phase_(ProvPhase::READ_KEY_FINAL);
+    schedule_reconnect_(2500);
+    return true;
+  }
+  // Factory reset (and any other base config phase) is handled by the base class.
+  return ShellyBluButton::on_status_19_disconnect();
+}
+
+void ShellyBluButtonTough::on_disconnected() {
+  if (expected_disconnect_cause_ == ExpectedDisconnectCause::KEY_ROTATION &&
+      (get_prov_phase_() == ProvPhase::KEY_ROTATION_1 || get_prov_phase_() == ProvPhase::KEY_ROTATION_2 ||
+       get_prov_phase_() == ProvPhase::RECONNECT || get_prov_phase_() == ProvPhase::READ_KEY_FINAL)) {
+    expected_disconnect_cause_ = ExpectedDisconnectCause::NONE;
+    ShellyBluButton::on_disconnected();
+    return;
+  }
+
+  if (get_prov_phase_() == ProvPhase::BOND && pair_attempt_ == PairAttempt::JUST_WORKS) {
+    pair_attempt_ = PairAttempt::MITM_CONFIGURED;
+    expected_disconnect_cause_ = ExpectedDisconnectCause::BOND_ATTEMPT;
+    ESP_LOGW(TAG, "prov: just works refused, retrying with configured passkey %06u",
+                  (unsigned) this->get_passkey_());
+    this->get_bridge()->delete_bond(this->get_mac());
+    schedule_pair_fallback_retry_("MITM");
+    return;
+  }
+
+  if (get_prov_phase_() == ProvPhase::BOND && pair_attempt_ == PairAttempt::MITM_CONFIGURED) {
+    pair_attempt_ = PairAttempt::MITM_LEGACY;
+    expected_disconnect_cause_ = ExpectedDisconnectCause::BOND_ATTEMPT;
+    ESP_LOGW(TAG, "prov: configured passkey refused, retrying with legacy passkey %06u",
+                  (unsigned) mitm_legacy_passkey_);
+    this->get_bridge()->delete_bond(this->get_mac());
+    schedule_pair_fallback_retry_("legacy MITM");
+    return;
+  }
+
+  if (get_prov_phase_() == ProvPhase::BOND && pair_attempt_ == PairAttempt::MITM_LEGACY) {
+    expected_disconnect_cause_ = ExpectedDisconnectCause::NONE;
+    this->abort_provisioning_("every pairing method was refused by the device",
+                              "hold its button until pairing mode starts, then try again");
+    return;
+  }
+
+  if (tough_op_ != ToughOp::NONE) {
+    tough_op_ = ToughOp::NONE;
+  }
+
+  expected_disconnect_cause_ = ExpectedDisconnectCause::NONE;
+
+  ShellyBluButton::on_disconnected();
+}
+
+void ShellyBluButtonTough::schedule_pair_fallback_retry_(const char *label) {
+  // Avoid reconnect race while bridge exits ERROR/disconnect callback path.
+  this->set_timeout("tough_pair_fallback_retry", 300, [this, label]() {
+    auto *bridge = this->get_bridge();
+    auto state = bridge->get_state();
+    if (state == BridgeState::IDLE || state == BridgeState::SCANNING) {
+      ESP_LOGI(TAG, "Pair fallback retry: requesting %s connection now", label);
+      bridge->request_connection(this);
+    } else {
+      ESP_LOGD(TAG, "Pair fallback retry deferred (bridge state=%s)", bridge_state_to_str(state));
+      this->set_timeout("tough_pair_fallback_retry", 300, [this]() {
+        this->get_bridge()->request_connection(this);
+      });
+    }
+  });
+}
+
+void ShellyBluButtonTough::write_dynamic_passkey_(uint32_t passkey) {
+  uint8_t data[4] = {
+      static_cast<uint8_t>(passkey & 0xFF),
+      static_cast<uint8_t>((passkey >> 8) & 0xFF),
+      static_cast<uint8_t>((passkey >> 16) & 0xFF),
+      static_cast<uint8_t>((passkey >> 24) & 0xFF),
+  };
+
+  this->get_bridge()->gatt_write_char(UUID_PASSKEY_LE, data, 4, [this, passkey](bool ok) {
+    if (ok) {
+      ESP_LOGD(TAG, "prov: dynamic passkey %06u written, expecting a status 19 disconnect",
+               (unsigned) passkey);
+      dynamic_passkey_retry_count_ = 0;
+    } else {
+      if (dynamic_passkey_retry_count_ < 4) {
+        dynamic_passkey_retry_count_++;
+        const uint32_t retry_delay_ms = 60u * dynamic_passkey_retry_count_;
+        ESP_LOGW(TAG, "prov: dynamic passkey write failed, retry %u in %u ms",
+                 (unsigned) dynamic_passkey_retry_count_, (unsigned) retry_delay_ms);
+        this->set_timeout("tough_dynamic_passkey_retry", retry_delay_ms, [this, passkey]() {
+          write_dynamic_passkey_(passkey);
+        });
+      } else {
+        dynamic_passkey_retry_count_ = 0;
+        this->abort_provisioning_("the device would not accept the rotated passkey",
+                                  "try again; the key logged earlier is still valid");
+        this->get_bridge()->disconnect();
+      }
+    }
+  });
+}
+
+void ShellyBluButtonTough::schedule_reconnect_(uint32_t delay_ms) {
+  if (get_prov_phase_() == ProvPhase::KEY_ROTATION_1)
+    set_prov_phase_(ProvPhase::RECONNECT);
+  this->set_timeout("tough_key_rotation_reconnect", delay_ms, [this]() {
+    ESP_LOGI(TAG, "Reconnecting after key rotation");
+    this->get_bridge()->request_connection(this);
+  });
+}
+
+void ShellyBluButtonTough::cycle_buzzer_level() {
+  set_buzzer_level((buzzer_level_ + 1) % 4);
+}
+
+void ShellyBluButtonTough::set_buzzer_level(uint8_t level) {
+  if (level > 3)
+    return;
+  if (tough_op_ != ToughOp::NONE || get_prov_phase_() != ProvPhase::NONE)
+    return;
+  buzzer_level_ = level;
+  tough_op_ = ToughOp::BUZZER_LEVEL_WRITE;
+  this->get_bridge()->request_connection(this);
+}
+
+void ShellyBluButtonTough::handle_buzzer_level_write_() {
+  const uint8_t data[1] = {buzzer_level_};
+  this->get_bridge()->gatt_write_char(UUID_BUZZER_LEVEL_LE_, data, 1, [this](bool ok) {
+    if (ok) {
+      ESP_LOGI(TAG, "Buzzer level written: %u", buzzer_level_);
+    } else {
+      ESP_LOGE(TAG, "Buzzer level write failed");
+    }
+    tough_op_ = ToughOp::NONE;
+    this->get_bridge()->disconnect();
+  });
+}
+
+}  // namespace shelly_blu_button_tough
+}  // namespace esphome

@@ -1,0 +1,14 @@
+# Wall-clock time. Only needed by devices with a time-sync button (Button1, Button Tough 1):
+# they set `time_id: sntp_time` and write the ESP's time into the device.
+#
+# Override the time zone in your node:
+#   substitutions:
+#     timezone: Europe/Berlin
+
+substitutions:
+  timezone: UTC
+
+time:
+  - platform: sntp
+    id: sntp_time
+    timezone: ${timezone}

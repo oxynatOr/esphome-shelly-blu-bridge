@@ -1,0 +1,55 @@
+# ESP32-C5-DevKitC-1 (N8R4: 8 MB flash, 4 MB quad PSRAM).
+# Uses the onboard WS2812 (GPIO27) as status LED and the BOOT button (GPIO28) as the
+# pair button, so the bridge works on the bare devkit without any extra parts.
+
+esphome:
+  platformio_options:
+    board_build.flash_mode: dio
+    board_build.flash_size: 8MB
+
+esp32:
+  board: esp32-c5-devkitc1-n8r4
+  flash_size: 8MB
+  framework:
+    sdkconfig_options:
+      COMPILER_OPTIMIZATION_SIZE: "y"
+      CONFIG_BT_CONTROLLER_ENABLED: "y"
+      CONFIG_BT_BLUEDROID_ENABLED: "n"
+    advanced:
+      enable_ota_rollback: false
+
+psram:
+  mode: quad
+  speed: 40MHz
+
+wifi:
+  use_psram: true
+
+logger:
+  hardware_uart: UART0
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: status_led
+    name: "Status LED"
+    pin: GPIO27
+    num_leds: 1
+    rgb_order: GRB
+    chipset: ws2812
+    # Housekeeping, not something to switch from Home Assistant.
+    entity_category: diagnostic
+
+binary_sensor:
+  # BOOT button. Short press starts a pairing run, same as the pair button in Home Assistant.
+  - platform: gpio
+    id: pair_button_gpio
+    name: "Pair Button"
+    internal: true
+    pin:
+      number: GPIO28
+      inverted: true
+      mode: INPUT_PULLUP
+    filters:
+      - delayed_on: 30ms
+    on_press:
+      - button.press: shelly_blu_pair_button

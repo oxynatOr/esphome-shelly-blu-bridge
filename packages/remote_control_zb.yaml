@@ -1,0 +1,60 @@
+# Shelly BLU Remote Control ZB (SBRC-005B): two push buttons and a scroll wheel.
+#
+#   packages:
+#     remote: !include
+#       file: packages/remote_control_zb.yaml
+#       vars:
+#         slug: rc_zb
+#         name: RC ZB
+#         mac: "AA:BB:CC:00:00:06"
+
+logger:
+  logs:
+    shelly_blu_btn: INFO
+    shelly_blu_rc_zb: INFO
+
+shelly_blu_remote_control_zb:
+  - id: ${slug}
+    bridge_id: ble_bridge
+    mac_address: ${mac}
+
+    # passkey: the NEW BTHome passkey provisioning writes to the device.
+    # ble_passkey: the device's CURRENT passkey, used for the MITM bond. Defaults to the factory value of
+    # the family (526527); set it only if your device uses another one. The SBRC-005B requires an
+    # authenticated (MITM) bond; the component requests it automatically, and the bond only
+    # succeeds if ble_passkey matches the device.
+    passkey: 123456
+    # ble_passkey: 526527
+
+    # Set after provisioning (or from the Shelly app) to receive encrypted advertisements.
+    # encryption_key: "00000000000000000000000000000000"
+
+    battery:
+      name: "${name} Battery"
+    active_channel:
+      name: "${name} Channel"
+
+    provisioning_button:
+      name: "${name} Start Provisioning"
+    read_button:
+      name: "${name} Read Device Info"
+
+    # Two push buttons, press and hold.
+    # on_button_1_press:
+    #   then:
+    #     - logger.log: "button 1 press"
+
+    # Scroll wheel: `steps` is signed (positive = right/CW, negative = left/CCW).
+    # on_wheel:
+    #   then:
+    #     - logger.log:
+    #         format: "wheel steps=%d"
+    #         args: ["steps"]
+
+    # Optional magic-wand orientation (3 axes, degrees).
+    # rotation_x:
+    #   name: "${name} Wand X"
+    # rotation_y:
+    #   name: "${name} Wand Y"
+    # rotation_z:
+    #   name: "${name} Wand Z"

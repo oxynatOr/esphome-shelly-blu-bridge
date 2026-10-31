@@ -1,0 +1,27 @@
+# Shelly BLU Bridge example: Shelly BLU Bridge Button Tough 1
+#
+# Copy this file next to your secrets.yaml (see ../secrets.yaml.example) and change the MAC
+# address below to your device's. Swap the board line to match your hardware:
+#   ../boards/esp32dev.yaml  |  ../boards/esp32-c6-devkit.yaml  |  ../boards/esp32-c5-devkitc1.yaml
+
+substitutions:
+  devicename: "shelly-blu-button-tough"
+  friendly_name: Shelly BLU Bridge Button Tough 1
+
+# Use the components straight from GitHub. For a checkout of this repository use
+#   source: { type: local, path: ../components }
+external_components:
+  - source: github://oxynatOr/esphome-shelly-blu-bridge@main
+    components: [shelly_blu_bridge, shelly_blu_button_tough_1]
+
+packages:
+  board: !include ../boards/esp32dev.yaml
+  base: !include ../packages/base.yaml
+  bridge: !include ../packages/bridge.yaml
+  time: !include ../packages/time.yaml
+  garage_button: !include
+    file: ../packages/button_tough_1.yaml
+    vars:
+      slug: garage_button
+      name: Garage Button
+      mac: "AA:BB:CC:00:00:03"

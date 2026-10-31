@@ -1,0 +1,248 @@
+# Shelly BLU Bridge case: ESP32-C5 (N8R4) on the purpose-built PCB.
+#
+#   LEDs    three WS2812 on one data line: Status (0), Pair (1), Free (2)
+#   Buttons Pair (GPIO1), Free (GPIO3); Reset sits on CHIP_PU/EN and is hardware only
+#
+# Pins are substitutions; override them in your node if your PCB differs:
+#   substitutions:
+#     led_pin: GPIO4
+#     pair_button_pin: GPIO1
+#     free_button_pin: GPIO3
+#     pair_effect: "Pairing Scan"   # the calmer alternative
+#
+# Behaviour
+#   - Pair button: starts a pairing run, same as the pair button in Home Assistant.
+#   - While a pairing run is open (started from either place) the Pair LED runs ${pair_effect}.
+#   - Pairing succeeded: the Pair LED goes dark and the Status LED blinks green twice.
+#   - Pairing failed: the Pair LED breathes red for a few seconds.
+#   - Free LED and Free button are exposed to Home Assistant for your own use.
+#
+# Needs packages/bridge.yaml (it provides shelly_blu_pair_button and the bridge block this file
+# adds the pairing triggers to).
+
+substitutions:
+  led_pin: GPIO4
+  pair_button_pin: GPIO1
+  free_button_pin: GPIO3
+  # Effect on the Pair LED while a pairing run is open: "Pairing Cyber-Mashup" or "Pairing Scan"
+  pair_effect: "Pairing Cyber-Mashup"
+
+esphome:
+  platformio_options:
+    board_build.flash_mode: dio
+    board_build.flash_size: 8MB
+
+esp32:
+  board: esp32-c5-devkitc1-n8r4
+  flash_size: 8MB
+  framework:
+    sdkconfig_options:
+      COMPILER_OPTIMIZATION_SIZE: "y"
+      CONFIG_BT_CONTROLLER_ENABLED: "y"
+      CONFIG_BT_BLUEDROID_ENABLED: "n"
+    advanced:
+      enable_ota_rollback: false
+
+psram:
+  mode: quad
+  speed: 40MHz
+
+wifi:
+  use_psram: true
+
+logger:
+  hardware_uart: USB_SERIAL_JTAG
+
+# --- pairing feedback on the bridge --------------------------------------------------
+shelly_blu_bridge:
+  # Fires when a pairing run begins, whoever started it: this case's Pair button, the pair
+  # button in Home Assistant, or one device's own provisioning button.
+  on_pairing_started:
+    - light.turn_on:
+        id: pair_led
+        effect: ${pair_effect}
+  on_pairing_success:
+    - light.turn_off:
+        id: pair_led
+    - light.turn_on:
+        id: status_led
+        effect: "Success Blink"
+  on_pairing_failed:
+    - light.turn_on:
+        id: pair_led
+        effect: "Pairing Failed"
+    - delay: 5s
+    - light.turn_off:
+        id: pair_led
+
+# --- LEDs ----------------------------------------------------------------------------
+light:
+  - platform: esp32_rmt_led_strip
+    id: led_strip
+    pin: ${led_pin}
+    num_leds: 3
+    chipset: ws2812
+    rgb_order: GRB
+    name: "LED Strip"
+    internal: true
+
+  - platform: partition
+    id: status_led
+    name: "Status LED"
+    segments:
+      - id: led_strip
+        from: 0
+        to: 0
+    effects:
+      # Two green blinks, then the LED switches itself off.
+      - addressable_lambda:
+          name: "Success Blink"
+          update_interval: 200ms
+          lambda: |-
+            static int step = 0;
+            if (initial_run) step = 0;
+            if (step < 4) {  // two cycles = four steps (on, off, on, off)
+              it[0] = (step % 2 == 0) ? Color(0, 255, 0) : Color(0, 0, 0);
+              step++;
+            } else {
+              auto call = id(status_led).turn_off();
+              call.perform();
+              step = 0;
+            }
+
+  - platform: partition
+    id: pair_led
+    name: "Pair LED"
+    segments:
+      - id: led_strip
+        from: 1
+        to: 1
+    effects:
+      # Sharp blue/cyan flash with a slow fade while a pairing run is open.
+      - addressable_lambda:
+          name: "Pairing Scan"
+          update_interval: 16ms
+          lambda: |-
+            static float time_ms = 0.0f;
+            if (initial_run) time_ms = 0.0f;
+            time_ms += 16.0f;
+            float cycle_time = fmodf(time_ms, 1200.0f);  // one rhythm cycle = 1200 ms
+            float g, b;
+            if (cycle_time < 150.0f) {            // fast rise: dark blue to bright cyan
+              float p = cycle_time / 150.0f;
+              g = 180.0f * p;
+              b = 55.0f + 200.0f * p;
+            } else if (cycle_time < 500.0f) {     // hold at full cyan
+              g = 255.0f;
+              b = 255.0f;
+            } else if (cycle_time < 950.0f) {     // slow fade back to blue
+              float p = (cycle_time - 500.0f) / 450.0f;
+              g = 255.0f * (1.0f - p);
+              b = 255.0f - 200.0f * p;
+            } else {                              // short dark pause before the next flash
+              g = 0.0f;
+              b = 55.0f;
+            }
+            it[0] = Color(0, g, b);
+      # Active pairing mode: alternates every cycle between a blue/indigo round and a cyan
+      # round. Each round is a hard saw-tooth pulse followed by a double flash. One full cycle
+      # is 2200 ms: 0-800 ms saw-tooth, 800-2200 ms double flash with fade and pause.
+      - addressable_lambda:
+          name: "Pairing Cyber-Mashup"
+          update_interval: 16ms
+          lambda: |-
+            static float time_ms = 0.0f;
+            static int cycle_count = 0;
+            if (initial_run) {
+              time_ms = 0.0f;
+              cycle_count = 0;
+            }
+            time_ms += 16.0f;
+            float total_cycle = fmodf(time_ms, 2200.0f);
+            bool alternate_round = (cycle_count % 2 == 1);
+            if (total_cycle < 16.0f && !initial_run) cycle_count++;
+
+            float r = 0.0f, g = 0.0f, b = 0.0f;
+
+            if (total_cycle < 800.0f) {
+              // Part 1: saw-tooth (0-800 ms)
+              float s = total_cycle;
+              if (s < 250.0f) {                       // rise
+                float p = s / 250.0f;
+                if (!alternate_round) {               // indigo up to full blue, no green
+                  r = 20.0f * (1.0f - p);
+                  b = 100.0f + 155.0f * p;
+                } else {                              // cyan down to blue
+                  g = 255.0f * (1.0f - p);
+                  b = 255.0f;
+                }
+              } else if (s < 300.0f) {                // hard cut
+                if (!alternate_round) { b = 40.0f; }
+                else { g = 255.0f; b = 255.0f; }
+              } else {                                // rest
+                if (!alternate_round) { r = 20.0f; b = 100.0f; }
+                else { g = 255.0f; b = 255.0f; }
+              }
+            } else {
+              // Part 2: double flash (800-2200 ms)
+              float d = total_cycle - 800.0f;
+              if (d < 80.0f) {                        // flash 1
+                if (!alternate_round) { b = 255.0f; }
+                else { g = 255.0f; b = 255.0f; }
+              } else if (d < 160.0f) {                // pause between the flashes
+                b = 20.0f;
+              } else if (d < 240.0f) {                // flash 2, colors swapped
+                if (!alternate_round) { g = 255.0f; b = 255.0f; }
+                else { b = 255.0f; }
+              } else if (d < 600.0f) {                // fade out of the pure color
+                float p = (d - 240.0f) / 360.0f;
+                if (!alternate_round) { g = 255.0f * (1.0f - p); b = 255.0f; }
+                else { b = 255.0f * (1.0f - p); }
+              } else {                                // rest before the next block
+                if (!alternate_round) { g = 255.0f; b = 255.0f; }
+                else { r = 20.0f; b = 100.0f; }
+              }
+            }
+            it[0] = Color(r, g, b);
+      # Red breathing after a failed pairing run.
+      - addressable_lambda:
+          name: "Pairing Failed"
+          update_interval: 16ms
+          lambda: |-
+            static float progress = 0.0f;
+            progress += 0.03f;
+            if (progress > 6.28318f) progress = 0.0f;
+            float b = (sinf(progress) + 1.0f) / 2.0f;
+            it[0] = Color(255 * b, 0, 0);
+
+  - platform: partition
+    id: free_led
+    name: "Free LED"
+    segments:
+      - id: led_strip
+        from: 2
+        to: 2
+
+# --- buttons -------------------------------------------------------------------------
+binary_sensor:
+  - platform: gpio
+    id: pair_button_gpio
+    internal: true
+    pin:
+      number: ${pair_button_pin}
+      inverted: true
+      mode: INPUT_PULLUP
+    filters:
+      - delayed_on: 30ms
+    on_press:
+      - button.press: shelly_blu_pair_button
+
+  - platform: gpio
+    id: free_button
+    name: "Free Button"
+    pin:
+      number: ${free_button_pin}
+      inverted: true
+      mode: INPUT_PULLUP
+    filters:
+      - delayed_on: 30ms

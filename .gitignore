@@ -1,0 +1,42 @@
+# --- Never commit: credentials, captures, private notes ---------------------------------
+secrets.yaml
+local/
+.claude/
+*.btsnoop*
+*.log
+*.pcap*
+
+# Working files that are not part of the project
+/AGENTS.md
+/-TODO-
+# Logo drafts (outdated wordmark); add deliberately when the final logo exists
+docs/logo/
+
+# --- Build and tooling output ---------------------------------------------------------------
+.esphome/
+.pio/
+.pioenvs/
+.piolibdeps/
+sdkconfig.*
+!sdkconfig.defaults
+/managed_components/
+tests/build/
+tests/bthome/obj/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+venv-*/
+.env
+.pytest_cache/
+.mypy_cache/
+
+# Editors and OS
+.vscode/
+!.vscode/tasks.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
