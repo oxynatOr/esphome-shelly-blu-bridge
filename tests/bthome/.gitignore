@@ -2,6 +2,7 @@
 sbdw_vectors.h
 obj/
 *.exe
+test_bthome_sbdw
 *.obj
 *.pdb
 *.ilk

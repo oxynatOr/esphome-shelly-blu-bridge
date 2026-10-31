@@ -41,16 +41,34 @@ Commits
 Before you commit
 -----------------
 
-| Check | When |
-|---|---|
-| `esphome config examples/<device>.yaml` | every change |
-| `esphome compile examples/<device>.yaml` | every C++ change |
-| `tests/bthome/run_tests.ps1` | changes to `bthome_parser.h` |
+Run the checks in Docker, the same way on every machine:
+
+```bash
+docker/check.sh            # test + config + compile   (Windows: docker\check.ps1)
+docker/check.sh config     # esphome config for every example, takes seconds
+docker/check.sh compile --all-examples
+```
+
+| Stage | What it does | When |
+|---|---|---|
+| `test` | host test of `bthome_parser.h` (needs the private capture, see below) | changes to the parser |
+| `config` | `esphome config` for every example | every change |
+| `compile` | `esphome compile` for `door_window` (ESP32) and `c5_case` (RISC-V) | every C++ change |
+| `compile --all-examples` | all examples except `trv` (known not to build) | before a release |
+
+The ESPHome version is pinned in `docker/compose.yml`; override it with `ESPHOME_VERSION=<x>`.
 
 > [!NOTE]
-> Compile from a path **without `#`**. A `#` in the project path breaks the ESP-IDF link step.
-> The examples use `source: github://…`; for a local checkout switch to
-> `source: { type: local, path: ../components }`.
+> Toolchains and build output live in two Docker volumes (`esphome-cache`, `esphome-build`).
+> The first compile downloads the toolchains (about 2.5 minutes for two examples in our run),
+> later runs take about 12 seconds. `docker/check.sh --clean-cache` removes both volumes.
+> Inside the container the project is at `/work`, so a `#` in your host path does no harm.
+
+> [!NOTE]
+> The `test` stage decodes a captured Door/Window log that carries a real bindkey, so it is not in
+> the repository. Without `local/_logs/Shelly BLU Door Window/sbdw-002c_vectors.txt` the stage is
+> reported as skipped. The examples use `source: github://…`; the container rewrites that to the
+> local `components/` and uses throwaway secrets, so your checkout is never modified.
 
 Adding a device
 ---------------

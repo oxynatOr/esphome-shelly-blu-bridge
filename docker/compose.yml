@@ -1,0 +1,36 @@
+# Reproducible checks in the official ESPHome image.
+#
+#   docker compose -f docker/compose.yml run --rm esphome all
+#
+# The wrappers docker/check.sh and docker/check.ps1 do this for you.
+#
+# Two named volumes keep the runs fast:
+#   esphome-cache  toolchains, ESP-IDF framework, Python envs (several GB, downloaded once,
+#                  shared by every project that uses the same name and ESPHome version)
+#   esphome-build  per-example build directories, so a rebuild only compiles what changed
+# Reset them with:  check.sh --clean-cache
+
+name: shelly-blu-bridge-checks
+
+services:
+  esphome:
+    image: ghcr.io/esphome/esphome:${ESPHOME_VERSION:-2026.10.0}
+    # Started through sh: files from a Windows checkout carry no executable bit.
+    entrypoint: ["sh", "/work/docker/run-checks.sh"]
+    working_dir: /work
+    environment:
+      XDG_CACHE_HOME: /cache
+      ESPHOME_DATA_DIR: /build
+      TERM: dumb
+    volumes:
+      - type: bind
+        source: ..
+        target: /work
+        read_only: true
+      - esphome-cache:/cache
+      - esphome-build:/build
+
+volumes:
+  esphome-cache:
+    name: esphome-cache
+  esphome-build:
