@@ -7,6 +7,12 @@ versions follow [semantic versioning](https://semver.org/).
 Unreleased
 ----------
 
+### Changed
+
+- `shelly_blu_bridge.cpp` (1,800+ lines) is split by topic into `bridge_connection.cpp`, `bridge_gatt.cpp`,
+  `bridge_rpc.cpp`, `bridge_pairing.cpp` and `bridge_gap.cpp`; the Shelly manufacturer-data helpers moved
+  to `shelly_mfg.h`. Code was moved, not rewritten.
+
 ### Added
 
 - `docker/build.sh` / `docker/build.ps1`: build the firmware of your own node from `local/_esphome/` in
