@@ -90,6 +90,9 @@ docker/build.sh --upload <ip>            # build, then flash over the air to tha
   YAML under `local/_esphome/`.
 - `--config-only --dummy-secrets` lists secrets that are still missing, using dummy values in a scratch
   copy. It refuses to build, so no firmware ever carries a dummy.
+- `--without-relation` drops `relation: child` lines from the scratch copy only, for a config written for a
+  newer ESPHome than the pinned image. Your YAML stays as it is, but Home Assistant will not show the
+  sub-devices as children of the node for that build.
 - If Docker Desktop is not running, the script says so; start it and run again.
 
 Adding a device

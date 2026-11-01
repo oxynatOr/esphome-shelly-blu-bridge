@@ -14,6 +14,7 @@ NODE=$1
 shift
 CONFIG_ONLY=0
 DUMMY=0
+NO_RELATION=0
 UPLOAD=""
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -21,6 +22,10 @@ while [ $# -gt 0 ]; do
     # Lists what else is missing: secrets the YAML uses but secrets.yaml lacks get a dummy value
     # in the scratch copy. Only allowed together with --config-only, so no firmware ever carries one.
     --dummy-secrets) DUMMY=1; shift ;;
+    # For a config written for a newer ESPHome than the pinned image: drop `relation: child` lines
+    # (device sub-device option) from the scratch copy only. The YAML in your folder is not touched,
+    # but Home Assistant will not see the sub-devices as children of this node for such a build.
+    --without-relation) NO_RELATION=1; shift ;;
     --upload) UPLOAD=${2:?--upload needs an IP address}; shift 2 ;;
     *) echo "unknown option: $1"; exit 2 ;;
   esac
@@ -38,6 +43,12 @@ mkdir -p "$WORK"
 rm -rf "$WORK/custom_components"
 cp -r "$SRC/components" "$WORK/custom_components"
 cd "$WORK"
+
+if [ "$NO_RELATION" = 1 ]; then
+  n=$(grep -cE '^[[:space:]]*relation:[[:space:]]*child[[:space:]]*$' "$NAME.yaml" || true)
+  sed -i -E '/^[[:space:]]*relation:[[:space:]]*child[[:space:]]*$/d' "$NAME.yaml"
+  echo "Dropped $n 'relation: child' line(s) from the build copy (your YAML is unchanged)."
+fi
 
 if [ "$DUMMY" = 1 ]; then
   [ "$CONFIG_ONLY" = 1 ] || { echo "--dummy-secrets only works together with --config-only"; exit 2; }
