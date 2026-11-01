@@ -43,9 +43,6 @@ inline constexpr uint32_t CONFIG_PRESS_TIMEOUT_MS = 30000;
 inline constexpr uint32_t PROV_WATCHDOG_MS = 300000;
 // A pairing-mode advertisement younger than this counts as "the device is in pairing mode now".
 inline constexpr uint32_t PAIRING_MODE_FRESH_MS = 5000;
-// How long the bridge waits for a key-read connection before it asks for a button press. A device
-// that is still advertising connects within a few seconds; one that only sends on a press never does.
-inline constexpr uint32_t READ_KEY_HINT_DELAY_MS = 8000;
 // How often a pending user action is repeated while the bridge waits for it. Without this,
 // a 30 s wait is indistinguishable from a hang.
 inline constexpr uint32_t ACTION_REMINDER_MS = 10000;
@@ -525,6 +522,11 @@ class ShellyBluButton : public ShellyBluDevice, public Component {
   // after the user has pressed the device button (SBDW-002C). Those override this to
   // true; everyone else keeps provisioning in one uninterrupted run, as before.
   virtual bool prov_requires_button_press_() const { return false; }
+  // After the passkey write the device reboots, and the bridge then reads the key. Models that send
+  // only while their button is pressed are reached through the advertisement that press causes, so
+  // the default is to wait for it. A model that cannot be relied on to advertise (SBDW-002C, which
+  // sends nothing while idle) overrides this to true and gets a timer-driven connect attempt instead.
+  virtual bool read_key_kick_connect_() const { return false; }
   bool is_waiting_for_prov_press_() const { return waiting_for_prov_press_; }
   // Models that refuse connections outside pairing mode (SBDW-002C) override this to
   // true; provisioning then waits for the pairing-mode flag before it connects at all.

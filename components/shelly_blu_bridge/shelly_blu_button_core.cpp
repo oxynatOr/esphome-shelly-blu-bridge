@@ -137,29 +137,30 @@ uint16_t ShellyBluButton::get_multiclick_delay_ms() const {
   return MULTICLICK_SPEEDS_MS[multiclick_speed_];
 }
 
-// The key read must not fire before the device has rebooted, and this device is
-// trigger-based: while idle it advertises nothing, so waiting for the next
-// advertisement to drive the reconnect could stall until someone opens the window.
-// Suppress early reconnects via the timestamp and kick off the attempt with a timer.
+// The key read must not fire before the device has rebooted. Early reconnects are suppressed
+// via the timestamp; when the wait is over the user is asked for a press right away.
+//
+// A device that sends only while its button is pressed (Button1, Button Tough 1, ...) cannot be
+// reached by a blind connect: the attempt runs into its 10 s timeout unless a press happens to
+// fall inside it, and the bridge sits in an error state meanwhile. For those, wait for the
+// advertisement the press causes: needs_connection() is true by then, so the scan callback
+// connects at once. Models that must be kicked (read_key_kick_connect_()) get a timer-driven attempt.
 void ShellyBluButton::schedule_read_key_(uint32_t delay_ms) {
   read_key_not_before_ms_ = millis() + delay_ms;
   this->set_timeout("prov_read_key_retry", delay_ms, [this]() {
     read_key_not_before_ms_ = 0;
     if (prov_phase_ != ProvPhase::READ_KEY)
       return;
-    bridge_->request_connection(this);
-    // A device that is still advertising connects within seconds. One that sends only on a press
-    // never does, and the connect attempt just times out. Ask for the press only in that case.
-    const uint8_t attempts_before = read_key_attempts_;
-    this->set_timeout("prov_read_key_hint", READ_KEY_HINT_DELAY_MS, [this, attempts_before]() {
-      if (prov_phase_ != ProvPhase::READ_KEY || read_key_attempts_ != attempts_before)
-        return;
-      announce_action_("NO CONNECTION YET - PRESS THE BUTTON ONCE", "PRESS THE BUTTON",
-                       "the device sends only while you press it",
-                       "the bridge then reads the new key", prov_time_left_ms_(),
-                       /*step=*/prov_requires_pairing_mode_() ? 4 : 3);
-      publish_prov_status_("Reading key - press the button once");
-    });
+    const bool kick = read_key_kick_connect_();
+    announce_action_("PRESS THE BUTTON ONCE", "PRESS THE BUTTON",
+                     "the device sends only while you press it",
+                     kick ? "if the bridge has not read the key within a few seconds"
+                          : "the bridge then reads the new key",
+                     prov_time_left_ms_(),
+                     /*step=*/prov_requires_pairing_mode_() ? 4 : 3);
+    publish_prov_status_("Reading key - press the button once");
+    if (kick)
+      bridge_->request_connection(this);
   });
 }
 
@@ -206,8 +207,7 @@ void ShellyBluButton::on_connected() {
     }, /*prefer_no_rsp=*/this->passkey_write_without_response_());
 
   } else if (prov_phase_ == ProvPhase::READ_KEY) {
-    cancel_action_reminder_();  // connected, so no press is needed after all
-    this->cancel_timeout("prov_read_key_hint");
+    cancel_action_reminder_();  // connected, the press (or the unprompted connect) did its job
     read_key_attempts_++;
     read_key_not_before_ms_ = 0;
     ESP_LOGD(TAG, "prov: read_key: start attempt=%u/%u", read_key_attempts_,
@@ -487,6 +487,12 @@ bool ShellyBluButton::on_status_19_disconnect() {
   // Factory reset makes the device reset and drop the link with Status 19 — expected.
   if (config_phase_ == ButtonConfigPhase::FACTORY_RESET) {
     ESP_LOGI(TAG, "announce: factory_reset: status_19_expected confirmed");
+    return true;
+  }
+  // Some devices (the Button Tough 1) drop the link themselves right after the passkey write, to
+  // reboot into encrypted mode. The phase has moved on to READ_KEY by then and no read has started.
+  if (prov_phase_ == ProvPhase::READ_KEY && read_key_attempts_ == 0) {
+    ESP_LOGD(TAG, "prov: write_passkey: status_19_expected device is rebooting");
     return true;
   }
   return false;

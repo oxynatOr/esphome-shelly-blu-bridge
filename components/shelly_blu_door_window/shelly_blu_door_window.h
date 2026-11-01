@@ -45,6 +45,10 @@ class ShellyBluDoorWindow : public shelly_blu_bridge::ShellyBluButton {
   // between the bond and the passkey write and wait for that press.
   bool prov_requires_button_press_() const override { return true; }
 
+  // While idle it advertises nothing, so waiting for the next advertisement could stall until someone
+  // opens the window: kick the key read with a timer once the reboot is over.
+  bool read_key_kick_connect_() const override { return true; }
+
   // Outside pairing mode the device terminates the connection itself (status 19) before
   // bonding gets anywhere. In the capture the bond only succeeded while the device
   // advertised flags 0x0011 (SPEC sections 3 and 8), so wait for that flag first.

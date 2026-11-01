@@ -104,10 +104,15 @@ generates a random AES key and only advertises encrypted. Three ways to get that
    * After the bond, **press the device button once more**. Only then does the device
      accept the new passkey, and it reboots to activate encryption.
    * **Button1 and Button Tough 1 send only while their button is pressed**, so the bridge cannot
-     reconnect on its own. After `Bonded` it shows `PRESS THE BUTTON ONCE` and the status
-     `Bonded - press the button once`; after the reboot it tries to read the key by itself, and if no
-     connection comes up within a few seconds it shows `NO CONNECTION YET - PRESS THE BUTTON ONCE`.
-     Both reminders repeat every 10 seconds, and the whole run has 5 minutes. If it ends with
+     reconnect on its own. They are asked for a press twice, and each time the bridge connects as
+     soon as the press makes the device advertise:
+     1. After `Bonded`: `PRESS THE BUTTON ONCE` and the status `Bonded - press the button once`.
+        The press makes the bridge write the passkey, and the device reboots.
+     2. After the reboot, status `Waiting for reboot` for about 15 seconds. **Wait for it to end**,
+        then `PRESS THE BUTTON ONCE` appears again with the status `Reading key - press the button
+        once`. The press makes the bridge read the key. A press during the wait is not used.
+
+     The reminders repeat every 10 seconds, and the whole run has 5 minutes. If it ends with
      `no button press arrived` after the passkey was written, factory-reset the device and start over.
 
    Add a `provisioning_status` text sensor to follow the same steps in Home Assistant

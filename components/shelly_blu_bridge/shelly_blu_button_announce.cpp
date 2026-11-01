@@ -236,7 +236,6 @@ void ShellyBluButton::cancel_all_prov_timers_() {
   this->cancel_timeout("prov_pairing_mode_timeout");
   this->cancel_timeout("prov_press_timeout");
   this->cancel_timeout("prov_read_key_retry");
-  this->cancel_timeout("prov_read_key_hint");
   this->cancel_timeout("prov_write_passkey_settle");
   this->cancel_timeout("prov_watchdog");
   read_key_not_before_ms_ = 0;

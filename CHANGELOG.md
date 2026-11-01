@@ -47,6 +47,11 @@ Unreleased
 
 ### Fixed
 
+- Reading the key after the passkey write: models that send only while their button is pressed (Button1,
+  Button Tough 1, ...) no longer get a blind connect attempt that runs into a 10 s timeout. `PRESS THE BUTTON
+  ONCE` appears the moment the 15 s reboot wait is over, and the bridge connects through the advertisement
+  the press causes. The Door/Window keeps the timer-driven attempt. The Button Tough 1 dropping the link
+  (status 19) after the passkey write is expected and no longer puts the bridge into its error state.
 - Pairing a Button1 and other models that send only while their button is pressed: after `Bonded` and
   when the key-read connection finds nothing, the log and the status sensor now say "press the button
   once". Before, the bridge waited silently until the 5-minute watchdog aborted with a misleading
