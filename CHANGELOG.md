@@ -7,6 +7,16 @@ versions follow [semantic versioning](https://semver.org/).
 Unreleased
 ----------
 
+### Changed (threading)
+
+- The NimBLE task now only parses an advertisement and queues it (every advertisement of a configured device, bare ones
+  collapsed); the pairing-mode flags, the BTHome frame and the decision to connect run in `loop()`, and the loop is
+  woken on every enqueue. Before, `on_shelly_adv_flags()`, `needs_connection()` and `request_connection()` ran in the
+  NimBLE task (measured: over 370 calls in 23 minutes).
+- The connection queue and the announcement ring are guarded by a mutex, and the provisioning status is published
+  from `loop()` (`publish_state()` is not thread-safe). The connect/disconnect handling stays in the NimBLE task so the
+  start of a connection keeps its timing.
+
 ### Added (diagnostics, off by default)
 
 - Bridge option `thread_checks: true`: counts calls that run outside the main task (the NimBLE task) and measures

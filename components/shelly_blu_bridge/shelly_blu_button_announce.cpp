@@ -63,23 +63,31 @@ uint8_t ShellyBluButton::prov_step_total_() const {
 // ==================== Queue ====================
 
 void ShellyBluButton::queue_announce_(const AnnounceMsg &msg) {
-  SHELLY_BLU_THREAD_CHECK("ShellyBluButton::queue_announce_ (announce ring)");
-  if (announce_count_ >= ANNOUNCE_QUEUE_LEN) {
-    // Dropping is better than blocking a BLE callback. In practice the queue never grows
-    // past three: one step line plus a four-line banner counts as two messages.
-    ESP_LOGW(TAG, "announce queue full, dropping a message");
-    return;
+  {
+    LockGuard guard(announce_mutex_);
+    if (announce_count_ >= ANNOUNCE_QUEUE_LEN) {
+      // Dropping is better than blocking a BLE callback. In practice the queue never grows
+      // past three: one step line plus a four-line banner counts as two messages.
+      ESP_LOGW(TAG, "announce queue full, dropping a message");
+      return;
+    }
+    announce_queue_[(announce_head_ + announce_count_) % ANNOUNCE_QUEUE_LEN] = msg;
+    announce_count_++;
   }
-  announce_queue_[(announce_head_ + announce_count_) % ANNOUNCE_QUEUE_LEN] = msg;
-  announce_count_++;
   this->defer("announce", [this]() { this->flush_announcements_(); });
 }
 
 void ShellyBluButton::flush_announcements_() {
-  while (announce_count_ > 0) {
-    const AnnounceMsg m = announce_queue_[announce_head_];
-    announce_head_ = (announce_head_ + 1) % ANNOUNCE_QUEUE_LEN;
-    announce_count_--;
+  while (true) {
+    AnnounceMsg m;
+    {
+      LockGuard guard(announce_mutex_);
+      if (announce_count_ == 0)
+        break;
+      m = announce_queue_[announce_head_];
+      announce_head_ = (announce_head_ + 1) % ANNOUNCE_QUEUE_LEN;
+      announce_count_--;
+    }
 
     switch (m.kind) {
       case AnnounceKind::STEP:
@@ -226,9 +234,11 @@ void ShellyBluButton::action_done_(const char *what) {
 }
 
 void ShellyBluButton::publish_prov_status_(const char *status) {
-  SHELLY_BLU_THREAD_CHECK("ShellyBluButton::publish_prov_status_ (publish_state)");
-  if (prov_status_sensor_ != nullptr)
-    prov_status_sensor_->publish_state(status);
+  if (prov_status_sensor_ == nullptr)
+    return;
+  // Called from the BLE callbacks as well as from loop(), and publish_state() is not thread-safe, so the
+  // publish always happens in loop(). The callers pass string literals, so the pointer stays valid.
+  this->defer([this, status]() { this->prov_status_sensor_->publish_state(status); });
 }
 
 // ==================== Terminal paths ====================

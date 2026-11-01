@@ -127,12 +127,53 @@ void ShellyBluBridge::setup() {
   ESP_LOGI(TAG, "NimBLE initialized, waiting for sync...");
 }
 
+// Everything a device does about an advertisement runs here, in this order: its pairing-mode flags, its
+// BTHome frame, then the decision to connect. The NimBLE task only parses and queues. The lock covers one
+// pop at a time and is gone before the device runs, because the device may call back into the bridge.
+void ShellyBluBridge::drain_adv_queue_() {
+  uint32_t dropped = 0;
+  while (true) {
+    PendingBtHome item;
+    {
+      LockGuard guard(this->bthome_mutex_);
+      if (this->bthome_queue_.empty()) {
+        dropped = this->bthome_dropped_;
+        this->bthome_dropped_ = 0;
+        break;
+      }
+      item = std::move(this->bthome_queue_.front());
+      this->bthome_queue_.pop_front();
+    }
+#ifdef SHELLY_BLU_THREAD_CHECKS
+    thread_check_latency((uint32_t) esp_timer_get_time() - item.enq_us);
+#endif
+    ShellyBluDevice *device = item.device;
+    device->set_addr_type(item.addr_type);
+    device->set_last_adv_seen_ms(item.seen_ms);
+    if (item.has_flags)
+      device->on_shelly_adv_flags(item.flags);
+    if (item.has_data)
+      device->on_bthome_data(item.data);
+    if (this->state_ == BridgeState::IDLE || this->state_ == BridgeState::SCANNING) {
+      if (device->needs_connection()) {
+        ESP_LOGD(TAG, "state: device_needs_connection=true connecting=true");
+        this->request_connection(device);
+      }
+    }
+  }
+  if (dropped != 0)
+    ESP_LOGW(TAG, "advertisement queue overflowed, dropped %u entr%s", (unsigned) dropped, dropped == 1 ? "y" : "ies");
+}
+
 void ShellyBluBridge::loop() {
 #ifdef SHELLY_BLU_THREAD_CHECKS
   thread_check_tick();
 #endif
   if (!this->nimble_synced_)
     return;
+
+  // First, so a device has seen its pairing-mode flags before the pairing below starts it.
+  this->drain_adv_queue_();
 
   // Global pairing runs here, not in the GAP callback that spotted the device: the match
   // happens on the NimBLE task and start_provisioning() belongs on the ESPHome thread.
@@ -162,29 +203,6 @@ void ShellyBluBridge::loop() {
     // No device was ever involved, so nothing else can report this one.
     this->report_pairing_finished(false);
   }
-
-  // Dispatch BTHome data to matching devices. The lock covers one pop at a time and is gone
-  // before the device runs: on_bthome_data() may call back into the bridge.
-  uint32_t bthome_dropped = 0;
-  while (true) {
-    PendingBtHome item;
-    {
-      LockGuard guard(this->bthome_mutex_);
-      if (this->bthome_queue_.empty()) {
-        bthome_dropped = this->bthome_dropped_;
-        this->bthome_dropped_ = 0;
-        break;
-      }
-      item = std::move(this->bthome_queue_.front());
-      this->bthome_queue_.pop_front();
-    }
-#ifdef SHELLY_BLU_THREAD_CHECKS
-    thread_check_latency((uint32_t) esp_timer_get_time() - item.enq_us);
-#endif
-    item.device->on_bthome_data(item.data);
-  }
-  if (bthome_dropped != 0)
-    ESP_LOGW(TAG, "bthome queue overflowed, dropped %u advertisement(s)", (unsigned) bthome_dropped);
 
   // Drain notification queue
   uint32_t notify_dropped = 0;
@@ -282,7 +300,7 @@ void ShellyBluBridge::loop() {
     } else {
       this->set_state_(BridgeState::IDLE);
       this->nimble_start_scan_();
-      if (!this->connection_queue_.empty()) {
+      if (!this->connection_queue_empty_()) {
         ESP_LOGI(TAG, "Error recovery: processing queued connection request(s)");
         this->connect_next_in_queue_();
       }

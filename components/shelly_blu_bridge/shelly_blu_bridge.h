@@ -364,6 +364,7 @@ class ShellyBluBridge : public Component {
   void nimble_start_scan_();
   void nimble_connect_(ShellyBluDevice *device);
   void connect_next_in_queue_();
+  void drain_adv_queue_();
 
   void send_rpc_frame_(const std::string &frame);
   void write_tx_ctl_();
@@ -392,9 +393,16 @@ class ShellyBluBridge : public Component {
   uint32_t notify_dropped_ = 0;  // guarded by notify_mutex_
 
   // BTHome queue (NimBLE task → ESPHome loop)
+  // One advertisement of a configured device, as the NimBLE task saw it. loop() hands it to the device:
+  // the flags, the BTHome frame, and the decision to connect all run there.
   struct PendingBtHome {
     ShellyBluDevice *device;
     BtHomeData data;
+    bool     has_data  = false;  // data holds a decoded or MIC-failed BTHome frame
+    bool     has_flags = false;  // the Allterco manufacturer data carried flags
+    uint16_t flags     = 0;
+    uint8_t  addr_type = 0;
+    uint32_t seen_ms   = 0;
 #ifdef SHELLY_BLU_THREAD_CHECKS
     uint32_t enq_us = 0;  // when the NimBLE task queued it, for the wait measurement
 #endif
@@ -476,7 +484,14 @@ class ShellyBluBridge : public Component {
 
   // Registered devices and connection management
   std::vector<ShellyBluDevice *> devices_;
+  // Touched by request_connection() (loop) and connect_next_in_queue_() (also the NimBLE task, on a
+  // disconnect). The lock covers the queue operations only, never a call out of the bridge.
+  Mutex connection_mutex_;
   std::deque<ShellyBluDevice *> connection_queue_;
+  bool connection_queue_empty_() {
+    LockGuard guard(this->connection_mutex_);
+    return this->connection_queue_.empty();
+  }
 };
 
 // The bridge's first entity: one button for "pair whatever device is asking", instead of

@@ -608,6 +608,8 @@ class ShellyBluButton : public ShellyBluDevice, public Component {
     AnnounceKind kind = AnnounceKind::STEP;
   };
   static constexpr uint8_t ANNOUNCE_QUEUE_LEN = 8;
+  // Written by the BLE callbacks as well as by loop(), read by flush_announcements_() in loop().
+  Mutex       announce_mutex_;
   AnnounceMsg announce_queue_[ANNOUNCE_QUEUE_LEN];
   uint8_t     announce_head_  = 0;
   uint8_t     announce_count_ = 0;

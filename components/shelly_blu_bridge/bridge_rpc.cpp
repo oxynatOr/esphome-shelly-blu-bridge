@@ -300,10 +300,13 @@ void ShellyBluBridge::finish_rpc_job_(uint32_t seq, bool ok, const std::string &
     this->rpc_waiting_adv_ = false;
     this->rpc_target_.set_active(false);
     // Still waiting for its turn (never got to connect): take it out of the queue
-    for (auto it = this->connection_queue_.begin(); it != this->connection_queue_.end(); ++it) {
-      if (*it == &this->rpc_target_) {
-        this->connection_queue_.erase(it);
-        break;
+    {
+      LockGuard guard(this->connection_mutex_);
+      for (auto it = this->connection_queue_.begin(); it != this->connection_queue_.end(); ++it) {
+        if (*it == &this->rpc_target_) {
+          this->connection_queue_.erase(it);
+          break;
+        }
       }
     }
     ESP_LOGI(TAG, "rpc: job done method=%s success=%s", this->rpc_cur_.method.c_str(), ok ? "yes" : "no");

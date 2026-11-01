@@ -2,9 +2,9 @@
 #include "shelly_mfg.h"
 #include "const.h"
 #include "common_format.h"
+#include "esphome/core/application.h"
 #ifdef SHELLY_BLU_THREAD_CHECKS
 #include "esp_timer.h"
-#include "esphome/core/application.h"
 #endif
 #include "esphome/core/log.h"
 #include "esphome/core/hal.h"
@@ -95,8 +95,9 @@ int ShellyBluBridge::on_gap_event(struct ble_gap_event *event) {
         }
         return 0;
       }
-      found->set_addr_type(desc.addr.type);
-      found->set_last_adv_seen_ms(millis());
+      // Written to the device by loop(), together with everything else it does about this advertisement.
+      const uint8_t addr_type = desc.addr.type;
+      const uint32_t seen_ms = millis();
 
       // Debug logging for button advertisements
       uint32_t adv_time = millis();
@@ -116,9 +117,11 @@ int ShellyBluBridge::on_gap_event(struct ble_gap_event *event) {
       ESP_LOGV(TAG, "Device found in scan (RSSI=%d, type=%d)", desc.rssi, desc.event_type);
 
       // Parse BTHome advertisement
+      BtHomeData parsed;
+      bool has_flags = false;
+      uint16_t flags = 0;
       struct ble_hs_adv_fields fields;
       if (ble_hs_adv_parse_fields(&fields, desc.data, desc.length_data) == 0) {
-        BtHomeData parsed;
         if (fields.svc_data_uuid16 != nullptr && fields.svc_data_uuid16_len > 2) {
           ESP_LOGV(TAG, "BTHome svc_data len=%d enc_key=%s",
                    fields.svc_data_uuid16_len, found->get_encryption_key() ? "yes" : "no");
@@ -143,37 +146,41 @@ int ShellyBluBridge::on_gap_event(struct ble_gap_event *event) {
                    (info.flags & SHELLY_ADV_FLAG_PAIRING_MODE) ? "yes" : "no", info.model_id);
           if (pairing_window_open_ && (info.flags & SHELLY_ADV_FLAG_PAIRING_MODE) != 0)
             this->claim_pairing_window_(found, info.model_id);
-          found->on_shelly_adv_flags(info.flags);
-        }
-        // MIC failures are forwarded too, so a device can surface "wrong bindkey"
-        // instead of silently going quiet. on_bthome_data() must check data.valid.
-        if (parsed.valid || parsed.mic_failed) {
-          {
-            LockGuard guard(this->bthome_mutex_);
-            if (this->bthome_queue_.size() >= BTHOME_QUEUE_MAX) {
-              this->bthome_queue_.pop_front();
-              this->bthome_dropped_++;
-            }
-            PendingBtHome item{found, parsed};
-#ifdef SHELLY_BLU_THREAD_CHECKS
-            item.enq_us = (uint32_t) esp_timer_get_time();
-#endif
-            this->bthome_queue_.push_back(std::move(item));
-          }
-#ifdef SHELLY_BLU_THREAD_CHECKS
-          App.wake_loop_threadsafe();  // what the planned design would do after every enqueue
-#endif
+          has_flags = true;
+          flags = info.flags;
         }
       }
 
-      // Auto-connect if device needs a connection
-      if (this->state_ == BridgeState::IDLE || this->state_ == BridgeState::SCANNING) {
-        SHELLY_BLU_THREAD_CHECK("device needs_connection() asked from the scan callback");
-        if (found->needs_connection()) {
-          ESP_LOGD(TAG, "state: device_needs_connection=true connecting=true");
-          this->request_connection(found);
+      // Everything the device does about this advertisement happens in loop(): its pairing-mode flags,
+      // its BTHome frame (MIC failures are forwarded too, so a device can surface "wrong bindkey" instead
+      // of silently going quiet), and the decision to connect. A bare advertisement, with no frame and no
+      // flags, is queued as well because that decision needs it; a run of those from one device collapses
+      // into a single entry.
+      const bool has_data = parsed.valid || parsed.mic_failed;
+      {
+        LockGuard guard(this->bthome_mutex_);
+        const bool bare = !has_data && !has_flags;
+        if (bare && !this->bthome_queue_.empty() && this->bthome_queue_.back().device == found &&
+            !this->bthome_queue_.back().has_data && !this->bthome_queue_.back().has_flags) {
+          // this device is already waiting for its connect decision
+        } else {
+          if (this->bthome_queue_.size() >= BTHOME_QUEUE_MAX) {
+            this->bthome_queue_.pop_front();
+            this->bthome_dropped_++;
+          }
+          PendingBtHome item{found, parsed};
+          item.has_data = has_data;
+          item.has_flags = has_flags;
+          item.flags = flags;
+          item.addr_type = addr_type;
+          item.seen_ms = seen_ms;
+#ifdef SHELLY_BLU_THREAD_CHECKS
+          item.enq_us = (uint32_t) esp_timer_get_time();
+#endif
+          this->bthome_queue_.push_back(std::move(item));
         }
       }
+      App.wake_loop_threadsafe();
       return 0;
     }
 

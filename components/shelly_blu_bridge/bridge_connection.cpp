@@ -158,24 +158,32 @@ void ShellyBluBridge::request_connection(ShellyBluDevice *device) {
         ESP_LOGD("-> ShellyBluBridge <-","Return Status == %s",bridge_state_to_str(state_));
     return;
   }
-  // Already in queue
-  for (auto *d : connection_queue_) {
-    if (d == device) { 
-      ESP_LOGD(TAG, "Device already in queue (state=%s)", bridge_state_to_str(this->state_));
-      // Queue entry exists but bridge is currently idle/scanning: kick queue processing.
-      if (this->state_ == BridgeState::IDLE || this->state_ == BridgeState::SCANNING) {
-        ESP_LOGI(TAG, "Queue contains pending device while idle/scanning, connecting now");
-        this->connect_next_in_queue_();
+  // Already in queue? Check and add under one lock.
+  bool already_queued = false;
+  {
+    LockGuard guard(this->connection_mutex_);
+    for (auto *d : connection_queue_) {
+      if (d == device) {
+        already_queued = true;
+        break;
       }
-      return; 
     }
+    if (!already_queued)
+      connection_queue_.push_back(device);
   }
-  
+  if (already_queued) {
+    ESP_LOGD(TAG, "Device already in queue (state=%s)", bridge_state_to_str(this->state_));
+    // Queue entry exists but bridge is currently idle/scanning: kick queue processing.
+    if (this->state_ == BridgeState::IDLE || this->state_ == BridgeState::SCANNING) {
+      ESP_LOGI(TAG, "Queue contains pending device while idle/scanning, connecting now");
+      this->connect_next_in_queue_();
+    }
+    return;
+  }
+
   const uint8_t *m = device->get_mac();
   ESP_LOGD(TAG, "timing: request_connection ms=%u mac=%s",
            (unsigned) request_start, format_mac(m).c_str());
-  
-  connection_queue_.push_back(device);
 
   // Start immediately if idle
   if (state_ == BridgeState::IDLE || state_ == BridgeState::SCANNING)
@@ -183,13 +191,20 @@ void ShellyBluBridge::request_connection(ShellyBluDevice *device) {
 }
 
 void ShellyBluBridge::connect_next_in_queue_() {
-  if (connection_queue_.empty()) {
+  ShellyBluDevice *next = nullptr;
+  {
+    LockGuard guard(this->connection_mutex_);
+    if (!connection_queue_.empty()) {
+      next = connection_queue_.front();
+      connection_queue_.pop_front();
+    }
+  }
+  if (next == nullptr) {
     this->set_state_(BridgeState::IDLE);
     this->nimble_start_scan_();
     return;
   }
-  active_device_ = connection_queue_.front();
-  connection_queue_.pop_front();
+  active_device_ = next;
   this->nimble_connect_(active_device_);
 }
 
