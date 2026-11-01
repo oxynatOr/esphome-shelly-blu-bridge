@@ -15,6 +15,8 @@ Unreleased
 
 ### Documentation
 
+- Encryption: a key in the YAML wins over the one in flash, so after pairing a device again the secret has
+  to be replaced or the line removed.
 - Button Tough 1: found by the global pair button, bonded, passkey written and key read in a real run, so it is now 🟡;
   the pairing-mode flag is confirmed on it. Door/Window: the brightness in a frame is the last measurement,
   and a change showed up after about a minute (one observation).

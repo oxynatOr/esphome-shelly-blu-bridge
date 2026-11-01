@@ -46,7 +46,11 @@ So do this once per encrypted device, right after pairing:
 2. Enter the same key in Home Assistant's BTHome dialog.
 3. Keep a private copy of the key and of the passkey you used, together with the device's MAC address.
 
-A key in the YAML always wins over the one in flash.
+A key in the YAML always wins over the one in flash. That has a consequence when you **pair a device
+again**: pairing creates a new key and stores it in flash, but the old key in the YAML still wins, so the
+device shows up as encrypted with a key that does not fit (`mic_failures` rises, nothing is published).
+Replace the secret with the new key, or remove the `encryption_key:` line, before you pair again. At
+boot the log line `Encryption key: yes, from the YAML` (or `stored in flash`) tells which one is in use.
 
 **Showing the key again.** The bridge never prints the stored key on its own, and no entity shows it.
 These ways get it back:
