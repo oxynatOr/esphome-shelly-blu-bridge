@@ -7,6 +7,12 @@ versions follow [semantic versioning](https://semver.org/).
 Unreleased
 ----------
 
+### Added (diagnostics)
+
+- Every device now reports at boot and whenever a client connects (`dump_config`): the MAC, whether it has an
+  encryption key and where it came from (YAML or flash), where the bond PIN comes from, whether a passkey is
+  remembered, and the pairing state. No key or PIN is printed.
+
 ### Documentation
 
 - Encryption: how the bridge keeps the bindkey, what loses it (full flash erase, replacing the ESP), what to

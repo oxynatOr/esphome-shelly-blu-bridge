@@ -131,7 +131,9 @@ class ShellyBluButton : public ShellyBluDevice, public Component {
 
   void setup()       override;
   void loop()        override {}
-  void dump_config() override {}
+  // Prints where this device's key and bond PIN come from, so a pairing problem can be told apart from a
+  // lost key at the first look at the log. Never prints a key or a PIN.
+  void dump_config() override;
 
   // Passive during normal operation; active only while provisioning or configuring.
   // While waiting for the physical press between bond and passkey write, stay passive —
@@ -412,6 +414,7 @@ class ShellyBluButton : public ShellyBluDevice, public Component {
 
   // --- Encryption ---
   bool    has_encryption_key_ = false;
+  bool    key_from_flash_     = false;  // loaded from NVS or read during pairing, as opposed to the YAML
   uint8_t encryption_key_[16] = {};
 
   // --- Provisioning ---

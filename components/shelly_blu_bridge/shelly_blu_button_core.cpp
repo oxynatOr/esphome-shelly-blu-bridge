@@ -84,6 +84,7 @@ void ShellyBluButton::setup() {
       if (!all_zero) {
         memcpy(encryption_key_, stored, 16);
         has_encryption_key_ = true;
+        key_from_flash_ = true;
         ESP_LOGI(TAG, "Loaded encryption key from flash");
       }
     }
@@ -96,6 +97,17 @@ void ShellyBluButton::setup() {
 
   load_state_cache_();
   publish_cached_settings_();
+}
+
+void ShellyBluButton::dump_config() {
+  ESP_LOGCONFIG(TAG, "Shelly BLU device %s", format_mac(peer_addr_).c_str());
+  ESP_LOGCONFIG(TAG, "  Encryption key: %s",
+                !has_encryption_key_ ? "none (only unencrypted advertisements are accepted)"
+                : key_from_flash_    ? "yes, stored in flash"
+                                     : "yes, from the YAML");
+  ESP_LOGCONFIG(TAG, "  Bond PIN taken from: %s", ble_passkey_source());
+  ESP_LOGCONFIG(TAG, "  Passkey remembered from the last pairing: %s", remembered_passkey_ != 0 ? "yes" : "no");
+  ESP_LOGCONFIG(TAG, "  Pairing: %s", prov_phase_to_str((uint8_t) prov_phase_));
 }
 
 void ShellyBluButton::set_encryption_key(const std::string &hex_key) {
@@ -252,6 +264,7 @@ void ShellyBluButton::on_connected() {
       }
       memcpy(encryption_key_, data, 16);
       has_encryption_key_ = true;
+      key_from_flash_ = true;
       save_key_to_flash_();
       finish_provisioning_();
       bridge_->disconnect();
