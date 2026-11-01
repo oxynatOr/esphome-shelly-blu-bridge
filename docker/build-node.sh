@@ -56,8 +56,10 @@ fi
 # (the error and its location) and lines with error words are shown, with secret-looking values hidden.
 if ! esphome config "$NAME.yaml" > /tmp/config.log 2>&1; then
   echo "Configuration check failed:"
-  { head -n 14 /tmp/config.log
-    grep -nE 'ERROR|Failed|Invalid|not found|No such|cannot|Unable|required|Unknown|expected' /tmp/config.log | head -30
+  # ESPHome marks the failing spot with "[source file:line]" and writes the message right below it.
+  { grep -E '^(ERROR|INFO)' /tmp/config.log | head -n 5
+    grep -nE -A4 '\[source ' /tmp/config.log | head -n 60
+    grep -inE 'invalid|not found|no such|cannot|unable|required|unknown|expected|not a valid|must be|already|please check' /tmp/config.log | head -n 30
   } | sed -E 's/((key|password|pw|pass|psk|token|secret)[A-Za-z_]*:[[:space:]]*).*/\1<hidden>/I' | awk '!seen[$0]++'
   exit 1
 fi
