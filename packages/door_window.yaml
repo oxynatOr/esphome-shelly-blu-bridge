@@ -69,6 +69,10 @@ shelly_blu_door_window:
 
     provisioning_button:
       name: "${name} Start Provisioning"
+    # Writes the stored bindkey to the log, in full, without connecting to the device. Handy after a
+    # replaced ESP or when Home Assistant asks for the key. The log then holds a secret: do not post it.
+    # bindkey_log_button:
+    #   name: "${name} Bindkey to log"
     read_button:
       name: "${name} Read Device Info"
 

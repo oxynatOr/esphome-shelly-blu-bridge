@@ -144,6 +144,8 @@ CONFIG_SCHEMA = cv.All(
             ShellyBluButtonProvisioningButton,
             icon=ICON_BLUETOOTH,
         ).extend(cv.COMPONENT_SCHEMA),
+        # Writes the stored bindkey to the log on request, without connecting to the device.
+        cv.Optional(shared.CONF_BINDKEY_LOG_BUTTON): shared.bindkey_log_button_schema(),
 
         # HA button that cycles multiclick speed (0→1→2→3→4→5→0...)
         cv.Optional(CONF_MULTICLICK_BUTTON): button.button_schema(
@@ -296,6 +298,7 @@ async def to_code(config):
 
     # Optional UI entities (shared wiring helpers)
     await shared.register_optional_button(config, CONF_PROVISIONING_BUTTON, var)
+    await shared.register_optional_button(config, shared.CONF_BINDKEY_LOG_BUTTON, var)
     await shared.register_optional_button(config, CONF_MULTICLICK_BUTTON, var)
     await shared.register_optional_multiclick_select(config, CONF_MULTICLICK_SELECT, var)
     await shared.register_optional_switch(

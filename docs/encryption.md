@@ -55,6 +55,18 @@ boot the log line `Encryption key: yes, from the YAML` (or `stored in flash`) te
 **Showing the key again.** The bridge never prints the stored key on its own, and no entity shows it.
 These ways get it back:
 
+- **Bindkey button** (`bindkey_log_button`, optional on Door/Window, Button1, Button Tough 1 and RC Button 4):
+  writes the stored key to the log, in full, on a button press. No connection to the device and no
+  button press on it are needed, so it also works when the device is out of reach or the info read fails.
+  Add it to the device while you need it:
+
+  ```yaml
+  bindkey_log_button:
+    name: "Office Window Bindkey to log"
+  ```
+
+  The block shows whether the key comes from flash or from the YAML. It ends up in every log sink, so
+  treat it like a password and remove the button again if you do not need it.
 - **Read the device's info** with its info button (`device_info_button` on Button1 and Button Tough 1,
   `read_button` on Door/Window and RC Button 4). The bridge connects, reads the key from the device and
   logs it. At the default level only the first four and the last two bytes appear

@@ -230,6 +230,11 @@ class ShellyBluButton : public ShellyBluDevice, public Component {
   uint8_t get_multiclick_speed() const { return multiclick_speed_; }
   // Get multiclick delay in milliseconds for current speed.
   uint16_t get_multiclick_delay_ms() const;
+
+  // --- Bindkey ---
+  // Writes the key this device is decoded with (from flash or the YAML) to the log, in full. No
+  // connection to the device is made, so it works for every model that has a key.
+  void log_encryption_key();
   // Write multiclick config to GATT (called after service discovery)
   void write_multiclick_speed();
 
@@ -651,6 +656,10 @@ class ShellyBluButton : public ShellyBluDevice, public Component {
 // Press in Home Assistant to start the one-time BLE provisioning sequence
 // (button must be in pairing mode: hold physical button > 10 s).
 SHELLY_BLU_ACTION_BUTTON(ShellyBluButtonProvisioningButton, start_provisioning)
+
+// ==================== Bindkey Log Button ====================
+// Press to write the stored encryption key to the log (see ShellyBluButton::log_encryption_key).
+SHELLY_BLU_ACTION_BUTTON(ShellyBluButtonLogKeyButton, log_encryption_key)
 
 // ==================== Multiclick Speed Button ====================
 // Press in Home Assistant to cycle through multiclick speeds (0→1→2→3→4→5→0).

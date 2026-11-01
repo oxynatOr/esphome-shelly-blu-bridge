@@ -1,4 +1,5 @@
 #include "shelly_blu_button.h"
+#include "common_format.h"
 #include "esphome/core/log.h"
 
 namespace esphome {
@@ -123,6 +124,24 @@ void ShellyBluButton::announce_provisioning_instructions_() {
 void ShellyBluButton::save_key_to_flash_() {
   pref_.save(&encryption_key_);
   ESP_LOGD(TAG, "state: encryption_key_saved_to_flash=true");
+}
+
+// The one place that writes a stored key to the log on request, without a connection to the device.
+// The key is printed in full, so it lands in every log sink: the block says so.
+void ShellyBluButton::log_encryption_key() {
+  const std::string mac = format_mac(peer_addr_);
+  if (!has_encryption_key_) {
+    ESP_LOGW(TAG, "bindkey: %s has no encryption key stored (it runs unencrypted, or was not paired by this bridge)",
+             mac.c_str());
+    return;
+  }
+  const uint8_t *k = encryption_key_;
+  ESP_LOGW(TAG, "%s", "==================================================");
+  ESP_LOGW(TAG, "   BINDKEY of %s (%s)", mac.c_str(), key_from_flash_ ? "stored in flash" : "from the YAML");
+  ESP_LOGW(TAG, "   encryption_key: \"%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X\"",
+           k[0], k[1], k[2], k[3], k[4], k[5], k[6], k[7], k[8], k[9], k[10], k[11], k[12], k[13], k[14], k[15]);
+  ESP_LOGW(TAG, "   treat it like a password: do not post this log");
+  ESP_LOGW(TAG, "%s", "==================================================");
 }
 
 }  // namespace shelly_blu_bridge

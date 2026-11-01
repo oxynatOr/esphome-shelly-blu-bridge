@@ -100,6 +100,20 @@ ShellyBluButtonFactoryResetButton = shelly_blu_ns.class_(
 ShellyBluButtonBTHomeSampleButton = shelly_blu_ns.class_(
     "ShellyBluButtonBTHomeSampleButton", button.Button, cg.Component
 )
+# Writes the stored bindkey to the log on request; optional on every model that can have a key.
+ShellyBluButtonLogKeyButton = shelly_blu_ns.class_(
+    "ShellyBluButtonLogKeyButton", button.Button, cg.Component
+)
+CONF_BINDKEY_LOG_BUTTON = "bindkey_log_button"
+
+
+def bindkey_log_button_schema():
+    """Schema entry for the optional `bindkey_log_button` of a device component."""
+    return button.button_schema(
+        ShellyBluButtonLogKeyButton,
+        icon="mdi:key-variant",
+        entity_category="diagnostic",
+    ).extend(cv.COMPONENT_SCHEMA)
 
 
 def validate_encryption_key(value):

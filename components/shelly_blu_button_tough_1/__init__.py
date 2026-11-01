@@ -134,6 +134,8 @@ CONFIG_SCHEMA = cv.Schema(
             ShellyBluButtonToughProvisioningButton,
             icon=ICON_BLUETOOTH,
         ).extend(cv.COMPONENT_SCHEMA),
+        # Writes the stored bindkey to the log on request, without connecting to the device.
+        cv.Optional(shared.CONF_BINDKEY_LOG_BUTTON): shared.bindkey_log_button_schema(),
         cv.Optional(CONF_BATTERY): sensor.sensor_schema(
             unit_of_measurement="%",
             accuracy_decimals=0,
@@ -260,6 +262,7 @@ async def to_code(config):
         cg.add(var.set_time_component(time_comp))
 
     await shared.register_optional_button(config, CONF_PROVISIONING_BUTTON, var)
+    await shared.register_optional_button(config, shared.CONF_BINDKEY_LOG_BUTTON, var)
 
     if CONF_BATTERY in config:
         bat = await sensor.new_sensor(config[CONF_BATTERY])

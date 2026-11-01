@@ -139,6 +139,8 @@ CONFIG_SCHEMA = cv.Schema(
             ShellyBluButtonProvisioningButton,
             icon=ICON_BLUETOOTH,
         ).extend(cv.COMPONENT_SCHEMA),
+        # Writes the stored bindkey to the log on request, without connecting to the device.
+        cv.Optional(shared.CONF_BINDKEY_LOG_BUTTON): shared.bindkey_log_button_schema(),
         cv.Optional(CONF_READ_BUTTON): button.button_schema(
             ShellyBluButtonDeviceInfoButton,
             icon="mdi:information-outline",
@@ -202,6 +204,7 @@ async def to_code(config):
     cg.add(var.set_ble_passkey_pinned(CONF_BLE_PASSKEY in config))
 
     await shared.register_optional_button(config, CONF_PROVISIONING_BUTTON, var)
+    await shared.register_optional_button(config, shared.CONF_BINDKEY_LOG_BUTTON, var)
     await shared.register_optional_button(config, CONF_READ_BUTTON, var)
     await shared.register_optional_button(config, CONF_FACTORY_RESET_BUTTON, var)
     await shared.register_optional_button(config, CONF_BTHOME_SAMPLE_BUTTON, var)

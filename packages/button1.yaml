@@ -43,6 +43,11 @@ shelly_blu_button1:
     device_info_button:
       name: "${name} Read Info"
 
+    # Writes the stored bindkey to the log, in full, without connecting to the device. Handy after a
+    # replaced ESP or when Home Assistant asks for the key. The log then holds a secret: do not post it.
+    # bindkey_log_button:
+    #   name: "${name} Bindkey to log"
+
     # Events. Replace the log lines with your own actions.
     # on_press:
     #   then:

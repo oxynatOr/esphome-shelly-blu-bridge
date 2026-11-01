@@ -7,6 +7,11 @@ versions follow [semantic versioning](https://semver.org/).
 Unreleased
 ----------
 
+### Added (bindkey)
+
+- `bindkey_log_button` (optional on Door/Window, Button1, Button Tough 1 and RC Button 4): writes the stored
+  encryption key to the log on a button press, with its source (flash or YAML). No connection to the device.
+
 ### Added (diagnostics)
 
 - Every device now reports at boot and whenever a client connects (`dump_config`): the MAC, whether it has an
