@@ -2,6 +2,10 @@
 #include "shelly_mfg.h"
 #include "const.h"
 #include "common_format.h"
+#ifdef SHELLY_BLU_THREAD_CHECKS
+#include "esp_timer.h"
+#include "esphome/core/application.h"
+#endif
 #include "esphome/core/log.h"
 #include "esphome/core/hal.h"
 
@@ -144,17 +148,27 @@ int ShellyBluBridge::on_gap_event(struct ble_gap_event *event) {
         // MIC failures are forwarded too, so a device can surface "wrong bindkey"
         // instead of silently going quiet. on_bthome_data() must check data.valid.
         if (parsed.valid || parsed.mic_failed) {
-          LockGuard guard(this->bthome_mutex_);
-          if (this->bthome_queue_.size() >= BTHOME_QUEUE_MAX) {
-            this->bthome_queue_.pop_front();
-            this->bthome_dropped_++;
+          {
+            LockGuard guard(this->bthome_mutex_);
+            if (this->bthome_queue_.size() >= BTHOME_QUEUE_MAX) {
+              this->bthome_queue_.pop_front();
+              this->bthome_dropped_++;
+            }
+            PendingBtHome item{found, parsed};
+#ifdef SHELLY_BLU_THREAD_CHECKS
+            item.enq_us = (uint32_t) esp_timer_get_time();
+#endif
+            this->bthome_queue_.push_back(std::move(item));
           }
-          this->bthome_queue_.push_back({found, parsed});
+#ifdef SHELLY_BLU_THREAD_CHECKS
+          App.wake_loop_threadsafe();  // what the planned design would do after every enqueue
+#endif
         }
       }
 
       // Auto-connect if device needs a connection
       if (this->state_ == BridgeState::IDLE || this->state_ == BridgeState::SCANNING) {
+        SHELLY_BLU_THREAD_CHECK("device needs_connection() asked from the scan callback");
         if (found->needs_connection()) {
           ESP_LOGD(TAG, "state: device_needs_connection=true connecting=true");
           this->request_connection(found);
@@ -403,6 +417,7 @@ int ShellyBluBridge::on_gap_event(struct ble_gap_event *event) {
       ESP_LOGD(TAG, "ble: passkey_action type=%d", event->passkey.params.action);
       switch (event->passkey.params.action) {
         case BLE_SM_IOACT_INPUT: {
+          SHELLY_BLU_THREAD_CHECK("device get_ble_passkey() asked from the SMP callback");
           uint32_t passkey = this->active_device_ ? this->active_device_->get_ble_passkey() : 0;
           pkey.action  = BLE_SM_IOACT_INPUT;
           pkey.passkey = passkey;

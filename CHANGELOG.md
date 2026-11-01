@@ -7,6 +7,13 @@ versions follow [semantic versioning](https://semver.org/).
 Unreleased
 ----------
 
+### Added (diagnostics, off by default)
+
+- Bridge option `thread_checks: true`: counts calls that run outside the main task (the NimBLE task) and measures
+  how long a BTHome advertisement waits between that task and `loop()`, with the loop woken on every enqueue.
+  A summary is logged every 60 s (tag `shelly_blu_thr`). It is step S0 of the thread-safety work and changes
+  nothing when off.
+
 ### Changed (entities)
 
 - The provisioning status sensor of every device starts as `Idle`, and the Door/Window `MIC Failures` sensor

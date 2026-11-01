@@ -2,6 +2,9 @@
 #include "bridge_internal.h"
 #include "const.h"
 #include "common_format.h"
+#ifdef SHELLY_BLU_THREAD_CHECKS
+#include "esp_timer.h"
+#endif
 #include "esphome/core/log.h"
 #include "esphome/core/hal.h"
 
@@ -84,6 +87,9 @@ static void on_reset_cb(int reason) {
 
 void ShellyBluBridge::setup() {
   g_instance = this;
+#ifdef SHELLY_BLU_THREAD_CHECKS
+  thread_check_init();
+#endif
 
   ESP_LOGI(TAG, "ShellyBluBridge initializing (NimBLE), %u devices registered",
            (unsigned) devices_.size());
@@ -122,6 +128,9 @@ void ShellyBluBridge::setup() {
 }
 
 void ShellyBluBridge::loop() {
+#ifdef SHELLY_BLU_THREAD_CHECKS
+  thread_check_tick();
+#endif
   if (!this->nimble_synced_)
     return;
 
@@ -169,6 +178,9 @@ void ShellyBluBridge::loop() {
       item = std::move(this->bthome_queue_.front());
       this->bthome_queue_.pop_front();
     }
+#ifdef SHELLY_BLU_THREAD_CHECKS
+    thread_check_latency((uint32_t) esp_timer_get_time() - item.enq_us);
+#endif
     item.device->on_bthome_data(item.data);
   }
   if (bthome_dropped != 0)

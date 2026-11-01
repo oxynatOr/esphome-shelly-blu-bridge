@@ -7,6 +7,7 @@
 #include "esphome/components/button/button.h"
 #include "esphome/components/text_sensor/text_sensor.h"
 #include "bthome_parser.h"
+#include "thread_check.h"
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/portmacro.h"
@@ -394,6 +395,9 @@ class ShellyBluBridge : public Component {
   struct PendingBtHome {
     ShellyBluDevice *device;
     BtHomeData data;
+#ifdef SHELLY_BLU_THREAD_CHECKS
+    uint32_t enq_us = 0;  // when the NimBLE task queued it, for the wait measurement
+#endif
   };
   Mutex bthome_mutex_;
   std::deque<PendingBtHome> bthome_queue_;

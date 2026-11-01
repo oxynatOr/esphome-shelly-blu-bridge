@@ -62,6 +62,7 @@ void ShellyBluBridge::start_global_pairing() {
 }
 
 void ShellyBluBridge::report_pairing_started() {
+  SHELLY_BLU_THREAD_CHECK("ShellyBluBridge::report_pairing_started (user trigger)");
   if (this->pairing_active_)
     return;
   this->pairing_active_ = true;
@@ -69,6 +70,7 @@ void ShellyBluBridge::report_pairing_started() {
 }
 
 void ShellyBluBridge::report_pairing_finished(bool success) {
+  SHELLY_BLU_THREAD_CHECK("ShellyBluBridge::report_pairing_finished (user trigger)");
   // Deliberately fires for every device, not only the ones the global button started: a
   // single place to hang a notification on is the point, and it saves tracking who was up.
   this->pairing_active_ = false;

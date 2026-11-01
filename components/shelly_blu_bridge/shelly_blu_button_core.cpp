@@ -172,6 +172,7 @@ void ShellyBluButton::cancel_read_key_retry_() {
 }
 
 void ShellyBluButton::on_connected() {
+  SHELLY_BLU_THREAD_CHECK("ShellyBluButton::on_connected");
   if (prov_phase_ == ProvPhase::BOND) {
     ESP_LOGD(TAG, "prov: bond: success next_phase=write_passkey");
     cancel_action_reminder_();
@@ -365,6 +366,7 @@ void ShellyBluButton::on_connected() {
 }
 
 void ShellyBluButton::on_disconnected() {
+  SHELLY_BLU_THREAD_CHECK("ShellyBluButton::on_disconnected");
   waiting_for_button_press_ = false;
   this->cancel_timeout("config_button_press_timeout");
   this->cancel_timeout("multiclick_button_press_timeout");
@@ -486,6 +488,7 @@ void ShellyBluButton::on_disconnected() {
 }
 
 bool ShellyBluButton::on_status_19_disconnect() {
+  SHELLY_BLU_THREAD_CHECK("ShellyBluButton::on_status_19_disconnect");
   // Factory reset makes the device reset and drop the link with Status 19 — expected.
   if (config_phase_ == ButtonConfigPhase::FACTORY_RESET) {
     ESP_LOGI(TAG, "announce: factory_reset: status_19_expected confirmed");

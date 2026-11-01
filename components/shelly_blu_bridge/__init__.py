@@ -49,6 +49,9 @@ CONF_PASSKEY = "passkey"
 # Bridge only: fires once when a pairing run begins, whoever started it (global pair button
 # from Home Assistant or a physical button, or one device's own provisioning button).
 CONF_ON_PAIRING_STARTED = "on_pairing_started"
+# Diagnostics for the thread-safety work: counts calls that run outside the main task and measures
+# the wait of a BTHome advertisement between the NimBLE task and loop(). Off by default, no effect then.
+CONF_THREAD_CHECKS = "thread_checks"
 
 DOMAIN = "shelly_blu_bridge"
 
@@ -74,6 +77,7 @@ CONFIG_SCHEMA = cv.Schema(
         # not set its own. Deliberately only this one: ble_passkey is the PIN a device
         # currently expects, and that is a per-model factory value.
         cv.Optional(CONF_PASSKEY): cv.int_range(min=0, max=999999),
+        cv.Optional(CONF_THREAD_CHECKS, default=False): cv.boolean,
         cv.Optional(CONF_ON_PAIRING_STARTED): automation.validate_automation(),
     }
 ).extend(cv.COMPONENT_SCHEMA)
@@ -121,6 +125,9 @@ async def to_code(config):
 
     if CONF_PASSKEY in config:
         CORE.data.setdefault(DOMAIN, {})[CONF_PASSKEY] = config[CONF_PASSKEY]
+
+    if config[CONF_THREAD_CHECKS]:
+        cg.add_define("SHELLY_BLU_THREAD_CHECKS")
 
     await shared.register_optional_button(config, CONF_PAIR_BUTTON, var)
     await shared.register_optional_text_sensor(

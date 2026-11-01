@@ -91,6 +91,7 @@ void ShellyBluButton::cancel_pairing_mode_wait_() {
 }
 
 void ShellyBluButton::on_shelly_adv_flags(uint16_t flags) {
+  SHELLY_BLU_THREAD_CHECK("ShellyBluButton::on_shelly_adv_flags");
   saw_shelly_mfg_data_ = true;
   const bool pairing_mode = (flags & SHELLY_ADV_FLAG_PAIRING_MODE) != 0;
   if (pairing_mode)

@@ -147,6 +147,7 @@ void ShellyBluBridge::nimble_connect_(ShellyBluDevice *device) {
 }
 
 void ShellyBluBridge::request_connection(ShellyBluDevice *device) {
+  SHELLY_BLU_THREAD_CHECK("ShellyBluBridge::request_connection");
   uint32_t request_start = millis();
   
   // Already connected/connecting to this device — it can send immediately via loop()
@@ -195,6 +196,7 @@ void ShellyBluBridge::connect_next_in_queue_() {
 // ==================== State Machine ====================
 
 void ShellyBluBridge::set_state_(BridgeState new_state) {
+  SHELLY_BLU_THREAD_CHECK("ShellyBluBridge::set_state_");
   if (this->state_ != new_state) {
     ESP_LOGD(TAG, "state: transition %s -> %s",
              bridge_state_to_str(this->state_), bridge_state_to_str(new_state));

@@ -63,6 +63,7 @@ uint8_t ShellyBluButton::prov_step_total_() const {
 // ==================== Queue ====================
 
 void ShellyBluButton::queue_announce_(const AnnounceMsg &msg) {
+  SHELLY_BLU_THREAD_CHECK("ShellyBluButton::queue_announce_ (announce ring)");
   if (announce_count_ >= ANNOUNCE_QUEUE_LEN) {
     // Dropping is better than blocking a BLE callback. In practice the queue never grows
     // past three: one step line plus a four-line banner counts as two messages.
@@ -225,6 +226,7 @@ void ShellyBluButton::action_done_(const char *what) {
 }
 
 void ShellyBluButton::publish_prov_status_(const char *status) {
+  SHELLY_BLU_THREAD_CHECK("ShellyBluButton::publish_prov_status_ (publish_state)");
   if (prov_status_sensor_ != nullptr)
     prov_status_sensor_->publish_state(status);
 }
