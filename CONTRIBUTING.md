@@ -70,6 +70,28 @@ The ESPHome version is pinned in `docker/compose.yml`; override it with `ESPHOME
 > reported as skipped. The examples use `source: github://…`; the container rewrites that to the
 > local `components/` and uses throwaway secrets, so your checkout is never modified.
 
+Building your own node
+----------------------
+
+Keep your real node configuration and its `secrets.yaml` in `local/_esphome/` (git-ignored, never
+committed) and build the firmware from there, with the same Docker cache:
+
+```bash
+docker/build.sh                          # the only YAML in local/_esphome   (Windows: docker\build.ps1)
+docker/build.sh --config-only            # validate without compiling
+docker/build.sh --upload <ip>            # build, then flash over the air to that address
+```
+
+- The result is `local/_esphome/firmware/<node>.factory.bin` (first flash over USB, for example with
+  `web.esphome.io`) and `<node>.ota.bin` (update over Wi-Fi, also usable in the ESPHome dashboard).
+- The build mirrors the Home Assistant add-on layout: your `components/` appear next to the YAML as
+  `custom_components/`, so a node with `source: custom_components` builds exactly this checkout.
+  Files it includes, such as `usr/etc/wifi_static.yaml`, and every secret it uses must be next to the
+  YAML under `local/_esphome/`.
+- `--config-only --dummy-secrets` lists secrets that are still missing, using dummy values in a scratch
+  copy. It refuses to build, so no firmware ever carries a dummy.
+- If Docker Desktop is not running, the script says so; start it and run again.
+
 Adding a device
 ---------------
 

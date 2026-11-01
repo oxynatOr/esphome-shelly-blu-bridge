@@ -9,6 +9,10 @@ Unreleased
 
 ### Added
 
+- `docker/build.sh` / `docker/build.ps1`: build the firmware of your own node from `local/_esphome/` in
+  Docker, using the checkout's components, with the same cache. Produces `factory.bin` and `ota.bin`,
+  optionally uploads over the air.
+
 - The bridge now declares `CONFLICTS_WITH` for `esp32_ble`, `esp32_ble_tracker`, `esp32_ble_server`,
   `esp32_ble_beacon`, `esp32_improv`, `bluetooth_proxy` and `ble_client`. They use the Bluedroid host,
   the bridge uses NimBLE, and ESP-IDF allows only one. Before, the combination failed late in the
