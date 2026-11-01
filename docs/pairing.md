@@ -103,6 +103,12 @@ generates a random AES key and only advertises encrypted. Three ways to get that
      try; it watches the Allterco manufacturer data and connects when the flag appears.
    * After the bond, **press the device button once more**. Only then does the device
      accept the new passkey, and it reboots to activate encryption.
+   * **Button1 and Button Tough 1 send only while their button is pressed**, so the bridge cannot
+     reconnect on its own. After `Bonded` it shows `PRESS THE BUTTON ONCE` and the status
+     `Bonded - press the button once`; after the reboot it tries to read the key by itself, and if no
+     connection comes up within a few seconds it shows `NO CONNECTION YET - PRESS THE BUTTON ONCE`.
+     Both reminders repeat every 10 seconds, and the whole run has 5 minutes. If it ends with
+     `no button press arrived` after the passkey was written, factory-reset the device and start over.
 
    Add a `provisioning_status` text sensor to follow the same steps in Home Assistant
    instead of in the log. If a step is not completed in time the run stops with a single
@@ -120,7 +126,8 @@ generates a random AES key and only advertises encrypted. Three ways to get that
 
    **Nothing has to be copied back into the YAML.** Both the key and the passkey the device
    now expects are kept in flash and reloaded at boot. Paste the key in anyway if you want
-   it to survive re-flashing the ESP — that wipes the stored copies with everything else.
+   it to survive re-flashing the ESP — that wipes the stored copies with everything else. See
+   [Keeping the key, and getting it again](encryption.md#keeping-the-key-and-getting-it-again).
    `ble_passkey` is only needed to *override* what was remembered, for instance after
    resetting the device by hand or letting the Shelly app issue a different passkey.
 2. **Shelly BLE Debug App.** The key shows up in the provisioning merge JSON.

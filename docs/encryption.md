@@ -29,8 +29,40 @@ The key is created by the device when a passkey is set. The bridge fetches it fo
 
 Other ways: the Shelly BLE Debug App shows it, or factory-reset the device and run unencrypted.
 
-Because the bridge keeps the key in flash and reloads it at boot, nothing has to be copied into
-the YAML for it to keep working. Paste it in anyway if you want it to survive a full flash erase.
+## Keeping the key, and getting it again
+
+The bridge keeps the key in the ESP's flash and reloads it at boot ("Loaded encryption key from flash").
+That is enough for everyday use: **nothing has to be copied into the YAML for it to work**, and it
+survives reboots and OTA updates.
+
+It does **not** survive a full flash erase or **replacing the ESP**, for example swapping the board
+for another one. The new ESP starts with an empty flash: the stored key, the passkey the bridge
+remembered and all bonds are gone. The devices keep their own key and passkey, only the bridge forgets
+them, and it can then neither decrypt nor bond with a device that is no longer on its factory PIN.
+
+So do this once per encrypted device, right after pairing:
+
+1. Copy the `encryption_key: "…"` line from the log into `secrets.yaml` and reference it, as shown below.
+2. Enter the same key in Home Assistant's BTHome dialog.
+3. Keep a private copy of the key and of the passkey you used, together with the device's MAC address.
+
+A key in the YAML always wins over the one in flash.
+
+**Showing the key again.** The bridge never prints the stored key on its own, and no entity shows it.
+These ways get it back:
+
+- **Read the device's info** with its info button (`device_info_button` on Button1 and Button Tough 1,
+  `read_button` on Door/Window and RC Button 4). The bridge connects, reads the key from the device and
+  logs it. At the default level only the first four and the last two bytes appear
+  (`BTHome key: AABBCCDD...EEFF (16 bytes)`); the **full key is logged at `DEBUG` level** (`Full key: …`), so
+  set `logger: logs: shelly_blu_btn: DEBUG` first. The bridge must be able to bond with the device,
+  which needs the passkey the device uses now: the remembered one, or `ble_passkey:` in the YAML after
+  the flash was erased.
+- **Shelly BLE Debug App**, which shows it in the provisioning merge JSON.
+- **Factory-reset the device and pair it again.** That creates a new key, so it has to be entered in
+  Home Assistant again.
+
+Do not rely on Home Assistant to show a bindkey after you have entered it.
 
 ## Using the key in the YAML
 

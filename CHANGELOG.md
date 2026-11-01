@@ -7,6 +7,12 @@ versions follow [semantic versioning](https://semver.org/).
 Unreleased
 ----------
 
+### Documentation
+
+- Encryption: how the bridge keeps the bindkey, what loses it (full flash erase, replacing the ESP), what to
+  copy out after pairing, and how to show the key again. Pairing: the two "press the button" prompts of
+  Button1 and Button Tough 1.
+
 ### Changed
 
 - `shelly_blu_bridge.cpp` (1,800+ lines) is split by topic into `bridge_connection.cpp`, `bridge_gatt.cpp`,
