@@ -32,6 +32,13 @@ Unreleased
 
 ### Fixed
 
+- Pairing a Button1 and other models that send only while their button is pressed: after `Bonded` and
+  when the key-read connection finds nothing, the log and the status sensor now say "press the button
+  once". Before, the bridge waited silently until the 5-minute watchdog aborted with a misleading
+  "closer to the bridge" message, which now says that no press arrived.
+- The "hold the button" banner is skipped when the device is already in pairing mode, for example when
+  the global pair button finds it first.
+
 - Host test: the MAC is read from the private capture header instead of a placeholder. The MAC is part
   of the AES-CCM nonce, so the placeholder made every encrypted vector fail.
 - Bridge: the queues that hand BTHome advertisements and GATT notifications from the NimBLE task

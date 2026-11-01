@@ -21,11 +21,25 @@ void ShellyBluButton::start_provisioning() {
   read_key_attempts_ = 0;
   cancel_all_prov_timers_();
 
+  // The user may have put the device into pairing mode first (global pair button, device first).
+  // Then "hold the button" is stale advice: it is already done.
+  const uint32_t seen_ms = pairing_mode_seen_ms_;
+  const bool already_in_pairing_mode = seen_ms != 0 && (millis() - seen_ms) < PAIRING_MODE_FRESH_MS;
+
   // Nothing below has a timer that covers the whole run: each phase guards only itself, so
   // a bridge that never reconnects would leave prov_phase_ set forever. This is the net.
+  prov_deadline_ms_ = millis() + PROV_WATCHDOG_MS;
   this->set_timeout("prov_watchdog", PROV_WATCHDOG_MS, [this]() {
     if (prov_phase_ == ProvPhase::NONE)
       return;
+    // After the passkey write the device only sends while its button is pressed. Silence then
+    // means nobody pressed it, not that the device is out of range.
+    if (prov_phase_ == ProvPhase::WRITE_PASSKEY || prov_phase_ == ProvPhase::READ_KEY) {
+      abort_provisioning_("no button press arrived, and the device sends only while you press it",
+                          "pair again and press the button when asked; if the passkey was already "
+                          "written and it keeps failing, factory reset the device first");
+      return;
+    }
     abort_provisioning_("the device stopped responding part-way through",
                         "try again, closer to the bridge");
   });
@@ -33,8 +47,12 @@ void ShellyBluButton::start_provisioning() {
   if (!prov_requires_pairing_mode_()) {
     // Models that bond without a pairing mode start at the bond itself.
     announce_prov_step_(1, nullptr);
-    announce_provisioning_instructions_();
-    publish_prov_status_("Waiting for button");
+    if (already_in_pairing_mode) {
+      publish_prov_status_("Bonding");
+    } else {
+      announce_provisioning_instructions_();
+      publish_prov_status_("Waiting for button");
+    }
     bridge_->request_connection(this);
     return;
   }
@@ -44,8 +62,12 @@ void ShellyBluButton::start_provisioning() {
   waiting_for_pairing_mode_ = true;
   pairing_mode_wait_started_ms_ = millis();
   announce_prov_step_(1, nullptr);
-  announce_provisioning_instructions_();
-  publish_prov_status_("Hold the button");
+  if (already_in_pairing_mode) {
+    publish_prov_status_("Pairing mode seen");
+  } else {
+    announce_provisioning_instructions_();
+    publish_prov_status_("Hold the button");
+  }
 
   this->set_timeout("prov_pairing_mode_timeout", PROV_PAIRING_MODE_TIMEOUT_MS, [this]() {
     if (!waiting_for_pairing_mode_)
@@ -70,6 +92,8 @@ void ShellyBluButton::cancel_pairing_mode_wait_() {
 void ShellyBluButton::on_shelly_adv_flags(uint16_t flags) {
   saw_shelly_mfg_data_ = true;
   const bool pairing_mode = (flags & SHELLY_ADV_FLAG_PAIRING_MODE) != 0;
+  if (pairing_mode)
+    pairing_mode_seen_ms_ = millis();
   if (pairing_mode != saw_pairing_mode_) {
     saw_pairing_mode_ = pairing_mode;
     ESP_LOGD(TAG, "state: adv_pairing_mode=%s flags=0x%04X", pairing_mode ? "yes" : "no",

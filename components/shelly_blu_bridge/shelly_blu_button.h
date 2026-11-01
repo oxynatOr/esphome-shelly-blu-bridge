@@ -41,6 +41,11 @@ inline constexpr uint32_t CONFIG_PRESS_TIMEOUT_MS = 30000;
 // watchdog only catches the cases where the bridge never reconnects at all and a phase
 // would otherwise stay set forever.
 inline constexpr uint32_t PROV_WATCHDOG_MS = 300000;
+// A pairing-mode advertisement younger than this counts as "the device is in pairing mode now".
+inline constexpr uint32_t PAIRING_MODE_FRESH_MS = 5000;
+// How long the bridge waits for a key-read connection before it asks for a button press. A device
+// that is still advertising connects within a few seconds; one that only sends on a press never does.
+inline constexpr uint32_t READ_KEY_HINT_DELAY_MS = 8000;
 // How often a pending user action is repeated while the bridge waits for it. Without this,
 // a 30 s wait is indistinguishable from a hang.
 inline constexpr uint32_t ACTION_REMINDER_MS = 10000;
@@ -426,6 +431,16 @@ class ShellyBluButton : public ShellyBluDevice, public Component {
   bool                waiting_for_pairing_mode_   = false;
   uint32_t            pairing_mode_wait_started_ms_ = 0;
   bool                saw_pairing_mode_           = false;
+  // millis() of the last advertisement that carried the pairing-mode flag, 0 = never. Written from
+  // the BLE callback, read when provisioning starts: a run that starts while the device is already
+  // in pairing mode (global pair button, device first) must not tell the user to hold the button.
+  volatile uint32_t   pairing_mode_seen_ms_       = 0;
+  // Whole-run deadline (start + PROV_WATCHDOG_MS), so a waiting banner can say how long is left.
+  uint32_t            prov_deadline_ms_           = 0;
+  uint32_t prov_time_left_ms_() const {
+    const int32_t left = (int32_t) (prov_deadline_ms_ - millis());
+    return left > 0 ? (uint32_t) left : 0;
+  }
   // Whether the Allterco manufacturer data has ever been parsed for this device. Without
   // it "pairing mode not seen" is ambiguous: flag clear, or flags never received at all.
   bool                saw_shelly_mfg_data_        = false;

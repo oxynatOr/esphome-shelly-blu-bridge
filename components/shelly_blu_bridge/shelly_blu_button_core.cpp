@@ -136,6 +136,18 @@ void ShellyBluButton::schedule_read_key_(uint32_t delay_ms) {
     if (prov_phase_ != ProvPhase::READ_KEY)
       return;
     bridge_->request_connection(this);
+    // A device that is still advertising connects within seconds. One that sends only on a press
+    // never does, and the connect attempt just times out. Ask for the press only in that case.
+    const uint8_t attempts_before = read_key_attempts_;
+    this->set_timeout("prov_read_key_hint", READ_KEY_HINT_DELAY_MS, [this, attempts_before]() {
+      if (prov_phase_ != ProvPhase::READ_KEY || read_key_attempts_ != attempts_before)
+        return;
+      announce_action_("NO CONNECTION YET - PRESS THE BUTTON ONCE", "PRESS THE BUTTON",
+                       "the device sends only while you press it",
+                       "the bridge then reads the new key", prov_time_left_ms_(),
+                       /*step=*/prov_requires_pairing_mode_() ? 4 : 3);
+      publish_prov_status_("Reading key - press the button once");
+    });
   });
 }
 
@@ -154,6 +166,7 @@ void ShellyBluButton::on_connected() {
     bridge_->disconnect();
 
   } else if (prov_phase_ == ProvPhase::WRITE_PASSKEY) {
+    cancel_action_reminder_();  // the press the banner asked for has arrived
     ESP_LOGD(TAG, "prov: write_passkey: start value=%u", (unsigned) passkey_);
     uint8_t data[4] = {
       (uint8_t) (passkey_ & 0xFF),
@@ -181,6 +194,8 @@ void ShellyBluButton::on_connected() {
     }, /*prefer_no_rsp=*/this->passkey_write_without_response_());
 
   } else if (prov_phase_ == ProvPhase::READ_KEY) {
+    cancel_action_reminder_();  // connected, so no press is needed after all
+    this->cancel_timeout("prov_read_key_hint");
     read_key_attempts_++;
     read_key_not_before_ms_ = 0;
     ESP_LOGD(TAG, "prov: read_key: start attempt=%u/%u", read_key_attempts_,
@@ -374,6 +389,13 @@ void ShellyBluButton::on_disconnected() {
     if (!prov_requires_button_press_()) {
       // Model provisions in one run — reconnect immediately, as before.
       ESP_LOGD(TAG, "prov: bond: done next_phase=write_passkey reconnect_expected=true");
+      // But a device that sends only while its button is pressed cannot be reconnected until then.
+      // Nothing aborts here (the run watchdog covers it); the banner and the status say what to do.
+      announce_action_("PRESS THE BUTTON ONCE", "PRESS THE BUTTON",
+                       "the device sends only while you press it",
+                       "the bridge then writes the new passkey", prov_time_left_ms_(),
+                       /*step=*/prov_requires_pairing_mode_() ? 3 : 2);
+      publish_prov_status_("Bonded - press the button once");
       return;
     }
     // The device only accepts the passkey after a physical press. Stay passive until it
