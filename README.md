@@ -15,15 +15,21 @@ and no cloud needed**.
 
 ## Supported devices
 
-| Device | Model | What you get |
-|---|---|---|
-| [Shelly BLU Door/Window](docs/devices/door-window.md) | SBDW-002C | Contact, lux, tilt, button, battery; encrypted advertisements; pairing and key read-back |
-| [Shelly BLU Button1](docs/devices/button1.md) | SBBT-002C | Press/double/triple/long events, battery, multiclick settings |
-| [Shelly BLU Button Tough 1](docs/devices/button1.md) | – | Events, settings, provisioning |
-| [Shelly BLU RC Button 4](docs/devices/rc-button-4.md) | SBBT-004CUS | 4 buttons, secure mode, provisioning |
-| [Shelly BLU Remote Control ZB](docs/devices/remote-control-zb.md) | SBRC-005B | Buttons and wheel (Just-Works bond, no encrypted advertisements) |
-| [Shelly BLU TRV](docs/devices/trv.md) | SBTR-001AEU | Climate control – **does not build on ESPHome 2026.9 yet**, see [ROADMAP.md](ROADMAP.md) |
-| Shelly Gen3 devices (e.g. Bulb Gen3) | – | [Generic BLE RPC and Wi-Fi setup](#generic-rpc-and-wi-fi-setup-over-ble) |
+> **Status:** ✅ confirmed on hardware · 🟡 works in parts, or checked by capture analysis only · 🧪 not tested · ❌ known not to work
+
+| Device | Model | Status | Global pair button | What you get |
+|---|---|---|---|---|
+| [Shelly BLU Door/Window](docs/devices/door-window.md) | SBDW-002C | 🟡 | yes | Contact, lux, tilt, button, battery; encrypted advertisements; pairing and key read-back |
+| [Shelly BLU Button1](docs/devices/button1.md) | SBBT-002C | ✅ | not needed | Press/double/triple/long events, battery, multiclick settings |
+| [Shelly BLU Button Tough 1](docs/devices/button1.md) | – | 🧪 | untested, use its own button | Events, settings, provisioning |
+| [Shelly BLU RC Button 4](docs/devices/rc-button-4.md) | SBBT-004CUS | 🟡 | yes | 4 buttons, secure mode, provisioning |
+| [Shelly BLU Remote Control ZB](docs/devices/remote-control-zb.md) | SBRC-005B | 🟡 | no, use its own button | Buttons and wheel (Just-Works bond, no encrypted advertisements) |
+| [Shelly BLU TRV](docs/devices/trv.md) | SBTR-001AEU | ❌ | no, use its own button | Climate control – **does not build on ESPHome 2026.9 and later yet**, see [ROADMAP.md](ROADMAP.md) |
+| Shelly Gen3 devices (e.g. Bulb Gen3) | – | 🧪 | not needed | [Generic BLE RPC and Wi-Fi setup](#generic-rpc-and-wi-fi-setup-over-ble). On a classic ESP32 the Bulb Gen3 refused every attribute access in our tests (ATT error 0x0E); ESP32-C6/C5 not tested yet |
+
+The *global pair button* only works for models that announce pairing mode in their advertisements
+(flag confirmed on Button1, Door/Window and RC Button 4). For the others, use the device's own
+provisioning button; see [Pairing and provisioning](docs/pairing.md).
 
 ## Quick Start
 
@@ -78,6 +84,26 @@ press the pair button first, then put the device into pairing mode and follow th
 the log or the pairing status sensor. Button1 events need no pairing at all.
 
 > The TRV package currently does not build against ESPHome 2026.9. See [ROADMAP.md](ROADMAP.md).
+
+## How the pieces fit together
+
+- **The bridge node** (this component) is an ESP32 that runs its own NimBLE stack. It receives the
+  advertisements of the devices you configure and turns them into Home Assistant entities, pairs and
+  encrypts devices, writes their settings, and controls devices that need a connection (the TRV).
+- **Encryption:** pairing reads the device's bindkey. The bridge uses it for its own entities, and you
+  give the same key to Home Assistant's **BTHome** integration (see [Encryption](docs/encryption.md)).
+- **Bluetooth proxies (optional):** further ESP32 nodes running ESPHome's `bluetooth_proxy` extend the
+  range for Home Assistant's BTHome integration. They are separate nodes.
+
+> [!WARNING]
+> A bridge node **cannot also be a Bluetooth proxy.** The bridge uses the NimBLE host, while
+> `esp32_ble`, `esp32_ble_tracker`, `bluetooth_proxy` and `ble_client` use Bluedroid, and ESP-IDF
+> allows only one host per build. The configuration check rejects the combination. Use a second
+> ESP32 for the proxy.
+
+> [!NOTE]
+> The bridge talks to **one device at a time** and does not scan while a connection is open
+> (pairing, changing settings, TRV commands). Advertisements sent in that moment are missed.
 
 ## Documentation
 

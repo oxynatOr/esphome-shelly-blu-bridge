@@ -4,8 +4,8 @@
 
 The protocol details come from Shelly's
 [public BLE documentation](https://shelly-api-docs.shelly.cloud/docs-ble/) and from observing the
-author's own devices: BLE sniffer captures of the BTHome advertisements, logs of Shelly's own BLE
-debug app, and analysis of the author's own Shelly BLU Gateway. This repository contains no Shelly
+author's own devices: BLE sniffer captures of the BTHome advertisements and of the official app talking
+to those devices, and logs of Shelly's own BLE debug app. This repository contains no Shelly
 firmware, keys or other proprietary code.
 
 Two findings that matter when using it:

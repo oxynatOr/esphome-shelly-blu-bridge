@@ -2,6 +2,8 @@
 
 [← Back to the README](../../README.md) · [All devices](../../README.md#supported-devices)
 
+> **Status:** 🟡 works in parts, checked on the author's device and by capture analysis · Global pair button: yes.
+
 ## Features
 
 - Window/door contact, brightness (lux), tilt angle and button events via BTHome broadcasts

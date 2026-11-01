@@ -11,6 +11,18 @@ CODEOWNERS = ["@oxynatOr"]
 DEPENDENCIES = []
 AUTO_LOAD = ["sensor", "button", "select", "switch", "text_sensor", "time"]
 MULTI_CONF = False
+# The bridge runs its own NimBLE host. esp32_ble (and everything built on it) enables the
+# Bluedroid host instead, and ESP-IDF allows only one Bluetooth host per build. A node that is
+# a bridge can therefore not also be a Bluetooth proxy; use a second ESP32 for that.
+CONFLICTS_WITH = [
+    "esp32_ble",
+    "esp32_ble_tracker",
+    "esp32_ble_server",
+    "esp32_ble_beacon",
+    "esp32_improv",
+    "bluetooth_proxy",
+    "ble_client",
+]
 
 shelly_blu_ns = cg.esphome_ns.namespace("shelly_blu_bridge")
 

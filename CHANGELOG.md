@@ -9,6 +9,13 @@ Unreleased
 
 ### Added
 
+- The bridge now declares `CONFLICTS_WITH` for `esp32_ble`, `esp32_ble_tracker`, `esp32_ble_server`,
+  `esp32_ble_beacon`, `esp32_improv`, `bluetooth_proxy` and `ble_client`. They use the Bluedroid host,
+  the bridge uses NimBLE, and ESP-IDF allows only one. Before, the combination failed late in the
+  build with `esp_gap_ble_api.h: No such file or directory`.
+- README: "How the pieces fit together", a status marker (✅🟡🧪❌) and a global-pair-button column for
+  every device, and a status line on each device page.
+
 - `docker/check.sh` / `docker/check.ps1`: host test, `esphome config` and `esphome compile` in the
   pinned ESPHome image, with the toolchains and build output cached in Docker volumes.
 - `tests/bthome/run_tests.sh`, the Linux counterpart of `run_tests.ps1`.

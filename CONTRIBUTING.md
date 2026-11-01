@@ -80,7 +80,7 @@ A new model needs all four parts, so the README table never promises more than e
 3. Example in `examples/<model>.yaml`
 4. Page in `docs/devices/<model>.md`, plus a row in the README and in [ROADMAP.md](ROADMAP.md)
 
-Status markers in the docs: ✅ confirmed on hardware · 🟡 partly checked · 🧪 untested.
+Status markers in the docs: ✅ confirmed on hardware · 🟡 works in parts or checked by capture analysis only · 🧪 untested · ❌ known not to work.
 
 Releases
 --------
