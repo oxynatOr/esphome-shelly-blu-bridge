@@ -24,6 +24,7 @@ class ShellyBluDoorWindow : public shelly_blu_bridge::ShellyBluButton {
   // JWT claim "m" — on this device it wrongly says SBDW-002D (SPEC section 1).
   static const uint16_t DEVICE_TYPE_ID = 0x0002;
 
+  void setup() override;
   void on_bthome_data(const shelly_blu_bridge::BtHomeData &data) override;
 
   void set_ble_pairing_passkey(uint32_t p) { this->set_ble_passkey(p); }

@@ -7,6 +7,11 @@ versions follow [semantic versioning](https://semver.org/).
 Unreleased
 ----------
 
+### Changed (entities)
+
+- The provisioning status sensor of every device starts as `Idle`, and the Door/Window `MIC Failures` sensor
+  starts at `0`. Before, Home Assistant showed "unknown" for both until something happened.
+
 ### Added (bindkey)
 
 - `bindkey_log_button` (optional on Door/Window, Button1, Button Tough 1 and RC Button 4): writes the stored

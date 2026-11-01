@@ -97,6 +97,8 @@ void ShellyBluButton::setup() {
 
   load_state_cache_();
   publish_cached_settings_();
+  // The status sensor otherwise stays "unknown" in Home Assistant until the first pairing or config run.
+  publish_prov_status_("Idle");
 }
 
 void ShellyBluButton::dump_config() {

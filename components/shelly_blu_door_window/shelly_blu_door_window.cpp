@@ -13,6 +13,14 @@ using namespace esphome::shelly_blu_bridge;
 
 static const char *const TAG = "shelly_blu_dw";
 
+void ShellyBluDoorWindow::setup() {
+  ShellyBluButton::setup();
+  // The counter is only published when a frame fails verification, which a correct key never causes.
+  // Without a first value Home Assistant shows "unknown" for as long as everything is fine.
+  if (mic_failures_sensor_ != nullptr)
+    mic_failures_sensor_->publish_state(mic_failures_);
+}
+
 void ShellyBluDoorWindow::add_on_button_event_callback(uint8_t event_code,
                                                       std::function<void()> &&cb) {
   if (bthome_is_hold_event(event_code)) {
