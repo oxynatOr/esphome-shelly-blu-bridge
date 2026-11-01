@@ -21,7 +21,7 @@ and no cloud needed**.
 |---|---|---|---|---|
 | [Shelly BLU Door/Window](docs/devices/door-window.md) | SBDW-002C | 🟡 | yes | Contact, lux, tilt, button, battery; encrypted advertisements; pairing and key read-back |
 | [Shelly BLU Button1](docs/devices/button1.md) | SBBT-002C | ✅ | not needed | Press/double/triple/long events, battery, multiclick settings |
-| [Shelly BLU Button Tough 1](docs/devices/button1.md) | – | 🧪 | untested, use its own button | Events, settings, provisioning |
+| [Shelly BLU Button Tough 1](docs/devices/button1.md) | – | 🟡 | yes | Events, settings, provisioning |
 | [Shelly BLU RC Button 4](docs/devices/rc-button-4.md) | SBBT-004CUS | 🟡 | yes | 4 buttons, secure mode, provisioning |
 | [Shelly BLU Remote Control ZB](docs/devices/remote-control-zb.md) | SBRC-005B | 🟡 | no, use its own button | Buttons and wheel (Just-Works bond, no encrypted advertisements) |
 | [Shelly BLU TRV](docs/devices/trv.md) | SBTR-001AEU | ❌ | no, use its own button | Climate control – **does not build on ESPHome 2026.9 and later yet**, see [ROADMAP.md](ROADMAP.md) |

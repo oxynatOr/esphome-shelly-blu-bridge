@@ -15,6 +15,9 @@ Unreleased
 
 ### Documentation
 
+- Button Tough 1: found by the global pair button, bonded, passkey written and key read in a real run, so it is now 🟡;
+  the pairing-mode flag is confirmed on it. Door/Window: the brightness in a frame is the last measurement,
+  and a change showed up after about a minute (one observation).
 - Encryption: how the bridge keeps the bindkey, what loses it (full flash erase, replacing the ESP), what to
   copy out after pairing, and how to show the key again. Pairing: the two "press the button" prompts of
   Button1 and Button Tough 1.

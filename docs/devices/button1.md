@@ -2,7 +2,7 @@
 
 [← Back to the README](../../README.md) · [All devices](../../README.md#supported-devices)
 
-> **Status:** Button1 ✅ (firmware v1.0.23) · Button Tough 1 🧪 · Global pair button: not needed for events; Tough 1 untested, use its own button.
+> **Status:** Button1 ✅ (firmware v1.0.23) · Button Tough 1 🟡 (found by the global pair button, bonded, key read; events after pairing and settings not yet confirmed) · Global pair button: works for both; not needed for plain events.
 
 Also covers the **Button Tough 1** (`shelly_blu_button_tough_1`), which uses the same protocol.
 

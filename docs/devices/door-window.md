@@ -54,6 +54,11 @@ Pairing and getting the bindkey: see [Pairing and provisioning](../pairing.md).
 
 - The device is **trigger-based**: while idle it sends nothing. Brightness is only reported
   together with a reed or button event. Enable `beacon_switch` for periodic frames.
+- The brightness in a frame is the device's **last measurement**, not a fresh reading. In one test the
+  sensor was covered and the button pressed several times: the old value kept coming, and the new one
+  (`0`) appeared after about a minute. The device seems to measure on its own schedule (not measured:
+  the exact interval). To see a change quickly, cover or light the sensor, wait a minute, then press the
+  button.
 - The encryption counter restarts at `0` after every reboot or battery change, so it is
   **not** a replay counter. Deduplication happens via the BTHome packet id.
 - The factory BLE passkey of the SBDW-002C is **288466**, not the 526527 of the Shelly BLU

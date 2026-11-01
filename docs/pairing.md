@@ -39,8 +39,8 @@ after the passkey write and the bridge only reads it back — and without a YAML
 would be nowhere to store it and no entities for its values.
 
 **The per-device `provisioning_button` stays.** The pairing-mode flag is confirmed on the
-Button1, the Door/Window and the RC Button 4; it has never been observed on the Remote
-Control ZB and is untested on the Button Tough and the TRV. Those models need their own
+Button1, the Door/Window, the RC Button 4 and the Button Tough 1; it has never been observed
+on the Remote Control ZB and is untested on the TRV. Those two models need their own
 button. It is also still the way to re-provision one specific device on purpose.
 
 `passkey` on the bridge is the **new** PIN to write, inherited by any device that does not
