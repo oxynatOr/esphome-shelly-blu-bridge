@@ -6,7 +6,7 @@ fail=0
 
 for f in $(git diff --cached --name-only --diff-filter=ACM); do
   case "$f" in
-    secrets.yaml|*/secrets.yaml|local/*|.claude/*|docs/logo/*|*.btsnoop*|*.log|*.pcap*)
+    secrets.yaml|*/secrets.yaml|local/*|.local/*|.claude/*|docs/logo/*|*.btsnoop*|*.log|*.pcap*)
       echo "pre-commit: refusing to commit '$f' (private or capture data)"
       fail=1
       ;;
