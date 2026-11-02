@@ -22,7 +22,9 @@ Unreleased
 - Bridge option `thread_checks: true`: counts calls that run outside the main task (the NimBLE task) and measures
   how long a BTHome advertisement waits between that task and `loop()`, with the loop woken on every enqueue.
   A summary is logged every 60 s (tag `shelly_blu_thr`). It is step S0 of the thread-safety work and changes
-  nothing when off.
+  nothing when off. It also reports how long the bridge's own `loop()` runs and the gaps between two calls,
+  and for every run over 8 ms which section took the time. Measured: those runs are the connection start
+  (`request_connection`, 14–16 ms), once per connection; an advertisement queued meanwhile waits that long.
 
 ### Changed (entities)
 

@@ -168,12 +168,14 @@ void ShellyBluBridge::drain_adv_queue_() {
 void ShellyBluBridge::loop() {
 #ifdef SHELLY_BLU_THREAD_CHECKS
   thread_check_tick();
+  ThreadCheckLoopScope loop_scope;
 #endif
   if (!this->nimble_synced_)
     return;
 
   // First, so a device has seen its pairing-mode flags before the pairing below starts it.
   this->drain_adv_queue_();
+  SHELLY_BLU_LOOP_MARK(0);
 
   // Global pairing runs here, not in the GAP callback that spotted the device: the match
   // happens on the NimBLE task and start_provisioning() belongs on the ESPHome thread.
@@ -203,6 +205,8 @@ void ShellyBluBridge::loop() {
     // No device was ever involved, so nothing else can report this one.
     this->report_pairing_finished(false);
   }
+
+  SHELLY_BLU_LOOP_MARK(1);
 
   // Drain notification queue
   uint32_t notify_dropped = 0;
@@ -251,6 +255,7 @@ void ShellyBluBridge::loop() {
   if (notify_dropped != 0)
     ESP_LOGW(TAG, "notify queue overflowed, dropped %u notification(s)", (unsigned) notify_dropped);
 
+  SHELLY_BLU_LOOP_MARK(2);
   this->poll_rx_ctl_();
 
   // Generic RPC job: give up when it neither finishes nor fails by itself
@@ -281,8 +286,11 @@ void ShellyBluBridge::loop() {
     }
   }
 
+  SHELLY_BLU_LOOP_MARK(3);
+
   // Idle timeout
   this->check_idle_timeout_();
+  SHELLY_BLU_LOOP_MARK(4);
 
   // Connect timeout
   if ((this->state_ == BridgeState::CONNECTING || this->state_ == BridgeState::ENCRYPTING ||

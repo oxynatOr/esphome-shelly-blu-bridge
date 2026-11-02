@@ -22,8 +22,24 @@ void thread_check_init();                     // from setup(): remembers the mai
 void thread_check_hit(const char *where);     // counts a call that runs outside the main task
 void thread_check_latency(uint32_t wait_us);  // wait of one queue entry
 void thread_check_tick();                     // from loop(): prints the summary every 60 s
+
+// Placed at the top of loop(): measures how long the bridge's own loop() runs and how long the gap
+// between two of its calls is. A long gap means something else held the main loop; a long run is us.
+class ThreadCheckLoopScope {
+ public:
+  ThreadCheckLoopScope();
+  ~ThreadCheckLoopScope();
+
+ protected:
+  uint32_t start_us_;
+};
+void thread_check_mark(uint8_t section);      // marks the end of a section of loop(), for slow-run reports
 #define SHELLY_BLU_THREAD_CHECK(where) ::esphome::shelly_blu_bridge::thread_check_hit(where)
+#define SHELLY_BLU_LOOP_MARK(section) ::esphome::shelly_blu_bridge::thread_check_mark(section)
 #else
+#define SHELLY_BLU_LOOP_MARK(section) \
+  do {                                \
+  } while (0)
 #define SHELLY_BLU_THREAD_CHECK(where) \
   do {                                 \
   } while (0)
