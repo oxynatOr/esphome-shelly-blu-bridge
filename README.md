@@ -23,7 +23,7 @@ and no cloud needed**.
 | [Shelly BLU Button1](docs/devices/button1.md) | SBBT-002C | ✅ | not needed | Press/double/triple/long events, battery, multiclick settings |
 | [Shelly BLU Button Tough 1](docs/devices/button1.md) | – | 🟡 | yes | Events, settings, provisioning |
 | [Shelly BLU RC Button 4](docs/devices/rc-button-4.md) | SBBT-004CUS | 🟡 | yes | 4 buttons, secure mode, provisioning |
-| [Shelly BLU Remote Control ZB](docs/devices/remote-control-zb.md) | SBRC-005B | 🟡 | no, use its own button | Buttons and wheel (Just-Works bond, no encrypted advertisements) |
+| [Shelly BLU Remote Control ZB](docs/devices/remote-control-zb.md) | SBRC-005B | 🟡 | no, use its own button | Buttons, wheel, channel and magic wand received (no encrypted advertisements, no pairing needed to receive) |
 | [Shelly BLU TRV](docs/devices/trv.md) | SBTR-001AEU | ❌ | no, use its own button | Climate control – **does not build on ESPHome 2026.9 and later yet**, see [ROADMAP.md](ROADMAP.md) |
 | Shelly Gen3 devices (e.g. Bulb Gen3) | – | 🧪 | not needed | [Generic BLE RPC and Wi-Fi setup](#generic-rpc-and-wi-fi-setup-over-ble). On a classic ESP32 the Bulb Gen3 refused every attribute access in our tests (ATT error 0x0E); ESP32-C6/C5 not tested yet |
 
@@ -79,7 +79,8 @@ BTHome integration then asks for the device's bindkey before it will add it. The
 from the device during pairing, stores it in flash (NVS) and prints it to the log, so you can copy it
 into Home Assistant. See [Encryption](docs/encryption.md).
 
-**Devices that need pairing** (Door/Window, RC Button 4, Remote Control ZB, Button Tough 1):
+**Devices that need pairing** (Door/Window, RC Button 4, Button Tough 1; the Remote Control ZB sends
+unencrypted and needs none to be received):
 press the pair button first, then put the device into pairing mode and follow the prompts in
 the log or the pairing status sensor. Button1 events need no pairing at all.
 

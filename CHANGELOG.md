@@ -44,6 +44,8 @@ Unreleased
 
 ### Documentation
 
+- Remote Control ZB: buttons, wheel, channel, battery and the magic wand angles were received on a live
+  node; `hold` was not seen. It needs no pairing to be received.
 - Encryption: a key in the YAML wins over the one in flash, so after pairing a device again the secret has
   to be replaced or the line removed.
 - Button Tough 1: found by the global pair button, bonded, passkey written and key read in a real run, so it is now 🟡;

@@ -2,7 +2,7 @@
 
 [← Back to the README](../../README.md) · [All devices](../../README.md#supported-devices)
 
-> **Status:** 🟡 buttons and wheel work · Global pair button: no, use the device's own provisioning button (the pairing flag has never been seen on this model).
+> **Status:** 🟡 buttons, wheel, channel and magic wand received on a live node (2026-11-02) · Global pair button: no, use the device's own provisioning button (the pairing flag has never been seen on this model).
 
 Two push buttons, a scroll wheel, a 3-axis "magic wand" orientation and four channels
 (not a 4-button pad).
@@ -19,4 +19,10 @@ A complete node: [`examples/remote_control_zb.yaml`](../../examples/remote_contr
   An `encryption_key` is not needed (and provisioning always reads back an all-zero key; that is
   device behaviour, not a bug).
 - The bond is **Just Works**. The `ble_passkey` from the example is only used by the provisioning flow.
+- Received on a live ESP32-C5 node without any pairing: both buttons (`press`), wheel (left and right),
+  channel 0-3, battery and the three wand angles `rotation_x/y/z` (about -180 to +180 degrees, a new
+  sample every few seconds, not a continuous stream). Which axis belongs to which movement has not been
+  mapped.
+- `hold` was **not** seen in this test, also not when a button was held for 1-2 seconds. The option
+  `on_button_N_hold` exists from an earlier capture, but treat it as unconfirmed.
 - Scroll wheel: `steps` is signed (positive = right/clockwise, negative = left/counter-clockwise).
