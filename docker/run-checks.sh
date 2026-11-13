@@ -89,6 +89,11 @@ if [ "$STAGE" = test ] || [ "$STAGE" = all ]; then
   fi
 fi
 
+# H&T parser test: only public vectors, so it runs in every checkout.
+if [ "$STAGE" = test ] || [ "$STAGE" = all ]; then
+  run_step "host-test-ht" sh tests/bthome/run_tests_ht.sh
+fi
+
 if [ "$STAGE" = config ] || [ "$STAGE" = all ]; then
   for n in $(example_list); do
     run_step "config:$n" sh -c "cd examples && esphome config $n.yaml"

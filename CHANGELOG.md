@@ -7,6 +7,34 @@ versions follow [semantic versioning](https://semver.org/).
 Unreleased
 ----------
 
+### Added (devices)
+
+- `shelly_blu_ht` for the Shelly BLU H&T ZB (SBHT-203C): temperature, humidity, battery, button, encrypted advertisements.
+  Decoded from a real onboarding capture; not yet run on hardware. The BTHome parser now reads humidity (`0x2E`, `0x03`),
+  a plain `temperature` field and the 3-byte firmware object `0xF2`.
+
+- `shelly_blu_ht`: `temperature_offset`, `humidity_offset` and `read_offsets_button` for the measurement offsets stored in the
+  device. Generic `DEVICE_SETTINGS` config phase in the shared button base, so a model can run its own GATT session behind the
+  existing press gate. Confirmed on hardware.
+
+### Changed
+
+- `shelly_blu_ht`: `read_button` (Read Device Info) reads by UUID instead of the button family's fixed GATT handles, which
+  are different on the H&T (the "BTHome key" it used to log was a characteristic declaration). It logs firmware, bootloader
+  MAC, device time, the mode flag and whether the key on the device matches the stored one (never the key itself), fills
+  `firmware_version` and refreshes both offsets. New bridge helper `gatt_read_uuid16/128` (one ATT Read By Type request,
+  no discovery).
+
+### Fixed (provisioning)
+
+- The simple GATT helper (`gatt_write_char` / `gatt_read_char`) no longer starts an operation while the discovery of the previous
+  one is still finishing. Before, that discovery's end-of-procedure event was taken for the new operation's "characteristic
+  not found", so a second operation in one connection failed. Single-operation flows are unaffected.
+
+- Provisioning a device that is in pairing mode already (flag seen moments ago) connects at once instead of waiting for the
+  next flagged advertisement, which a device that sends the flag only briefly never delivers.
+- `shelly_blu_ht` does not wait for the pairing-mode flag and encrypts every provisioning step, the passkey write included.
+
 ### Changed (threading)
 
 - The NimBLE task now only parses an advertisement and queues it (every advertisement of a configured device, bare ones

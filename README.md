@@ -20,6 +20,7 @@ and no cloud needed**.
 | Device | Model | Status | Global pair button | What you get |
 |---|---|---|---|---|
 | [Shelly BLU Door/Window](docs/devices/door-window.md) | SBDW-002C | 🟡 | yes | Contact, lux, tilt, button, battery; encrypted advertisements; pairing and key read-back |
+| [Shelly BLU H&T ZB](docs/devices/ht.md) | SBHT-203C | 🟡 | no, use its own button | Temperature, humidity, battery, button received (confirmed); provisioning and key read-back confirmed; encrypted advertisements capture-verified |
 | [Shelly BLU Button1](docs/devices/button1.md) | SBBT-002C | ✅ | not needed | Press/double/triple/long events, battery, multiclick settings |
 | [Shelly BLU Button Tough 1](docs/devices/button1.md) | – | 🟡 | yes | Events, settings, provisioning |
 | [Shelly BLU RC Button 4](docs/devices/rc-button-4.md) | SBBT-004CUS | 🟡 | yes | 4 buttons, secure mode, provisioning |

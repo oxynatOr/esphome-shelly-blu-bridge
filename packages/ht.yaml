@@ -1,0 +1,82 @@
+# Shelly BLU H&T ZB (SBHT-203C): temperature, humidity, battery, button.
+#
+# Include once per sensor and pass its values with `vars` (a package can be included
+# several times):
+#
+#   packages:
+#     living_room: !include
+#       file: packages/ht.yaml
+#       vars:
+#         slug: living_room           # unique id fragment, lowercase, no spaces
+#         name: Living Room           # prefix of every entity name in Home Assistant
+#         mac: "AA:BB:CC:00:00:11"    # MAC of the sensor
+#
+# Factory-reset sensors advertise in the clear, so this works out of the box. To switch to
+# encrypted operation press the bridge's pair button (or this sensor's provisioning
+# button), hold the device button when asked, and the bridge reads the bindkey back and
+# remembers it.
+
+logger:
+  logs:
+    shelly_blu_btn: DEBUG
+    shelly_blu_ht: DEBUG
+
+shelly_blu_ht:
+  - id: ${slug}
+    bridge_id: ble_bridge
+    mac_address: ${mac}
+
+    # --- Encrypted operation -------------------------------------------------
+    # Set encryption_key once the device has a passkey. Ways to get it:
+    #   1. press `provisioning_button` below: the bridge bonds and reads the key,
+    #      then logs it as a YAML line
+    #   2. read it from the Shelly BLE Debug App (merge JSON)
+    #   3. factory reset the device and run unencrypted
+    # encryption_key: "00112233445566778899AABBCCDDEEFF"
+
+    # passkey: the NEW BTHome passkey provisioning writes. It must differ from the PIN the
+    # device already uses (388953 on a factory-reset SBHT-203C). Defaults to 123456, or to
+    # the bridge-wide passkey.
+    # passkey: 123456
+    # ble_passkey: the device's CURRENT PIN for the bond; normally not needed.
+    # ble_passkey: 388953
+
+    provisioning_status:
+      name: "${name} Provisioning"
+
+    temperature:
+      name: "${name} Temperature"
+    humidity:
+      name: "${name} Humidity"
+    battery:
+      name: "${name} Battery"
+    firmware_version:
+      name: "${name} Firmware"
+
+    # Counts advertisements whose MIC did not verify (wrong encryption_key).
+    mic_failures:
+      name: "${name} MIC Failures"
+
+    # Measurement offsets stored in the device (temperature +-10 degC in 0.1 steps, humidity +-20 %).
+    # A change waits until the device is reachable (a press on its button, or its next 60 s beacon),
+    # then shows the value the device reports. "Read Offsets" fills both numbers from the device.
+    temperature_offset:
+      name: "${name} Temperature Offset"
+    humidity_offset:
+      name: "${name} Humidity Offset"
+    read_offsets_button:
+      name: "${name} Read Offsets"
+    # Reads firmware, bootloader MAC, whether the key on the device is the one the bridge holds, device
+    # time and both offsets in one go (needs a press on the device button or its next 60 s beacon).
+    read_button:
+      name: "${name} Read Device Info"
+
+    provisioning_button:
+      name: "${name} Start Provisioning"
+
+    # on_button_press:
+    #   then:
+    #     - logger.log: "button press"
+    # on_button_hold:
+    #   then:
+    #     - logger.log: "button hold"
