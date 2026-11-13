@@ -51,6 +51,7 @@ const char *config_phase_to_str(uint8_t phase) {
     case 6:  return "device_info";
     case 7:  return "factory_reset";
     case 8:  return "bthome_sample";
+    case 9:  return "device_settings";
     default: return "unknown";
   }
 }
@@ -314,6 +315,8 @@ void ShellyBluButton::request_config_press_(const char *what_for) {
 
 void ShellyBluButton::abort_config_(const char *reason, const char *hint) {
   const char *phase = config_phase_to_str((uint8_t) config_phase_);
+  if (config_phase_ == ButtonConfigPhase::DEVICE_SETTINGS)
+    on_device_settings_ended_(/*connected=*/false);
   waiting_for_button_press_ = false;
   cancel_action_reminder_();
   this->cancel_timeout("config_button_press_timeout");

@@ -64,11 +64,17 @@ void ShellyBluButton::start_provisioning() {
   pairing_mode_wait_started_ms_ = millis();
   announce_prov_step_(1, nullptr);
   if (already_in_pairing_mode) {
-    publish_prov_status_("Pairing mode seen");
-  } else {
-    announce_provisioning_instructions_();
-    publish_prov_status_("Hold the button");
+    // The flag was seen moments ago. Waiting for the next flagged advertisement would stall on
+    // devices that send it only briefly (SBHT-203C: 2 of 106 frames), so connect right away,
+    // exactly as on_shelly_adv_flags() would have.
+    waiting_for_pairing_mode_ = false;
+    announce_prov_step_(2, "pairing mode already active, bonding");
+    publish_prov_status_("Bonding");
+    bridge_->request_connection(this);
+    return;
   }
+  announce_provisioning_instructions_();
+  publish_prov_status_("Hold the button");
 
   this->set_timeout("prov_pairing_mode_timeout", PROV_PAIRING_MODE_TIMEOUT_MS, [this]() {
     if (!waiting_for_pairing_mode_)

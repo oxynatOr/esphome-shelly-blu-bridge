@@ -19,6 +19,7 @@
 #include "freertos/portmacro.h"
 #include "store/config/ble_store_config.h"
 
+#include <array>
 #include <cstring>
 
 namespace esphome::shelly_blu_bridge {
@@ -134,6 +135,10 @@ static int gatt_disc_char_for_op_cb(uint16_t conn_handle, const struct ble_gatt_
                                      const struct ble_gatt_chr *chr, void *arg) {
   auto *bridge = static_cast<ShellyBluBridge *>(arg);
   auto &op     = bridge->pending_gatt_op_;
+
+  // End of procedure (or an error): the discovery is over whatever the operation did meanwhile.
+  if (error->status != 0)
+    bridge->gatt_disc_pending_ = false;
 
   if (!op.active && !op.disc_in_progress)
     return 0;
@@ -263,8 +268,30 @@ void ShellyBluBridge::nimble_subscribe_notifications_() {
   }
 }
 
+static const uint8_t GATT_DISC_WAIT_MAX_TRIES = 100;
+static const uint32_t GATT_DISC_WAIT_MS = 25;
+
 void ShellyBluBridge::gatt_write_char(const uint8_t uuid128_le[16], const uint8_t *data, uint16_t len,
                                        GattWriteCallback cb, bool prefer_no_rsp) {
+  this->gatt_write_char_(uuid128_le, data, len, std::move(cb), prefer_no_rsp, 0);
+}
+
+void ShellyBluBridge::gatt_read_char(const uint8_t uuid128_le[16], GattReadCallback cb) {
+  this->gatt_read_char_(uuid128_le, std::move(cb), 0);
+}
+
+void ShellyBluBridge::gatt_write_char_(const uint8_t uuid128_le[16], const uint8_t *data, uint16_t len,
+                                        GattWriteCallback cb, bool prefer_no_rsp, uint8_t attempt) {
+  if (gatt_disc_pending_ && !pending_gatt_op_.active && attempt < GATT_DISC_WAIT_MAX_TRIES) {
+    std::array<uint8_t, 16> uuid_copy{};
+    memcpy(uuid_copy.data(), uuid128_le, 16);
+    std::vector<uint8_t> data_copy(data, data + len);
+    this->set_timeout(GATT_DISC_WAIT_MS, [this, uuid_copy, data_copy, cb, prefer_no_rsp, attempt]() mutable {
+      this->gatt_write_char_(uuid_copy.data(), data_copy.data(), (uint16_t) data_copy.size(), std::move(cb),
+                             prefer_no_rsp, attempt + 1);
+    });
+    return;
+  }
   if (pending_gatt_op_.disc_in_progress || pending_gatt_op_.active) {
     ESP_LOGW(TAG, "gatt_write_char: previous gatt op still in progress");
     if (cb) cb(false);
@@ -283,17 +310,27 @@ void ShellyBluBridge::gatt_write_char(const uint8_t uuid128_le[16], const uint8_
   uuid.u.type = BLE_UUID_TYPE_128;
   memcpy(uuid.value, uuid128_le, 16);
 
+  gatt_disc_pending_ = true;
   int rc = ble_gattc_disc_chrs_by_uuid(conn_handle_, 1, 0xFFFF, &uuid.u,
                                         gatt_disc_char_for_op_cb, this);
   if (rc != 0) {
     ESP_LOGW(TAG, "gatt_write_char: disc_chrs_by_uuid failed: %d", rc);
+    gatt_disc_pending_ = false;
     pending_gatt_op_.active = false;
     pending_gatt_op_.disc_in_progress = false;
     if (cb) cb(false);
   }
 }
 
-void ShellyBluBridge::gatt_read_char(const uint8_t uuid128_le[16], GattReadCallback cb) {
+void ShellyBluBridge::gatt_read_char_(const uint8_t uuid128_le[16], GattReadCallback cb, uint8_t attempt) {
+  if (gatt_disc_pending_ && !pending_gatt_op_.active && attempt < GATT_DISC_WAIT_MAX_TRIES) {
+    std::array<uint8_t, 16> uuid_copy{};
+    memcpy(uuid_copy.data(), uuid128_le, 16);
+    this->set_timeout(GATT_DISC_WAIT_MS, [this, uuid_copy, cb, attempt]() mutable {
+      this->gatt_read_char_(uuid_copy.data(), std::move(cb), attempt + 1);
+    });
+    return;
+  }
   if (pending_gatt_op_.disc_in_progress || pending_gatt_op_.active) {
     ESP_LOGW(TAG, "gatt_read_char: previous gatt op still in progress");
     if (cb) cb(false, nullptr, 0);
@@ -312,14 +349,83 @@ void ShellyBluBridge::gatt_read_char(const uint8_t uuid128_le[16], GattReadCallb
   uuid.u.type = BLE_UUID_TYPE_128;
   memcpy(uuid.value, uuid128_le, 16);
 
+  gatt_disc_pending_ = true;
   int rc = ble_gattc_disc_chrs_by_uuid(conn_handle_, 1, 0xFFFF, &uuid.u,
                                         gatt_disc_char_for_op_cb, this);
   if (rc != 0) {
     ESP_LOGW(TAG, "gatt_read_char: disc_chrs_by_uuid failed: %d", rc);
+    gatt_disc_pending_ = false;
     pending_gatt_op_.active = false;
     pending_gatt_op_.disc_in_progress = false;
     if (cb) cb(false, nullptr, 0);
   }
+}
+
+// ==================== Read by UUID (one ATT Read By Type request) ====================
+
+static int gatt_read_by_uuid_cb(uint16_t conn_handle, const struct ble_gatt_error *error,
+                                struct ble_gatt_attr *attr, void *arg) {
+  auto *bridge = static_cast<ShellyBluBridge *>(arg);
+  auto &r      = bridge->pending_read_uuid_;
+  if (!r.active)
+    return 0;
+  if (error->status == 0) {
+    // One callback per match; keep the first.
+    if (!r.got && attr != nullptr && attr->om != nullptr) {
+      uint16_t len = OS_MBUF_PKTLEN(attr->om);
+      if (len > sizeof(r.buf))
+        len = sizeof(r.buf);
+      os_mbuf_copydata(attr->om, 0, len, r.buf);
+      r.len = len;
+      r.got = true;
+    }
+    return 0;
+  }
+  // BLE_HS_EDONE (end of the request) or an error: the procedure is over. Take the callback out first,
+  // so it may start the next operation.
+  r.active = false;
+  GattReadCallback cb = std::move(r.cb);
+  r.cb = nullptr;
+  const bool ok = r.got;
+  ESP_LOGD(TAG, "gatt read_by_uuid: %s len=%u status=%d", ok ? "ok" : "no match", (unsigned) r.len, error->status);
+  if (cb)
+    cb(ok, ok ? r.buf : nullptr, ok ? r.len : 0);
+  return 0;
+}
+
+static void gatt_read_by_uuid_start(ShellyBluBridge *bridge, const ble_uuid_t *uuid, GattReadCallback cb) {
+  auto &r = bridge->pending_read_uuid_;
+  if (r.active || bridge->pending_gatt_op_.active || bridge->pending_gatt_op_.disc_in_progress) {
+    ESP_LOGW(TAG, "gatt_read_uuid: previous gatt op still in progress");
+    if (cb)
+      cb(false, nullptr, 0);
+    return;
+  }
+  r.active = true;
+  r.got    = false;
+  r.len    = 0;
+  r.cb     = std::move(cb);
+  int rc = ble_gattc_read_by_uuid(bridge->get_conn_handle(), 1, 0xFFFF, uuid, gatt_read_by_uuid_cb, bridge);
+  if (rc != 0) {
+    ESP_LOGW(TAG, "gatt_read_uuid: ble_gattc_read_by_uuid failed: %d", rc);
+    r.active = false;
+    GattReadCallback failed = std::move(r.cb);
+    r.cb = nullptr;
+    if (failed)
+      failed(false, nullptr, 0);
+  }
+}
+
+void ShellyBluBridge::gatt_read_uuid16(uint16_t uuid16, GattReadCallback cb) {
+  ble_uuid16_t uuid = BLE_UUID16_INIT(uuid16);
+  gatt_read_by_uuid_start(this, &uuid.u, std::move(cb));
+}
+
+void ShellyBluBridge::gatt_read_uuid128(const uint8_t uuid128_le[16], GattReadCallback cb) {
+  ble_uuid128_t uuid;
+  uuid.u.type = BLE_UUID_TYPE_128;
+  memcpy(uuid.value, uuid128_le, 16);
+  gatt_read_by_uuid_start(this, &uuid.u, std::move(cb));
 }
 
 void ShellyBluBridge::on_cccd_subscribed_() {

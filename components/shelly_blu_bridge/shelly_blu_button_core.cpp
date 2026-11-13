@@ -351,6 +351,13 @@ void ShellyBluButton::on_connected() {
     handle_factory_reset_();
   } else if (config_phase_ == ButtonConfigPhase::BTHOME_SAMPLE) {
     handle_bthome_sample_read_();
+  } else if (config_phase_ == ButtonConfigPhase::DEVICE_SETTINGS) {
+    // The wait for the press is over, whichever advertisement connected us: on a model that
+    // sends a connectable beacon (SBHT-203C, every 60 s) the connect can come before any press.
+    waiting_for_button_press_ = false;
+    cancel_action_reminder_();
+    this->cancel_timeout("config_button_press_timeout");
+    on_device_settings_connected_();
   }
 
   ESP_LOGD(TAG, "Firmware check: prov=%s config=%s sensor=%p read=%d",
@@ -482,6 +489,11 @@ void ShellyBluButton::on_disconnected() {
     config_discovery_started_ = false;
 
   } else if (config_phase_ == ButtonConfigPhase::BTHOME_SAMPLE) {
+    finish_config_("done");
+    config_discovery_started_ = false;
+
+  } else if (config_phase_ == ButtonConfigPhase::DEVICE_SETTINGS) {
+    on_device_settings_ended_(/*connected=*/true);
     finish_config_("done");
     config_discovery_started_ = false;
   }

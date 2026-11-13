@@ -300,6 +300,9 @@ int ShellyBluBridge::on_gap_event(struct ble_gap_event *event) {
         expected_disconnect = this->active_device_->on_status_19_disconnect();
       }
       this->conn_handle_ = 0xFFFF;
+      this->gatt_disc_pending_ = false;  // the discovery died with the link
+      this->pending_read_uuid_.active = false;
+      this->pending_read_uuid_.cb = nullptr;
       this->pending_gatt_op_.active = false;
       this->pending_gatt_op_.disc_found = false;
       this->pending_gatt_op_.disc_in_progress = false;

@@ -109,7 +109,9 @@ class ShellyBluButton : public ShellyBluDevice, public Component {
   //                 REQUIRES: Beacon Mode must be enabled first!
   //  SYNC_TIME:     Connect immediately (no button press), write device time (Unix timestamp), disconnect.
   //  READ_DEVICE_INFO: Connect immediately, read firmware + JWT + config states, update sensors, disconnect.
-  enum class ButtonConfigPhase : uint8_t { NONE, MULTICLICK, BUZZER, BEACON, LOCATE, SYNC_TIME, READ_DEVICE_INFO, FACTORY_RESET, BTHOME_SAMPLE };
+  //  DEVICE_SETTINGS: Model-specific settings session (SBHT-203C offsets). The device class
+  //                 does the work in on_device_settings_connected_() on an encrypted link.
+  enum class ButtonConfigPhase : uint8_t { NONE, MULTICLICK, BUZZER, BEACON, LOCATE, SYNC_TIME, READ_DEVICE_INFO, FACTORY_RESET, BTHOME_SAMPLE, DEVICE_SETTINGS };
 
   // Device Info read steps (multi-read state machine for READ_DEVICE_INFO phase)
   enum class DeviceInfoReadStep : uint8_t {
@@ -619,6 +621,14 @@ class ShellyBluButton : public ShellyBluDevice, public Component {
   void cancel_read_key_retry_();
   ProvPhase get_prov_phase_() const { return prov_phase_; }
   ButtonConfigPhase get_config_phase_() const { return config_phase_; }
+  void set_config_phase_(ButtonConfigPhase p) { config_phase_ = p; }
+  // DEVICE_SETTINGS hooks. on_connected: the link is up and encrypted (if the model asks for it);
+  // a model that starts such a session must override it, do the work and disconnect when done.
+  // ended: called once per session, on the disconnect that closes it (connected=true) or when the
+  // press wait times out without any connection (connected=false); the place to roll back
+  // optimistic entity state.
+  virtual void on_device_settings_connected_() {}
+  virtual void on_device_settings_ended_(bool connected) {}
   void set_prov_phase_(ProvPhase p) { prov_phase_ = p; }
   uint32_t get_passkey_() const { return passkey_; }
   uint32_t get_ble_passkey_override_() const {

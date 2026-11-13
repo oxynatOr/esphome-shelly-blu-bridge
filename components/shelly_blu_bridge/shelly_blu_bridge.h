@@ -93,6 +93,7 @@ inline constexpr ShellyModel SHELLY_MODELS[] = {
   {0x0007, "SBBT-004CUS", "Shelly BLU RC Button 4"},
   {0x0008, "SBTR-001AEU", "Shelly BLU TRV"},
   {0x0009, "SBRC-005B",   "Shelly BLU Remote Control ZB"},
+  {0x0011, "SBHT-203C",   "Shelly BLU H&T ZB"},
   {0x000B, "SBWS-90CM",   "Shelly BLU Wall Switch"},
   {0x000C, "SBHT-103C",   "Shelly BLU H&T Gen3"},
 };
@@ -294,6 +295,27 @@ class ShellyBluBridge : public Component {
   void gatt_write_char(const uint8_t uuid128_le[16], const uint8_t *data, uint16_t len, GattWriteCallback cb,
                        bool prefer_no_rsp = false);
   void gatt_read_char(const uint8_t uuid128_le[16], GattReadCallback cb);
+  // Reads a characteristic value with one ATT Read By Type request (no discovery), so 16-bit UUIDs
+  // work too and nothing is left over that could disturb the next operation. The callback fires once,
+  // from the NimBLE task, when the request has finished; success=false when nothing matched.
+  // At most 255 bytes of the first match are returned.
+  void gatt_read_uuid16(uint16_t uuid16, GattReadCallback cb);
+  void gatt_read_uuid128(const uint8_t uuid128_le[16], GattReadCallback cb);
+  struct PendingReadUuid {
+    bool active = false;
+    bool got = false;
+    uint16_t len = 0;
+    uint8_t buf[255] = {};
+    GattReadCallback cb;
+  } pending_read_uuid_;
+  // A second operation started while the discovery of the previous one is still finishing used to
+  // get that discovery's end-of-procedure event as its own "characteristic not found". The next
+  // operation therefore waits (in 25 ms steps, at most ~2.5 s) until the previous discovery has ended.
+  void gatt_write_char_(const uint8_t uuid128_le[16], const uint8_t *data, uint16_t len, GattWriteCallback cb,
+                        bool prefer_no_rsp, uint8_t attempt);
+  void gatt_read_char_(const uint8_t uuid128_le[16], GattReadCallback cb, uint8_t attempt);
+  // True from the start of a characteristic discovery until its end-of-procedure event arrives.
+  volatile bool gatt_disc_pending_ = false;
 
   // Returns false when the active device does not require RPC service setup.
   bool active_device_needs_rpc_channel() const {

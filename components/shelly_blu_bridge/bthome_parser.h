@@ -19,6 +19,11 @@ struct BtHomeData {
   float battery = NAN;
   float target_temp = NAN;
   float current_temp = NAN;
+  // First temperature object of the frame (0x45 or 0x02). The TRV reads two of them as
+  // target/current, a plain sensor such as the H&T has just this one.
+  float temperature = NAN;
+  // Relative humidity in %: 0x2E (uint8, whole percent) or 0x03 (uint16, factor 0.01)
+  float humidity = NAN;
   uint8_t raw_flags = 0;
   // Encryption counter (BTHome 4-byte LE header field). NOT monotonic: it restarts
   // at 0 after every reboot/battery change, so it must never be used for replay checks.
@@ -53,6 +58,8 @@ struct BtHomeData {
   // major.minor.patch.rc — not a number. 0x01001700 -> 1.0.23.0
   bool    has_firmware = false;
   uint8_t firmware[4]  = {0, 0, 0, 0};
+  // True when the version came as the 3-byte object 0xF2 (major.minor.patch, no rc part).
+  bool    firmware_three_part = false;
 };
 
 // BTHome 0x3A button event codes. Shelly encodes "hold" as 0x80 from FW 1.0.20 on and
@@ -165,6 +172,7 @@ class BtHomeParser {
             int16_t raw = (int16_t)(data[pos] | (data[pos + 1] << 8));
             float   t   = raw * 0.1f;
             pos += 2;
+            if (temp_idx == 0) result.temperature = t;
             if (temp_idx == 0) result.target_temp  = t;
             else if (temp_idx == 1) result.current_temp = t;
             temp_idx++;
@@ -175,10 +183,22 @@ class BtHomeParser {
             int16_t raw = (int16_t)(data[pos] | (data[pos + 1] << 8));
             float   t   = raw * 0.01f;
             pos += 2;
+            if (temp_idx == 0) result.temperature = t;
             if (temp_idx == 0) result.target_temp  = t;
             else if (temp_idx == 1) result.current_temp = t;
             temp_idx++;
           }
+          break;
+        case 0x03:  // humidity (uint16 LE, factor 0.01 %)
+          if (pos + 1 < length) {
+            result.humidity = (uint16_t)(data[pos] | (data[pos + 1] << 8)) * 0.01f;
+            pos += 2;
+          } else {
+            return;
+          }
+          break;
+        case 0x2E:  // humidity (uint8, whole %) — what the SBHT-203C sends
+          if (pos < length) result.humidity = data[pos++];
           break;
         case 0x3A:  // button event (uint8): 0x01=press 0x02=double 0x03=triple 0x04=long
                     //                       0x80=hold (FW >= 1.0.20), 0xFE=hold (older FW)
@@ -237,6 +257,19 @@ class BtHomeParser {
             result.firmware[2]  = data[pos + 1];
             result.firmware[3]  = data[pos];
             pos += 4;
+          } else {
+            return;
+          }
+          break;
+        case 0xF2:  // firmware version: uint24 LE, bytes patch/minor/major (0x01020C -> 1.2.12)
+          if (pos + 2 < length) {
+            result.has_firmware = true;
+            result.firmware[0]  = data[pos + 2];
+            result.firmware[1]  = data[pos + 1];
+            result.firmware[2]  = data[pos];
+            result.firmware[3]  = 0;
+            result.firmware_three_part = true;
+            pos += 3;
           } else {
             return;
           }
