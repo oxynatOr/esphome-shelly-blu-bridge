@@ -1,0 +1,60 @@
+# Shelly BLU Wall Switch 4 (SBBT-104CEU)
+
+[← Back to the README](../../README.md) · [All devices](../../README.md#supported-devices)
+
+> **Status:** 🟡 pairing, provisioning, key read-back, encrypted events for all four buttons and `read_button` confirmed on hardware (2026-11-15); double/triple/long presses and hold after provisioning are not yet checked · Global pair button: yes (the device advertises the pairing-mode flag).
+
+## Features
+
+- Receive events for 4 buttons via BTHome broadcasts
+- Battery level monitoring
+- Secure mode support (bonded + encrypted advertisements)
+- Provisioning waits for the pairing-mode flag, then bonds (Just Works), writes your passkey and reads the key back. Every step after the bond runs on an encrypted link, like the official app does; a passkey written on a plain link makes the device drop all later connections (reason 5)
+- Events per button: `press`, `double_press`, `triple_press`, `long_press`, `long_double_press`, `long_triple_press`, `hold` (the [API page](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/button22_ZB) lists no release event). `press`, `double_press` and `hold` are confirmed on hardware
+- Not offered: `locate_button` and the multiclick entities. The characteristic table read from the device has no Find-my-device (`5b026510-…`) or multiclick (`35c8…`) characteristic, so those would only fail. Beacon mode, factory reset and BTHome sample exist
+
+## Configuration
+
+> Encrypted devices need their key, also for Home Assistant's BTHome integration — see [Encryption](../encryption.md).
+
+```yaml
+shelly_blu_bridge:
+  id: ble_bridge
+
+shelly_blu_wall_switch_4:
+  - id: ws4
+    bridge_id: ble_bridge
+    mac_address: "AA:BB:CC:00:00:01"
+
+    # Factory BLE passkey of the SBBT-104CEU
+    passkey: 123456
+    ble_passkey: 91797
+
+    # Optional after provisioning / from Shelly app
+    # encryption_key: "FFEEDDCCBBAA99887766554433221100"
+
+    battery:
+      name: "WS4 Battery"
+
+    provisioning_button:
+      name: "WS4 Start Provisioning"
+    read_button:
+      name: "WS4 Read Device Info"
+
+    on_button_1_press:
+      then:
+        - logger.log: "WS4 button 1 press"
+    on_button_2_press:
+      then:
+        - logger.log: "WS4 button 2 press"
+    on_button_3_press:
+      then:
+        - logger.log: "WS4 button 3 press"
+    on_button_4_press:
+      then:
+        - logger.log: "WS4 button 4 press"
+```
+
+Pairing mode (one minute, the LED blinks once every 2 s): press any button 4 times, or hold two buttons together for 10 s. Then see [Pairing and provisioning](../pairing.md).
+
+Buttons 1 and 3 are the top row, 2 and 4 the bottom row. `read_button` reads by UUID (the button family's fixed handles return other characteristics on this model): after a short press it logs firmware, bootloader MAC, device time, the beacon flag and whether the key on the device matches the stored one (the key itself is never printed).

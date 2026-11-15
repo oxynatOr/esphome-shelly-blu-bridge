@@ -24,6 +24,7 @@ and no cloud needed**.
 | [Shelly BLU Button1](docs/devices/button1.md) | SBBT-002C | ✅ | not needed | Press/double/triple/long events, battery, multiclick settings |
 | [Shelly BLU Button Tough 1](docs/devices/button1.md) | – | 🟡 | yes | Events, settings, provisioning |
 | [Shelly BLU RC Button 4](docs/devices/rc-button-4.md) | SBBT-004CUS | 🟡 | yes | 4 buttons, secure mode, provisioning |
+| [Shelly BLU Wall Switch 4](docs/devices/wall-switch-4.md) | SBBT-104CEU | 🟡 | yes | 4 buttons, secure mode, provisioning and encrypted events (confirmed on hardware) |
 | [Shelly BLU Remote Control ZB](docs/devices/remote-control-zb.md) | SBRC-005B | 🟡 | no, use its own button | Buttons, wheel, channel and magic wand received (no encrypted advertisements, no pairing needed to receive) |
 | [Shelly BLU TRV](docs/devices/trv.md) | SBTR-001AEU | ❌ | no, use its own button | Climate control – **does not build on ESPHome 2026.9 and later yet**, see [ROADMAP.md](ROADMAP.md) |
 | Shelly Gen3 devices (e.g. Bulb Gen3) | – | 🧪 | not needed | [Generic BLE RPC and Wi-Fi setup](#generic-rpc-and-wi-fi-setup-over-ble). On a classic ESP32 the Bulb Gen3 refused every attribute access in our tests (ATT error 0x0E); ESP32-C6/C5 not tested yet |
@@ -71,7 +72,7 @@ packages:
 
 Include the same package again with different `vars` for every further device of that type.
 Component names: `shelly_blu_bridge` (the bridge, always required), `shelly_blu_trv`, `shelly_blu_button1`,
-`shelly_blu_button_tough_1`, `shelly_blu_rc_button_4`, `shelly_blu_remote_control_zb`,
+`shelly_blu_button_tough_1`, `shelly_blu_rc_button_4`, `shelly_blu_wall_switch_4`, `shelly_blu_remote_control_zb`,
 `shelly_blu_door_window`. The packages are plain YAML; if you prefer to write the component
 blocks yourself, each device page under [Documentation](#documentation) shows them in full.
 

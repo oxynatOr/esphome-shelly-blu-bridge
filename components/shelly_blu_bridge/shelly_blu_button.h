@@ -273,7 +273,9 @@ class ShellyBluButton : public ShellyBluDevice, public Component {
   // --- Device Info Read ---
   // Read firmware version + JWT + config states from device.
   // Connects immediately (no button press required).
-  void trigger_device_info_read();
+  // Virtual: the fixed handles this reads are the Button1 layout. A model whose GATT table differs (the
+  // Wall Switch 4) replaces it with a session that reads by UUID.
+  virtual void trigger_device_info_read();
 
   // --- Factory Reset ---
   // Write the factory-reset characteristic. Device resets and disconnects with an

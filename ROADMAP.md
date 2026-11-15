@@ -11,6 +11,7 @@ Shelly BLU Bridge is a hobby project; this list shows direction, not promises or
 | Button1 | SBBT-002C | Events and settings |
 | Button Tough 1 | | Events, settings, provisioning |
 | RC Button 4 | SBBT-004CUS | Events, secure mode, provisioning |
+| Wall Switch 4 | SBBT-104CEU | Scaffolded from a capture, awaiting a hardware test |
 | Remote Control ZB | SBRC-005B | Buttons and wheel; Just-Works bond, no encrypted advertisements |
 | TRV | SBTR-001AEU | Works on older ESPHome, **does not build on ESPHome 2026.9** |
 
@@ -24,6 +25,6 @@ Shelly BLU Bridge is a hobby project; this list shows direction, not promises or
 
 ## Later
 
-- [ ] More Shelly BLU models (H&T, Motion, Wall Switch) once a capture of each is available
+- [ ] More Shelly BLU models (Motion) once a capture of each is available
 - [ ] Documentation of the pairing flow per device, with the log output to expect
 - [ ] Pairing status LED patterns that work without Home Assistant

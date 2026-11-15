@@ -9,6 +9,10 @@ Unreleased
 
 ### Added (devices)
 
+- `shelly_blu_wall_switch_4` for the Shelly BLU Wall Switch 4 (SBBT-104CEU, model id 0x15): four buttons, battery, encrypted
+  advertisements, provisioning through the shared button flow (factory BLE passkey 91797), encrypting every step after the bond. Decoded from a real onboarding
+  capture; pairing, provisioning and key read-back confirmed on hardware.
+
 - `shelly_blu_ht` for the Shelly BLU H&T ZB (SBHT-203C): temperature, humidity, battery, button, encrypted advertisements.
   Decoded from a real onboarding capture; not yet run on hardware. The BTHome parser now reads humidity (`0x2E`, `0x03`),
   a plain `temperature` field and the 3-byte firmware object `0xF2`.

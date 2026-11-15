@@ -1,0 +1,26 @@
+# Shelly BLU Bridge example: Shelly BLU Bridge Wall Switch 4
+#
+# Copy this file next to your secrets.yaml (see ../secrets.yaml.example) and change the MAC
+# address below to your device's. Swap the board line to match your hardware:
+#   ../boards/esp32dev.yaml  |  ../boards/esp32-c6-devkit.yaml  |  ../boards/esp32-c5-devkitc1.yaml
+
+substitutions:
+  devicename: "shelly-blu-wall-switch-4"
+  friendly_name: Shelly BLU Bridge Wall Switch 4
+
+# Use the components straight from GitHub. For a checkout of this repository use
+#   source: { type: local, path: ../components }
+external_components:
+  - source: github://oxynatOr/esphome-shelly-blu-bridge@main
+    components: [shelly_blu_bridge, shelly_blu_wall_switch_4]
+
+packages:
+  board: !include ../boards/esp32dev.yaml
+  base: !include ../packages/base.yaml
+  bridge: !include ../packages/bridge.yaml
+  ws4: !include
+    file: ../packages/wall_switch_4.yaml
+    vars:
+      slug: ws4
+      name: WS4
+      mac: "AA:BB:CC:00:00:01"

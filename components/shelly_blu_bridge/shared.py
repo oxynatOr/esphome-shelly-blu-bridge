@@ -32,6 +32,7 @@ FACTORY_BLE_PASSKEY = {
     "SBDW-002C": 288466,   # Door/Window
     "SBBT-002C": 526527,   # Button1, and the Button Tough family
     "SBBT-004CUS": 521241,  # RC Button 4
+    "SBBT-104CEU": 91797,  # Wall Switch 4 (default passkey from the Shelly debug app log)
     "SBRC-005B": 526527,   # Remote Control ZB
     "SBHT-203C": 388953,   # H&T ZB (default passkey from the Shelly debug app log)
 }
