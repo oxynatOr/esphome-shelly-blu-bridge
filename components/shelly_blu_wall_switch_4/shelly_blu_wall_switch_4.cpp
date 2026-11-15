@@ -247,8 +247,10 @@ void ShellyBluWallSwitch4::on_bthome_data(const BtHomeData &data) {
       continue;
     }
 
-    ESP_LOGD(TAG, "Button [%s] button_%u event: %s (0x%02X)", format_mac(this->get_mac()).c_str(), i + 1,
-             event_to_str_(ev), ev);
+    // pid and ctr (the encryption counter, plain frames have none) both restart after a reboot of the device,
+    // so a jump back to a small value in this line shows that it restarted.
+    ESP_LOGD(TAG, "Button [%s] button_%u event: %s (0x%02X) pid=%u ctr=%d", format_mac(this->get_mac()).c_str(),
+             i + 1, event_to_str_(ev), ev, (unsigned) data.packet_id, data.has_counter ? (int) data.counter : -1);
 
     this->event_cbs_[i][idx].call();
   }
