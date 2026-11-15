@@ -24,7 +24,7 @@ and no cloud needed**.
 | [Shelly BLU Button1](docs/devices/button1.md) | SBBT-002C | ✅ | not needed | Press/double/triple/long events, battery, multiclick settings |
 | [Shelly BLU Button Tough 1](docs/devices/button1.md) | – | 🟡 | yes | Events, settings, provisioning |
 | [Shelly BLU RC Button 4](docs/devices/rc-button-4.md) | SBBT-004CUS | 🟡 | yes | 4 buttons, secure mode, provisioning |
-| [Shelly BLU Wall Switch 4](docs/devices/wall-switch-4.md) | SBBT-104CEU | 🟡 | yes | 4 buttons, secure mode, provisioning and encrypted events (confirmed on hardware) |
+| [Shelly BLU Wall Switch 4](docs/devices/wall-switch-4.md) | SBBT-104CEU | ✅ | yes | 4 buttons, secure mode, provisioning, press/double/triple/long/hold (confirmed on hardware) |
 | [Shelly BLU Remote Control ZB](docs/devices/remote-control-zb.md) | SBRC-005B | 🟡 | no, use its own button | Buttons, wheel, channel and magic wand received (no encrypted advertisements, no pairing needed to receive) |
 | [Shelly BLU TRV](docs/devices/trv.md) | SBTR-001AEU | ❌ | no, use its own button | Climate control – **does not build on ESPHome 2026.9 and later yet**, see [ROADMAP.md](ROADMAP.md) |
 | Shelly Gen3 devices (e.g. Bulb Gen3) | – | 🧪 | not needed | [Generic BLE RPC and Wi-Fi setup](#generic-rpc-and-wi-fi-setup-over-ble). On a classic ESP32 the Bulb Gen3 refused every attribute access in our tests (ATT error 0x0E); ESP32-C6/C5 not tested yet |
