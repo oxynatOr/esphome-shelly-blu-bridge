@@ -17,6 +17,11 @@ Unreleased
   device. Generic `DEVICE_SETTINGS` config phase in the shared button base, so a model can run its own GATT session behind the
   existing press gate. Confirmed on hardware.
 
+### Added (availability)
+
+- `shelly_blu_ht`: `timeout` (default 5 min) and `connectivity`. Without any frame for that long the temperature, humidity and
+  battery are published as unknown, and the connectivity sensor goes off. Not yet run on hardware.
+
 ### Changed
 
 - `shelly_blu_ht`: `read_button` (Read Device Info) reads by UUID instead of the button family's fixed GATT handles, which

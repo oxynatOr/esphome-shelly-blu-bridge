@@ -1,5 +1,6 @@
 #pragma once
 
+#include "esphome/components/binary_sensor/binary_sensor.h"
 #include "esphome/components/button/button.h"
 #include "esphome/components/number/number.h"
 #include "esphome/components/text_sensor/text_sensor.h"
@@ -46,6 +47,18 @@ class ShellyBluHt : public shelly_blu_bridge::ShellyBluButton {
   void set_counter_sensor(sensor::Sensor *s) { counter_sensor_ = s; }
   void set_mic_failures_sensor(sensor::Sensor *s) { mic_failures_sensor_ = s; }
   void set_firmware_version_sensor(text_sensor::TextSensor *s) { firmware_sensor_ = s; }
+  // Hides the base setter on purpose: the stale check needs the pointer too, to blank the value.
+  void set_battery_sensor(sensor::Sensor *s) {
+    this->battery_sensor_out_ = s;
+    ShellyBluButton::set_battery_sensor(s);
+  }
+
+  // --- Stale detection ---
+  // The H&T sends a beacon every 60 s. After stale_timeout_ms without any frame the measurements are
+  // published as unknown (a dead battery or a device out of range would otherwise leave the last values
+  // in Home Assistant for ever) and the connectivity sensor goes off. 0 switches it off.
+  void set_stale_timeout(uint32_t ms) { this->stale_timeout_ms_ = ms; }
+  void set_connectivity_sensor(binary_sensor::BinarySensor *s) { this->connectivity_sensor_ = s; }
 
   // event_code: 0x01 press, 0x80 hold (0xFE from old firmware is normalised to 0x80).
   void add_on_button_event_callback(uint8_t event_code, std::function<void()> &&cb);
@@ -106,6 +119,8 @@ class ShellyBluHt : public shelly_blu_bridge::ShellyBluButton {
   void announce_provisioning_instructions_() override;
 
   void publish_mic_failure_();
+  void mark_alive_();
+  void check_stale_();
 
   static const uint8_t EVENT_PRESS = 0x01;
   static const uint8_t EVENT_HOLD = 0x80;
@@ -124,6 +139,12 @@ class ShellyBluHt : public shelly_blu_bridge::ShellyBluButton {
   uint8_t last_packet_id_ht_ = 0;
 
   uint32_t mic_failures_ = 0;
+
+  binary_sensor::BinarySensor *connectivity_sensor_ = nullptr;
+  sensor::Sensor *battery_sensor_out_ = nullptr;
+  uint32_t stale_timeout_ms_ = 300000;
+  uint32_t last_frame_ms_ = 0;
+  bool stale_ = false;
 
   number::Number *temperature_offset_number_ = nullptr;
   number::Number *humidity_offset_number_ = nullptr;

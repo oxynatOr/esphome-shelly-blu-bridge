@@ -33,6 +33,43 @@ void ShellyBluHt::setup() {
   // value Home Assistant shows "unknown" for as long as everything is fine.
   if (mic_failures_sensor_ != nullptr)
     mic_failures_sensor_->publish_state(mic_failures_);
+  // Counts from boot: a device that never shows up is stale after the same time as one that went quiet.
+  this->last_frame_ms_ = millis();
+  if (this->stale_timeout_ms_ > 0)
+    this->set_interval("ht_stale_check", 10000, [this]() { this->check_stale_(); });
+}
+
+void ShellyBluHt::mark_alive_() {
+  this->last_frame_ms_ = millis();
+  if (this->stale_) {
+    this->stale_ = false;
+    ESP_LOGI(TAG, "announce: stale: cleared, the device is sending again");
+    // The base only publishes the battery when it changes, so bring the last value back by hand.
+    if (this->battery_sensor_out_ != nullptr && !std::isnan(this->get_battery()))
+      this->battery_sensor_out_->publish_state(this->get_battery());
+  }
+  if (this->connectivity_sensor_ != nullptr &&
+      (!this->connectivity_sensor_->has_state() || !this->connectivity_sensor_->state))
+    this->connectivity_sensor_->publish_state(true);
+}
+
+void ShellyBluHt::check_stale_() {
+  if (this->stale_timeout_ms_ == 0 || this->stale_)
+    return;
+  const uint32_t silent_ms = millis() - this->last_frame_ms_;
+  if (silent_ms < this->stale_timeout_ms_)
+    return;
+  this->stale_ = true;
+  ESP_LOGW(TAG, "announce: stale: no advertisement for %u s, publishing the measurements as unknown",
+           (unsigned) (silent_ms / 1000));
+  if (this->temperature_sensor_ != nullptr)
+    this->temperature_sensor_->publish_state(NAN);
+  if (this->humidity_sensor_ != nullptr)
+    this->humidity_sensor_->publish_state(NAN);
+  if (this->battery_sensor_out_ != nullptr)
+    this->battery_sensor_out_->publish_state(NAN);
+  if (this->connectivity_sensor_ != nullptr)
+    this->connectivity_sensor_->publish_state(false);
 }
 
 void ShellyBluHt::add_on_button_event_callback(uint8_t event_code, std::function<void()> &&cb) {
@@ -345,6 +382,7 @@ void ShellyBluHt::on_bthome_data(const BtHomeData &data) {
   }
   if (!data.valid)
     return;
+  this->mark_alive_();
 
   const bool read_wait_before = this->is_waiting_for_button_press_();
   const bool prov_wait_before = this->is_waiting_for_prov_press_();

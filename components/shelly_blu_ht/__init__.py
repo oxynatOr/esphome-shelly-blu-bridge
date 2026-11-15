@@ -1,7 +1,7 @@
 import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome import automation
-from esphome.components import button, number, sensor, text_sensor
+from esphome.components import binary_sensor, button, number, sensor, text_sensor
 from esphome.components.shelly_blu_bridge import shared
 from esphome.components.shelly_blu_bridge import get_global_passkey
 from esphome.components.shelly_blu_bridge.shared import (
@@ -44,6 +44,8 @@ CONF_TEMPERATURE = "temperature"
 CONF_TEMPERATURE_OFFSET = "temperature_offset"
 CONF_HUMIDITY_OFFSET = "humidity_offset"
 CONF_READ_OFFSETS_BUTTON = "read_offsets_button"
+CONF_CONNECTIVITY = "connectivity"
+CONF_TIMEOUT = "timeout"
 CONF_READ_BUTTON = "read_button"
 CONF_HUMIDITY = "humidity"
 CONF_BATTERY = "battery"
@@ -123,6 +125,13 @@ CONFIG_SCHEMA = cv.Schema(
         cv.Optional(CONF_READ_OFFSETS_BUTTON): button.button_schema(
             ShellyBluHtReadOffsetsButton,
             icon="mdi:download",
+            entity_category="diagnostic",
+        ),
+        # The device sends a beacon every 60 s. After `timeout` without any frame the measurements are
+        # published as unknown and `connectivity` goes off. 0s switches the check off.
+        cv.Optional(CONF_TIMEOUT, default="5min"): cv.positive_time_period_milliseconds,
+        cv.Optional(CONF_CONNECTIVITY): binary_sensor.binary_sensor_schema(
+            device_class="connectivity",
             entity_category="diagnostic",
         ),
         cv.Optional(CONF_BATTERY): sensor.sensor_schema(
@@ -247,6 +256,11 @@ async def to_code(config):
             config[CONF_HUMIDITY_OFFSET], var, True, min_value=-20.0, max_value=20.0, step=1.0
         )
         cg.add(var.set_humidity_offset_entity(num))
+    cg.add(var.set_stale_timeout(config[CONF_TIMEOUT]))
+    if CONF_CONNECTIVITY in config:
+        conn = await binary_sensor.new_binary_sensor(config[CONF_CONNECTIVITY])
+        cg.add(var.set_connectivity_sensor(conn))
+
     if CONF_READ_BUTTON in config:
         await button.new_button(config[CONF_READ_BUTTON], var)
     if CONF_READ_OFFSETS_BUTTON in config:

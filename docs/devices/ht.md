@@ -7,6 +7,7 @@
 ## Features
 
 - Temperature, humidity, battery and button events via BTHome broadcasts
+- Stale detection: values become unknown when the 60 s beacon stops (see below)
 - Encrypted advertisements (AES-CCM) with an optional `encryption_key`
 - Firmware version (sent in the first frame after a boot)
 - Diagnostic counters for MIC failures and the encryption counter
@@ -64,6 +65,17 @@ Verified on a capture of the official app onboarding (firmware 1.1.4, then 1.2.1
 | `0xF0` / `0xF2` | device type `0x0011` / firmware as 3 bytes (`0x01020C` = 1.2.12); only in the first frame after a boot |
 
 The device-info byte is `0x40` unencrypted and `0x41` encrypted.
+
+## Availability
+
+The H&T sends a beacon with battery, humidity and temperature every 60 s (and a longer device-id packet every 60 min). When
+that stops, a dead battery or a device out of range would leave the last values in Home Assistant for ever. So:
+
+- `timeout` (default `5min`, `0s` switches it off): after that long without a frame the temperature, humidity and battery
+  are published as *unknown*, and a log line says so. The first frame afterwards brings them back.
+- `connectivity` (binary sensor, optional): on while the device is heard, off after `timeout`. Handy for an alert.
+- Counted from the boot of the bridge, so a device that never shows up goes stale after the same time.
+- Frames the bridge cannot decrypt (no key yet, wrong key) do not count; there are no values to keep fresh in that case.
 
 ## Offsets
 

@@ -50,6 +50,11 @@ shelly_blu_ht:
       name: "${name} Humidity"
     battery:
       name: "${name} Battery"
+    # On while the device is heard. The H&T sends a beacon every 60 s; after `timeout` without any frame the
+    # measurements become unknown instead of keeping their last values, and this goes off.
+    connectivity:
+      name: "${name} Online"
+    # timeout: 5min     # 0s switches the check off
     firmware_version:
       name: "${name} Firmware"
 
