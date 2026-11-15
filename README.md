@@ -30,7 +30,7 @@ and no cloud needed**.
 | Shelly Gen3 devices (e.g. Bulb Gen3) | – | 🧪 | not needed | [Generic BLE RPC and Wi-Fi setup](#generic-rpc-and-wi-fi-setup-over-ble). On a classic ESP32 the Bulb Gen3 refused every attribute access in our tests (ATT error 0x0E); ESP32-C6/C5 not tested yet |
 
 The *global pair button* only works for models that announce pairing mode in their advertisements
-(flag confirmed on Button1, Door/Window and RC Button 4). For the others, use the device's own
+(flag confirmed on Button1, Door/Window, RC Button 4 and Wall Switch 4). For the others, use the device's own
 provisioning button; see [Pairing and provisioning](docs/pairing.md).
 
 ## Quick Start
@@ -81,7 +81,7 @@ BTHome integration then asks for the device's bindkey before it will add it. The
 from the device during pairing, stores it in flash (NVS) and prints it to the log, so you can copy it
 into Home Assistant. See [Encryption](docs/encryption.md).
 
-**Devices that need pairing** (Door/Window, RC Button 4, Button Tough 1; the Remote Control ZB sends
+**Devices that need pairing** (Door/Window, RC Button 4, Wall Switch 4, Button Tough 1; the Remote Control ZB sends
 unencrypted and needs none to be received):
 press the pair button first, then put the device into pairing mode and follow the prompts in
 the log or the pairing status sensor. Button1 events need no pairing at all.
@@ -112,7 +112,7 @@ the log or the pairing status sensor. Button1 events need no pairing at all.
 
 | Topic | |
 |---|---|
-| Door/Window, Button1 / Button Tough 1, RC Button 4, Remote Control ZB, TRV | one page each, see [Supported devices](#supported-devices) |
+| Door/Window, Button1 / Button Tough 1, RC Button 4, Wall Switch 4, Remote Control ZB, TRV | one page each, see [Supported devices](#supported-devices) |
 | [Encryption](docs/encryption.md) | The BTHome key: where it comes from, Home Assistant, YAML |
 | [Pairing and provisioning](docs/pairing.md) | One pair button for every device, pairing outcome triggers, reading the bindkey |
 | [Several devices on one bridge](docs/multi-device.md) | Multiple packages, Home Assistant sub-devices |

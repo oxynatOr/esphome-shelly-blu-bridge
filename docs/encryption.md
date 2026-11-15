@@ -55,7 +55,7 @@ boot the log line `Encryption key: yes, from the YAML` (or `stored in flash`) te
 **Showing the key again.** The bridge never prints the stored key on its own, and no entity shows it.
 These ways get it back:
 
-- **Bindkey button** (`bindkey_log_button`, optional on Door/Window, Button1, Button Tough 1 and RC Button 4):
+- **Bindkey button** (`bindkey_log_button`, optional on Door/Window, Button1, Button Tough 1, RC Button 4 and Wall Switch 4):
   writes the stored key to the log, in full, on a button press. No connection to the device and no
   button press on it are needed, so it also works when the device is out of reach or the info read fails.
   Add it to the device while you need it:
@@ -68,7 +68,7 @@ These ways get it back:
   The block shows whether the key comes from flash or from the YAML. It ends up in every log sink, so
   treat it like a password and remove the button again if you do not need it.
 - **Read the device's info** with its info button (`device_info_button` on Button1 and Button Tough 1,
-  `read_button` on Door/Window and RC Button 4). The bridge connects, reads the key from the device and
+  `read_button` on Door/Window, RC Button 4 and Wall Switch 4). The bridge connects, reads the key from the device and
   logs it. At the default level only the first four and the last two bytes appear
   (`BTHome key: AABBCCDD...EEFF (16 bytes)`); the **full key is logged at `DEBUG` level** (`Full key: …`), so
   set `logger: logs: shelly_blu_btn: DEBUG` first. The bridge must be able to bond with the device,
@@ -91,7 +91,7 @@ shelly_blu_door_window:
 ```
 
 Optional for every device component (`shelly_blu_door_window`, `shelly_blu_button1`,
-`shelly_blu_button_tough_1`, `shelly_blu_rc_button_4`, `shelly_blu_remote_control_zb`). Without any
+`shelly_blu_button_tough_1`, `shelly_blu_rc_button_4`, `shelly_blu_wall_switch_4`, `shelly_blu_remote_control_zb`). Without any
 key (none in the YAML, none in flash) only unencrypted advertisements are accepted, which is right
 for a factory-reset device.
 

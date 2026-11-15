@@ -26,7 +26,7 @@ shelly_blu_wall_switch_4:
     bridge_id: ble_bridge
     mac_address: "AA:BB:CC:00:00:01"
 
-    # Factory BLE passkey of the SBBT-104CEU
+    # passkey: the new PIN that provisioning writes. ble_passkey: the factory PIN of the SBBT-104CEU.
     passkey: 123456
     ble_passkey: 91797
 
@@ -56,5 +56,18 @@ shelly_blu_wall_switch_4:
 ```
 
 Pairing mode (one minute, the LED blinks once every 2 s): press any button 4 times, or hold two buttons together for 10 s. Then see [Pairing and provisioning](../pairing.md).
+
+### Gestures that start a mode of the device
+
+Some press patterns are not button events but switch the device into a mode for one minute. During that time it sends
+no button events (what it queued is sent in one frame afterwards), and its LED blinks. That looks like a hang but is not one:
+
+| Gesture | Mode | LED |
+|---|---|---|
+| any button 4 times, or two buttons held together for 10 s | BLE pairing | once every 2 s |
+| any button 5 times | Zigbee steering | twice every 2 s |
+| 3 presses, the third held (or 2 short presses, then a hold) | Zigbee Find & Bind | twice every 2 s |
+
+So a long triple press (`long_triple_press`) collides with Find & Bind and is hard to trigger on purpose; it was not seen on hardware. Wait a minute and the device is back to normal.
 
 Buttons 1 and 3 are the top row, 2 and 4 the bottom row. `read_button` reads by UUID (the button family's fixed handles return other characteristics on this model): after a short press it logs firmware, bootloader MAC, device time, the beacon flag and whether the key on the device matches the stored one (the key itself is never printed).
