@@ -605,6 +605,10 @@ void ShellyBluButton::on_bthome_data(const BtHomeData &data) {
     case ButtonEvent::HOLD_LEGACY:
       hold_cb_.call();
       break;
+    case ButtonEvent::LONG_DOUBLE_PRESS:
+    case ButtonEvent::LONG_TRIPLE_PRESS:
+      // Known events with no single-button callback; the multi-button models dispatch them per button.
+      break;
     default:
       ESP_LOGW(TAG, "Unknown button event: 0x%02X", data.button_event);
       break;
@@ -623,6 +627,10 @@ const char *ShellyBluButton::event_to_str(uint8_t event) {
       return "triple_press";
     case 0x04:
       return "long_press";
+    case 0x05:
+      return "long_double_press";
+    case 0x06:
+      return "long_triple_press";
     case 0x80:
       return "hold";
     case 0xFE:

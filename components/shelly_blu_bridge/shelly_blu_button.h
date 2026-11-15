@@ -88,6 +88,8 @@ class ShellyBluButton : public ShellyBluDevice, public Component {
     DOUBLE_PRESS = 0x02,
     TRIPLE_PRESS = 0x03,
     LONG_PRESS   = 0x04,
+    LONG_DOUBLE_PRESS = 0x05,  // only on the multi-button models, which dispatch per button themselves
+    LONG_TRIPLE_PRESS = 0x06,
     HOLD         = 0x80,  // firmware >= 1.0.20
     HOLD_LEGACY  = 0xFE,  // firmware <  1.0.20
   };

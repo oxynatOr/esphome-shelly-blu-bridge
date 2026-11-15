@@ -2,7 +2,7 @@
 
 [← Back to the README](../../README.md) · [All devices](../../README.md#supported-devices)
 
-> **Status:** ✅ pairing, provisioning, key read-back, `read_button` and the encrypted events `press`, `double_press`, `triple_press`, `long_press` and `hold` on all four buttons confirmed on hardware (2026-11-15). `long_double_press` and `long_triple_press` are not yet seen · Global pair button: yes (the device advertises the pairing-mode flag).
+> **Status:** ✅ pairing, provisioning, key read-back, `read_button` and the encrypted events `press`, `double_press`, `triple_press`, `long_press` and `hold` on all four buttons confirmed on hardware (2026-11-15). `long_double_press` is confirmed on button 1; `long_double_press` on the other buttons and `long_triple_press` are not yet seen · Global pair button: yes (the device advertises the pairing-mode flag).
 
 ## Features
 
@@ -10,7 +10,7 @@
 - Battery level monitoring
 - Secure mode support (bonded + encrypted advertisements)
 - Provisioning waits for the pairing-mode flag, then bonds (Just Works), writes your passkey and reads the key back. Every step after the bond runs on an encrypted link, like the official app does; a passkey written on a plain link makes the device drop all later connections (reason 5)
-- Events per button: `press`, `double_press`, `triple_press`, `long_press`, `long_double_press`, `long_triple_press`, `hold` (the [API page](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/button22_ZB) lists no release event). `press`, `double_press`, `triple_press`, `long_press` and `hold` are confirmed on hardware. Several buttons can report different events in the same frame (one `hold` while another reports `long_press`)
+- Events per button: `press`, `double_press`, `triple_press`, `long_press`, `long_double_press`, `long_triple_press`, `hold` (the [API page](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/button22_ZB) lists no release event). `press`, `double_press`, `triple_press`, `long_press`, `long_double_press` (button 1) and `hold` are confirmed on hardware. Several buttons can report different events in the same frame (one `hold` while another reports `long_press`)
 - Not offered: `locate_button` and the multiclick entities. The characteristic table read from the device has no Find-my-device (`5b026510-…`) or multiclick (`35c8…`) characteristic, so those would only fail. Beacon mode, factory reset and BTHome sample exist
 
 ## Configuration
