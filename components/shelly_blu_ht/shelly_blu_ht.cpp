@@ -351,7 +351,8 @@ void ShellyBluHt::publish_info_() {
       n++;
     memcpy(fw, v, n);
   } else {
-    snprintf(fw, sizeof(fw), "%s", this->firmware_text_);
+    // Cut to the buffer on purpose (a plain "%s" made the compiler warn about truncation).
+    snprintf(fw, sizeof(fw), "%.*s", (int) (sizeof(fw) - 1), this->firmware_text_);
   }
   if (this->firmware_sensor_->state != fw)
     this->firmware_sensor_->publish_state(fw);
