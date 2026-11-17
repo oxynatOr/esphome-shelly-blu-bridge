@@ -1,0 +1,28 @@
+# Shelly BLU Bridge example: Wi-Fi with a fixed IP address (packages/wifi_static.yaml)
+#
+# Copy this file next to your secrets.yaml (see ../secrets.yaml.example). The static IP needs
+# eth_gateway, eth_subnet and eth_dns_local in the secrets as well.
+
+substitutions:
+  devicename: "shelly-blu-static"
+  friendly_name: Shelly BLU Static IP
+  ip_addr: 192.168.1.55
+
+# Use the components straight from GitHub. For a checkout of this repository use
+#   source: { type: local, path: ../components }
+external_components:
+  - source: github://oxynatOr/esphome-shelly-blu-bridge@main
+    components: [shelly_blu_bridge, shelly_blu_door_window]
+
+packages:
+  board: !include ../boards/esp32-c5-devkitc1.yaml
+  base: !include ../packages/base.yaml
+  wifi: !include ../packages/wifi_static.yaml
+  bridge: !include ../packages/bridge.yaml
+  time: !include ../packages/time.yaml
+  door_window: !include
+    file: ../packages/door_window.yaml
+    vars:
+      slug: door_window
+      name: Door Window
+      mac: "AA:BB:CC:00:00:02"

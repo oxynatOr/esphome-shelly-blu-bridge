@@ -65,6 +65,9 @@ wifi_password: "testtest123"
 ap_password: "testtest123"
 api_encryption_key: "$KEY"
 ota_password: "test"
+eth_gateway: "10.0.0.1"
+eth_subnet: "255.255.255.0"
+eth_dns_local: "10.0.0.1"
 EOF
 
 failed=0
