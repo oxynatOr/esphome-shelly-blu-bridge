@@ -8,6 +8,7 @@ from esphome.components.shelly_blu_bridge.shared import (
     validate_encryption_key,
     ShellyBluButtonProvisioningButton,
     ShellyBluButtonDeviceInfoButton,
+    ShellyBluButtonLocateButton,
     ShellyBluButtonBeaconSwitch,
     ShellyBluButtonFactoryResetButton,
     ShellyBluButtonBTHomeSampleButton,
@@ -47,6 +48,7 @@ CONF_BLE_PASSKEY = "ble_passkey"
 CONF_BATTERY = "battery"
 CONF_PROVISIONING_BUTTON = "provisioning_button"
 CONF_READ_BUTTON = "read_button"
+CONF_LOCATE_BUTTON = "locate_button"
 CONF_BEACON_SWITCH = "beacon_switch"
 CONF_FACTORY_RESET_BUTTON = "factory_reset_button"
 CONF_BTHOME_SAMPLE_BUTTON = "bthome_sample_button"
@@ -86,6 +88,12 @@ schema = {
     cv.Optional(CONF_READ_BUTTON): button.button_schema(
         ShellyBluButtonDeviceInfoButton,
         icon="mdi:information-outline",
+    ).extend(cv.COMPONENT_SCHEMA),
+    # Experimental: the API page lists "Find my device" (5b026510-...), but the GATT table read from
+    # the device has no such characteristic. Needs the beacon mode on, like on the Button1.
+    cv.Optional(CONF_LOCATE_BUTTON): button.button_schema(
+        ShellyBluButtonLocateButton,
+        icon="mdi:map-marker-question",
     ).extend(cv.COMPONENT_SCHEMA),
     cv.Optional(CONF_BEACON_SWITCH): switch.switch_schema(
         ShellyBluButtonBeaconSwitch,
@@ -162,6 +170,7 @@ async def to_code(config):
     await shared.register_optional_button(config, CONF_PROVISIONING_BUTTON, var)
     await shared.register_optional_button(config, shared.CONF_BINDKEY_LOG_BUTTON, var)
     await shared.register_optional_button(config, CONF_READ_BUTTON, var)
+    await shared.register_optional_button(config, CONF_LOCATE_BUTTON, var)
     await shared.register_optional_button(config, CONF_FACTORY_RESET_BUTTON, var)
     await shared.register_optional_button(config, CONF_BTHOME_SAMPLE_BUTTON, var)
     await shared.register_optional_switch(

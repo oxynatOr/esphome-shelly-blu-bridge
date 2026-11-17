@@ -11,7 +11,8 @@
 - Secure mode support (bonded + encrypted advertisements)
 - Provisioning waits for the pairing-mode flag, then bonds (Just Works), writes your passkey and reads the key back. Every step after the bond runs on an encrypted link, like the official app does; a passkey written on a plain link makes the device drop all later connections (reason 5)
 - Events per button: `press`, `double_press`, `triple_press`, `long_press`, `long_double_press`, `long_triple_press`, `hold` (the [API page](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/button22_ZB) lists no release event). `press`, `double_press`, `triple_press`, `long_press`, `long_double_press` (button 1) and `hold` are confirmed on hardware. Several buttons can report different events in the same frame (one `hold` while another reports `long_press`)
-- Not offered: `locate_button` and the multiclick entities. The characteristic table read from the device has no Find-my-device (`5b026510-…`) or multiclick (`35c8…`) characteristic, so those would only fail. Beacon mode, factory reset and BTHome sample exist
+- Not offered: the multiclick entities. The characteristic table read from the device has no multiclick characteristic (`35c8…`). Beacon mode, factory reset and BTHome sample exist
+- `locate_button` is **experimental**: the [API page](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/button22_ZB) lists "Find my device" (`5b026510-…`), but the characteristic table read from the device (firmware 1.2.13) does not contain it, so the press probably ends in `characteristic not found`. It needs the beacon mode on first (`beacon_switch`), like on the Button1
 
 ## Configuration
 
@@ -40,6 +41,9 @@ shelly_blu_wall_switch_4:
       name: "WS4 Start Provisioning"
     read_button:
       name: "WS4 Read Device Info"
+    # Experimental, see above: the device may not have the characteristic.
+    # locate_button:
+    #   name: "WS4 Locate"
 
     on_button_1_press:
       then:
