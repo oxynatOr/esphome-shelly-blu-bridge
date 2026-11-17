@@ -1,0 +1,344 @@
+# Shelly BLU Bridge: every device and every option in one file.
+#
+# This is a reference, not a recommendation: a real node has only the devices it needs, and it
+# keeps the entities it wants. Everything marked "optional" can be left out. It is checked with
+# `esphome config` and compiled like the other examples (docker\check.ps1).
+#
+# Not in here: shelly_blu_trv (does not build on the pinned ESPHome, see ROADMAP.md).
+#
+# Copy this file next to your secrets.yaml (see ../secrets.yaml.example) and change every MAC.
+
+substitutions:
+  devicename: "shelly-blu-everything"
+  friendly_name: Shelly BLU Everything
+  timezone: Europe/Berlin
+
+# Use the components straight from GitHub. For a checkout of this repository use
+#   source: { type: local, path: ../components }
+external_components:
+  - source: github://oxynatOr/esphome-shelly-blu-bridge@main
+    components:
+      - shelly_blu_bridge
+      - shelly_blu_button1
+      - shelly_blu_button_tough_1
+      - shelly_blu_door_window
+      - shelly_blu_ht
+      - shelly_blu_rc_button_4
+      - shelly_blu_remote_control_zb
+      - shelly_blu_wall_switch_4
+
+packages:
+  board: !include ../boards/esp32-c5-devkitc1.yaml
+  base: !include ../packages/base.yaml
+  time: !include ../packages/time.yaml     # provides the sntp time with id: sntp_time
+
+# ============================================================================================
+# Bridge: one per node. It owns the BLE radio (NimBLE), so it cannot share a node with
+# esp32_ble, bluetooth_proxy or ble_client.
+# ============================================================================================
+shelly_blu_bridge:
+  id: ble_bridge
+  # The NEW passkey that provisioning writes into a device. Inherited by every device that does
+  # not set its own `passkey`. It must differ from the PIN a device uses right now.
+  passkey: 123456
+  # One button for "pair whatever device is asking": it opens a window in which the first device
+  # that advertises pairing mode is provisioned.
+  pair_button:
+    id: shelly_blu_pair_button
+    name: "Pair a Shelly BLU device"
+  # Follows a pairing run (Waiting for a device, the model, Done ...).
+  pairing_status:
+    name: "BLU Pairing"
+  # Diagnostics for the thread-safety work (summary every 60 s). Leave it off normally.
+  thread_checks: false
+  # Triggers of a pairing run, whichever device it was. They also exist on every device below.
+  on_pairing_started:
+    - logger.log: "pairing started"
+  on_pairing_finished:
+    - logger.log:
+        format: "pairing finished, success=%d"
+        args: ['success']
+  on_pairing_success:
+    - logger.log: "pairing ok"
+  on_pairing_failed:
+    - logger.log: "pairing failed"
+
+# Generic RPC and Wi-Fi setup of any Shelly device over BLE (actions, shown inside a button).
+button:
+  - platform: template
+    name: "Example: rpc_call"
+    on_press:
+      - shelly_blu_bridge.rpc_call:
+          id: ble_bridge
+          mac: "AA:BB:CC:00:10:01"
+          method: "Shelly.GetStatus"
+          params: ""
+          on_success:
+            - logger.log:
+                format: "rpc result: %s"
+                args: ['x.c_str()']
+          on_error:
+            - logger.log:
+                format: "rpc error: %s"
+                args: ['x.c_str()']
+  - platform: template
+    name: "Example: wifi_setup"
+    on_press:
+      - shelly_blu_bridge.wifi_setup:
+          id: ble_bridge
+          mac: "AA:BB:CC:00:10:02"
+          ssid: !secret wifi_ssid
+          password: !secret wifi_password
+
+# ============================================================================================
+# Button1 (SBBT-002C)
+# ============================================================================================
+shelly_blu_button1:
+  - id: button1_example
+    bridge_id: ble_bridge
+    mac_address: "AA:BB:CC:00:00:01"
+    # name: Hall Button                 # accepted, not used yet
+    # Key from provisioning or from the Shelly app. A key here wins over the one in flash.
+    # encryption_key: "00112233445566778899AABBCCDDEEFF"
+    passkey: 654321                     # the NEW passkey written by provisioning (default: bridge, then 123456)
+    time_id: sntp_time                  # needed for time_sync_button
+    # Pairing and keys
+    provisioning_button: { name: "B1 Start provisioning" }
+    bindkey_log_button: { name: "B1 Bindkey to log" }
+    provisioning_status: { name: "B1 Provisioning status" }
+    # Settings of the device
+    multiclick_button: { name: "B1 Cycle multiclick speed" }
+    multiclick_select: { name: "B1 Multiclick speed" }
+    multiclick_speed: { name: "B1 Multiclick speed text" }
+    buzzer_switch: { name: "B1 Buzzer" }
+    beacon_switch: { name: "B1 Beacon mode" }
+    locate_button: { name: "B1 Locate" }       # needs the beacon mode on
+    time_sync_button: { name: "B1 Sync time" }
+    device_info_button: { name: "B1 Read info" }
+    # Values
+    battery: { name: "B1 Battery" }
+    firmware_version: { name: "B1 Firmware" }
+    model_number: { name: "B1 Model" }
+    bootloader_mac: { name: "B1 Bootloader MAC" }
+    max_clicks: { name: "B1 Max clicks" }
+    status: { name: "B1 Status byte" }
+    # Events
+    on_press:
+      - logger.log: "B1 press"
+    on_double_press:
+      - logger.log: "B1 double press"
+    on_triple_press:
+      - logger.log: "B1 triple press"
+    on_long_press:
+      - logger.log: "B1 long press"
+    on_hold:
+      - logger.log: "B1 hold"
+    # Same three triggers as on the bridge, per device
+    on_pairing_finished:
+      - logger.log: "B1 pairing finished"
+    on_pairing_success:
+      - logger.log: "B1 pairing ok"
+    on_pairing_failed:
+      - logger.log: "B1 pairing failed"
+
+# ============================================================================================
+# Button Tough 1
+# ============================================================================================
+shelly_blu_button_tough_1:
+  - id: tough_example
+    bridge_id: ble_bridge
+    mac_address: "AA:BB:CC:00:00:02"
+    passkey: 654321
+    time_id: sntp_time
+    dynamic_key_rotation: true          # new passkeys and a new key during provisioning (default false)
+    provisioning_button: { name: "Tough Start provisioning" }
+    bindkey_log_button: { name: "Tough Bindkey to log" }
+    provisioning_status: { name: "Tough Provisioning status" }
+    multiclick_button: { name: "Tough Cycle multiclick speed" }
+    multiclick_select: { name: "Tough Multiclick speed" }
+    buzzer_switch: { name: "Tough Buzzer" }
+    beacon_switch: { name: "Tough Beacon mode" }
+    locate_button: { name: "Tough Locate" }
+    time_sync_button: { name: "Tough Sync time" }
+    # read_button and device_info_button are the same thing: set only one of them.
+    read_button: { name: "Tough Read info" }
+    factory_reset_button: { name: "Tough Factory reset" }
+    bthome_sample_button: { name: "Tough BTHome sample button" }
+    buzzer_level_button: { name: "Tough Buzzer level" }
+    battery: { name: "Tough Battery" }
+    bthome_sample: { name: "Tough BTHome sample" }
+    firmware_version: { name: "Tough Firmware" }
+    model_number: { name: "Tough Model" }
+    bootloader_mac: { name: "Tough Bootloader MAC" }
+    # multiclick_speed and multiclick_speed_sensor are the same thing as well: set only one.
+    multiclick_speed: { name: "Tough Multiclick speed text" }
+    max_clicks: { name: "Tough Max clicks" }
+    status: { name: "Tough Status byte" }
+    on_press:
+      - logger.log: "Tough press"
+    on_double_press:
+      - logger.log: "Tough double press"
+    on_triple_press:
+      - logger.log: "Tough triple press"
+    on_long_press:
+      - logger.log: "Tough long press"
+    on_hold:
+      - logger.log: "Tough hold"
+
+# ============================================================================================
+# Door/Window (SBDW-002C)
+# ============================================================================================
+shelly_blu_door_window:
+  - id: door_window_example
+    bridge_id: ble_bridge
+    mac_address: "AA:BB:CC:00:00:03"
+    # encryption_key: "00112233445566778899AABBCCDDEEFF"
+    passkey: 654321                     # the new passkey
+    ble_passkey: 288466                 # the PIN the device uses right now (factory value of this model)
+    window: { name: "DW Window" }
+    illuminance: { name: "DW Illuminance" }
+    rotation: { name: "DW Angle" }
+    battery: { name: "DW Battery" }
+    firmware_version: { name: "DW Firmware" }
+    mic_failures: { name: "DW MIC failures" }     # counts frames that do not decrypt (wrong key)
+    counter: { name: "DW Counter" }               # encryption counter, shows reboots
+    provisioning_button: { name: "DW Start provisioning" }
+    bindkey_log_button: { name: "DW Bindkey to log" }
+    provisioning_status: { name: "DW Provisioning status" }
+    read_button: { name: "DW Read info" }
+    beacon_switch: { name: "DW Beacon mode" }
+    factory_reset_button: { name: "DW Factory reset" }
+    bthome_sample_button: { name: "DW BTHome sample button" }
+    bthome_sample: { name: "DW BTHome sample" }
+    on_button_press:
+      - logger.log: "DW press"
+    on_button_hold:
+      - logger.log: "DW hold"
+
+# ============================================================================================
+# H&T ZB (SBHT-203C)
+# ============================================================================================
+shelly_blu_ht:
+  - id: ht_example
+    bridge_id: ble_bridge
+    mac_address: "AA:BB:CC:00:00:04"
+    passkey: 654321
+    ble_passkey: 388953                 # factory PIN of this model
+    temperature: { name: "HT Temperature" }
+    humidity: { name: "HT Humidity" }
+    temperature_offset: { name: "HT Temperature offset" }   # written to the device (-10 .. 10 degC)
+    humidity_offset: { name: "HT Humidity offset" }         # written to the device (-20 .. 20 %)
+    read_button: { name: "HT Read info" }
+    read_offsets_button: { name: "HT Read offsets" }
+    timeout: 5min                       # no frame for this long: values unknown, connectivity off (0 = never)
+    connectivity: { name: "HT Online" }
+    battery: { name: "HT Battery" }
+    firmware_version: { name: "HT Firmware" }
+    mic_failures: { name: "HT MIC failures" }
+    counter: { name: "HT Counter" }
+    provisioning_button: { name: "HT Start provisioning" }
+    bindkey_log_button: { name: "HT Bindkey to log" }
+    provisioning_status: { name: "HT Provisioning status" }
+    factory_reset_button: { name: "HT Factory reset" }
+    bthome_sample_button: { name: "HT BTHome sample button" }
+    bthome_sample: { name: "HT BTHome sample" }
+    on_button_press:
+      - logger.log: "HT press"
+    on_button_hold:
+      - logger.log: "HT hold"
+
+# ============================================================================================
+# RC Button 4 (SBBT-004CUS)
+# ============================================================================================
+shelly_blu_rc_button_4:
+  - id: rc4_example
+    bridge_id: ble_bridge
+    mac_address: "AA:BB:CC:00:00:05"
+    passkey: 654321
+    ble_passkey: 521241                 # factory PIN of this model
+    provisioning_button: { name: "RC4 Start provisioning" }
+    bindkey_log_button: { name: "RC4 Bindkey to log" }
+    provisioning_status: { name: "RC4 Provisioning status" }
+    read_button: { name: "RC4 Read info" }
+    locate_button: { name: "RC4 Locate" }
+    beacon_switch: { name: "RC4 Beacon mode" }
+    factory_reset_button: { name: "RC4 Factory reset" }
+    bthome_sample_button: { name: "RC4 BTHome sample button" }
+    bthome_sample: { name: "RC4 BTHome sample" }
+    multiclick_select: { name: "RC4 Multiclick speed" }
+    multiclick_speed: { name: "RC4 Multiclick speed text" }
+    battery: { name: "RC4 Battery" }
+    # Per button N = 1..4 and per event: press, double_press, triple_press, long_press, hold, release,
+    # long_double_press, long_triple_press  ->  on_button_<N>_<event>
+    on_button_1_press:
+      - logger.log: "RC4 button 1 press"
+    on_button_2_double_press:
+      - logger.log: "RC4 button 2 double press"
+    on_button_3_long_press:
+      - logger.log: "RC4 button 3 long press"
+    on_button_4_hold:
+      - logger.log: "RC4 button 4 hold"
+    on_button_4_release:
+      - logger.log: "RC4 button 4 release"
+
+# ============================================================================================
+# Remote Control ZB (SBRC-005B): two buttons, a scroll wheel, a 3-axis wand, four channels.
+# It never advertises encrypted BTHome, so there is no encryption_key and no bindkey_log_button.
+# ============================================================================================
+shelly_blu_remote_control_zb:
+  - id: rczb_example
+    bridge_id: ble_bridge
+    mac_address: "AA:BB:CC:00:00:06"
+    passkey: 654321
+    ble_passkey: 526527
+    provisioning_button: { name: "ZB Start provisioning" }
+    provisioning_status: { name: "ZB Provisioning status" }
+    read_button: { name: "ZB Read info" }
+    locate_button: { name: "ZB Locate" }
+    beacon_switch: { name: "ZB Beacon mode" }
+    factory_reset_button: { name: "ZB Factory reset" }
+    bthome_sample_button: { name: "ZB BTHome sample button" }
+    bthome_sample: { name: "ZB BTHome sample" }
+    battery: { name: "ZB Battery" }
+    active_channel: { name: "ZB Channel" }
+    rotation_x: { name: "ZB Rotation X" }
+    rotation_y: { name: "ZB Rotation Y" }
+    rotation_z: { name: "ZB Rotation Z" }
+    on_wheel:
+      - logger.log:
+          format: "ZB wheel %d steps"
+          args: ['steps']
+    # Per button N = 1..2 and per event: press, hold  ->  on_button_<N>_<event>
+    on_button_1_press:
+      - logger.log: "ZB button 1 press"
+    on_button_2_hold:
+      - logger.log: "ZB button 2 hold"
+
+# ============================================================================================
+# Wall Switch 4 ZB (SBBT-104CEU): four buttons.
+# ============================================================================================
+shelly_blu_wall_switch_4:
+  - id: ws4_example
+    bridge_id: ble_bridge
+    mac_address: "AA:BB:CC:00:00:07"
+    passkey: 654321
+    ble_passkey: 91797                  # factory PIN of this model
+    provisioning_button: { name: "WS4 Start provisioning" }
+    bindkey_log_button: { name: "WS4 Bindkey to log" }
+    provisioning_status: { name: "WS4 Provisioning status" }
+    read_button: { name: "WS4 Read info" }
+    beacon_switch: { name: "WS4 Beacon mode" }
+    factory_reset_button: { name: "WS4 Factory reset" }
+    bthome_sample_button: { name: "WS4 BTHome sample button" }
+    bthome_sample: { name: "WS4 BTHome sample" }
+    battery: { name: "WS4 Battery" }
+    # Per button N = 1..4 and per event: press, double_press, triple_press, long_press, hold,
+    # long_double_press, long_triple_press  ->  on_button_<N>_<event>
+    on_button_1_press:
+      - logger.log: "WS4 button 1 press"
+    on_button_2_double_press:
+      - logger.log: "WS4 button 2 double press"
+    on_button_3_long_double_press:
+      - logger.log: "WS4 button 3 long double press"
+    on_button_4_long_triple_press:
+      - logger.log: "WS4 button 4 long triple press"
