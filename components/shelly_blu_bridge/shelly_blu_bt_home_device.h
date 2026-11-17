@@ -22,6 +22,7 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice, public ShellyBluTaskHost, 
   }
   void task_cancel_timeout(const char *name) override { this->cancel_timeout(name); }
   void task_done(ShellyBluTask *task, bool ok) override { this->runner_.finish(task); }
+  void task_finish(ShellyBluTask *task, const char *result) override { this->runner_.finish(task); }
 
  protected:
   ShellyBluTaskRunner runner_;

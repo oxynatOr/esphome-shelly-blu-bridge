@@ -118,6 +118,23 @@ void ShellyBluButton::on_time_write_complete(bool success) {
   });
 }
 
+bool ShellyBluButton::start_task_(ShellyBluTask *task, ButtonConfigPhase phase) {
+  if (!runner_.start(task))
+    return false;
+  config_phase_ = phase;
+  return true;
+}
+
+void ShellyBluButton::task_done(ShellyBluTask *task, bool ok) {
+  runner_.finish(task);
+  config_phase_ = ButtonConfigPhase::NONE;
+}
+
+void ShellyBluButton::task_finish(ShellyBluTask *task, const char *result) {
+  runner_.finish(task);
+  finish_config_(result);
+}
+
 void ShellyBluButton::trigger_locate() {
   if (!beacon_enabled_) {
     ESP_LOGW(TAG, "announce: locate: failed reason=beacon_disabled");
@@ -128,27 +145,12 @@ void ShellyBluButton::trigger_locate() {
   ESP_LOGI(TAG, "announce: locate: requested");
   ESP_LOGI(TAG, "announce: locate: start beacon_enabled=true");
 
-  config_phase_ = ButtonConfigPhase::LOCATE;
+  // Before, a locate request overwrote the phase of whatever was running; a task in progress is now left alone.
+  if (!this->start_task_(&locate_task_, ButtonConfigPhase::LOCATE)) {
+    ESP_LOGW(TAG, "announce: locate: busy reason=other_operation_in_progress");
+    return;
+  }
   this->bridge_->request_connection(this);
-}
-
-void ShellyBluButton::handle_locate_() {
-  // UUID-based GATT write (server-side filtered discovery) is more robust than the
-  // full-range disc_all_chrs path; matches factory_reset / bthome_sample.
-  const uint8_t data[1] = {0x01};
-  ESP_LOGD(TAG, "config: locate: write_start");
-  this->bridge_->gatt_write_char(UUID_LOCATE_TRIGGER_LE, data, 1, [this](bool ok) {
-    if (ok) {
-      ESP_LOGI(TAG, "announce: locate: success duration_s=30");
-    } else {
-      ESP_LOGE(TAG, "announce: locate: failed reason=write_failed");
-    }
-    config_phase_ = ButtonConfigPhase::NONE;
-    this->set_timeout("disconnect_after_locate", 500, [this]() {
-      ESP_LOGD(TAG, "state: disconnect_after=locate_write");
-      this->bridge_->disconnect();
-    });
-  });
 }
 
 // ==================== Factory Reset ====================
@@ -161,24 +163,8 @@ void ShellyBluButton::trigger_factory_reset() {
   ESP_LOGI(TAG, "announce: factory_reset: requested");
   // The device goes back to its factory PIN, so anything we remembered is now wrong.
   remember_passkey_(0);
-  config_phase_ = ButtonConfigPhase::FACTORY_RESET;
+  this->start_task_(&factory_reset_task_, ButtonConfigPhase::FACTORY_RESET);
   this->bridge_->request_connection(this);
-}
-
-void ShellyBluButton::handle_factory_reset_() {
-  // Spec table says 1; observed firmware behavior uses 0x03. Keep observed value.
-  const uint8_t data[1] = {0x03};
-  ESP_LOGD(TAG, "config: factory_reset: write_start value=0x03");
-  this->bridge_->gatt_write_char(UUID_FACTORY_RESET_LE, data, 1, [this](bool ok) {
-    if (!ok) {
-      ESP_LOGE(TAG, "announce: factory_reset: failed reason=write_failed");
-      config_phase_ = ButtonConfigPhase::NONE;
-      this->bridge_->disconnect();
-      return;
-    }
-    // Device resets and drops the link with an expected Status 19; do not disconnect here.
-    ESP_LOGI(TAG, "announce: factory_reset: command_sent waiting_for=status_19");
-  });
 }
 
 // ==================== BTHome Sample Read ====================
@@ -189,24 +175,8 @@ void ShellyBluButton::trigger_bthome_sample_read() {
     return;
   }
   ESP_LOGI(TAG, "announce: bthome_sample: requested");
-  config_phase_ = ButtonConfigPhase::BTHOME_SAMPLE;
+  this->start_task_(&sample_read_task_, ButtonConfigPhase::BTHOME_SAMPLE);
   this->bridge_->request_connection(this);
-}
-
-void ShellyBluButton::handle_bthome_sample_read_() {
-  ESP_LOGD(TAG, "config: bthome_sample: read_start");
-  this->bridge_->gatt_read_char(UUID_BTHOME_SAMPLE_LE, [this](bool ok, const uint8_t *data, uint16_t len) {
-    if (!ok || data == nullptr || len == 0) {
-      ESP_LOGE(TAG, "announce: bthome_sample: failed reason=read_failed");
-    } else {
-      std::string hex = esphome::format_hex(data, len);
-      ESP_LOGI(TAG, "announce: bthome_sample: success bytes=%u value=%s", len, hex.c_str());
-      if (bthome_sample_sensor_ != nullptr)
-        bthome_sample_sensor_->publish_state(hex);
-    }
-    config_phase_ = ButtonConfigPhase::NONE;
-    this->bridge_->disconnect();
-  });
 }
 
 }  // namespace shelly_blu_bridge

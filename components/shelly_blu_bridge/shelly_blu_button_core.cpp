@@ -291,7 +291,7 @@ void ShellyBluButton::on_connected() {
 
   } else if (config_phase_ == ButtonConfigPhase::LOCATE) {
     // UUID-based GATT write does its own discovery; no MTU two-step needed.
-    handle_locate_();
+    runner_.on_connected();
 
   } else if (config_phase_ == ButtonConfigPhase::SYNC_TIME) {
     if (config_discovery_started_) {
@@ -336,9 +336,9 @@ void ShellyBluButton::on_connected() {
     }
   } else if (config_phase_ == ButtonConfigPhase::FACTORY_RESET) {
     // UUID-based GATT write does its own discovery; no MTU two-step needed.
-    handle_factory_reset_();
+    runner_.on_connected();
   } else if (config_phase_ == ButtonConfigPhase::BTHOME_SAMPLE) {
-    handle_bthome_sample_read_();
+    runner_.on_connected();
   } else if (config_phase_ == ButtonConfigPhase::DEVICE_SETTINGS) {
     // The wait for the press is over, whichever advertisement connected us: on a model that
     // sends a connectable beacon (SBHT-203C, every 60 s) the connect can come before any press.
@@ -453,7 +453,7 @@ void ShellyBluButton::on_disconnected() {
     beacon_char_handle_ = 0;
 
   } else if (config_phase_ == ButtonConfigPhase::LOCATE) {
-    finish_config_("done");
+    runner_.on_disconnected(true);
     config_discovery_started_ = false;
 
   } else if (config_phase_ == ButtonConfigPhase::SYNC_TIME) {
@@ -468,11 +468,11 @@ void ShellyBluButton::on_disconnected() {
 
   } else if (config_phase_ == ButtonConfigPhase::FACTORY_RESET) {
     // Disconnect (typically expected Status 19) completes the factory reset.
-    finish_config_("done");
+    runner_.on_disconnected(true);
     config_discovery_started_ = false;
 
   } else if (config_phase_ == ButtonConfigPhase::BTHOME_SAMPLE) {
-    finish_config_("done");
+    runner_.on_disconnected(true);
     config_discovery_started_ = false;
 
   } else if (config_phase_ == ButtonConfigPhase::DEVICE_SETTINGS) {
@@ -485,10 +485,8 @@ void ShellyBluButton::on_disconnected() {
 bool ShellyBluButton::on_status_19_disconnect() {
   SHELLY_BLU_THREAD_CHECK("ShellyBluButton::on_status_19_disconnect");
   // Factory reset makes the device reset and drop the link with Status 19 — expected.
-  if (config_phase_ == ButtonConfigPhase::FACTORY_RESET) {
-    ESP_LOGI(TAG, "announce: factory_reset: status_19_expected confirmed");
+  if (runner_.on_status_19())
     return true;
-  }
   // Some devices (the Button Tough 1) drop the link themselves right after the passkey write, to
   // reboot into encrypted mode. The phase has moved on to READ_KEY by then and no read has started.
   if (prov_phase_ == ProvPhase::READ_KEY && read_key_attempts_ == 0) {
@@ -504,7 +502,7 @@ void ShellyBluButton::on_bthome_data(const BtHomeData &data) {
     // instead of going quiet.
     if (mic_failure_count_++ == 0) {
       ESP_LOGW(TAG, "announce: decrypt_failed reason=mic_mismatch");
-      ESP_LOGW(TAG, "hint: encryption_key does not match this device � read it from the device "
+      ESP_LOGW(TAG, "hint: encryption_key does not match this device — read it from the device "
                     "(read_button / provisioning) or factory reset it");
     }
     return;

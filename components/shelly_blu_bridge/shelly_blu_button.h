@@ -12,6 +12,7 @@
 #include "esphome/components/time/real_time_clock.h"
 #include "shelly_blu_bridge.h"
 #include "shelly_blu_bt_home_device.h"
+#include "shelly_blu_tasks.h"
 
 #include <cmath>
 #include <cstring>
@@ -307,7 +308,7 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   void set_time_component(time::RealTimeClock *time_comp) { time_comp_ = time_comp; }
   void set_buzzer_switch_entity(switch_::Switch *s) { buzzer_switch_entity_ = s; }
   void set_beacon_switch_entity(switch_::Switch *s) { beacon_switch_entity_ = s; }
-  void set_bthome_sample_sensor(text_sensor::TextSensor *s) { bthome_sample_sensor_ = s; }
+  void set_bthome_sample_sensor(text_sensor::TextSensor *s) { sample_read_task_.set_sensor(s); }
 
   // --- Per-event callbacks (add multiple via YAML automations) ---
   void add_on_press_callback(std::function<void()> &&cb)         { press_cb_.add(std::move(cb)); }
@@ -345,13 +346,10 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   static const uint8_t UUID_MULTICLICK_SPEED_LE[16];
   static const uint8_t UUID_BUZZER_ENABLE_LE[16];
   static const uint8_t UUID_BEACON_MODE_LE[16];
-  static const uint8_t UUID_LOCATE_TRIGGER_LE[16];
   static const uint8_t UUID_DEVICE_TIME_LE[16];
 
   // Factory Reset:  b0a7e40f-2b87-49db-801c-eb3686a24bdb
   // BTHome Sample:  d52246df-98ac-4d21-be1b-70d5f66a5ddb
-  static const uint8_t UUID_FACTORY_RESET_LE[16];
-  static const uint8_t UUID_BTHOME_SAMPLE_LE[16];
 
   // Public for callback access
   void on_multiclick_write_complete(bool success);
@@ -387,10 +385,13 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   void discover_time_characteristic();
   void discover_firmware_version();
 
-  // Locate + Factory reset + BTHome sample (UUID-based GATT via bridge helpers)
-  void handle_locate_();
-  void handle_factory_reset_();
-  void handle_bthome_sample_read_();
+  // Locate, factory reset and BTHome sample run as tasks (shelly_blu_tasks.h). config_phase_ still
+  // carries their old phase while they run, so the checks that look at it keep working until every
+  // flow has moved.
+  bool start_task_(ShellyBluTask *task, ButtonConfigPhase phase);
+  FactoryResetTask factory_reset_task_;
+  SampleReadTask sample_read_task_;
+  LocateTask locate_task_;
 
   // Device info read methods (multi-step)
   void read_jwt_part1();
@@ -504,7 +505,6 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   text_sensor::TextSensor *status_sensor_ = nullptr;            // Status byte
   switch_::Switch *buzzer_switch_entity_ = nullptr;
   switch_::Switch *beacon_switch_entity_ = nullptr;
-  text_sensor::TextSensor *bthome_sample_sensor_ = nullptr;  // Raw BTHome sample (hex)
   text_sensor::TextSensor *prov_status_sensor_ = nullptr;    // Provisioning/config flow
   time::RealTimeClock *time_comp_ = nullptr;  // ESPHome time component for time sync
 
@@ -520,6 +520,9 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   CallbackManager<void()> hold_cb_;
 
  protected:
+  // ShellyBluTaskHost: ending a task also clears the phase the task ran under.
+  void task_done(ShellyBluTask *task, bool ok) override;
+  void task_finish(ShellyBluTask *task, const char *result) override;
   // True on the models that log and dispatch every button event themselves (one line per button), so the
   // base does not log the same event a second time.
   virtual bool dispatches_per_button_events_() const { return false; }

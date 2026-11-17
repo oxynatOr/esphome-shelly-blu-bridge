@@ -28,8 +28,12 @@ class ShellyBluTaskHost {
   // what it set.
   virtual void task_set_timeout(const char *name, uint32_t ms, std::function<void()> &&fn) = 0;
   virtual void task_cancel_timeout(const char *name) = 0;
-  // Ends `task`. Always the last thing a task does for itself: the device is free for the next one.
+  // Ends `task` without a word. Always the last thing a task does for itself: the device is free for
+  // the next one.
   virtual void task_done(ShellyBluTask *task, bool ok) = 0;
+  // Ends `task` and has the device announce the result to the user (the "done" line and the status
+  // sensor going back to idle).
+  virtual void task_finish(ShellyBluTask *task, const char *result) = 0;
 };
 
 class ShellyBluTask {
