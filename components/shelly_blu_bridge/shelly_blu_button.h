@@ -411,6 +411,7 @@ class ShellyBluButton : public ShellyBluDevice, public Component {
 
   float   battery_        = NAN;
   uint8_t last_packet_id_ = 0;
+  uint32_t mic_failure_count_ = 0;  // frames that failed verification; the models with a counter sensor keep their own
   bool    has_last_packet_id_ = false;  // a flag, not a sentinel: 0xFF is a valid packet id
   uint8_t last_event_     = 0x00;
 

@@ -129,6 +129,10 @@ bool ShellyBluRemoteControlZb::has_any_button_activity_(const BtHomeData &data) 
 }
 
 void ShellyBluRemoteControlZb::on_bthome_data(const BtHomeData &data) {
+  if (data.mic_failed) {
+    ShellyBluButton::on_bthome_data(data);  // reports the wrong key once
+    return;
+  }
   if (!data.valid)
     return;
 

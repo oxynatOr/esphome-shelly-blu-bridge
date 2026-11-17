@@ -499,6 +499,16 @@ bool ShellyBluButton::on_status_19_disconnect() {
 }
 
 void ShellyBluButton::on_bthome_data(const BtHomeData &data) {
+  if (data.mic_failed) {
+    // The frame did not verify: almost always a key that does not belong to this device. Say so once,
+    // instead of going quiet.
+    if (mic_failure_count_++ == 0) {
+      ESP_LOGW(TAG, "announce: decrypt_failed reason=mic_mismatch");
+      ESP_LOGW(TAG, "hint: encryption_key does not match this device — read it from the device "
+                    "(read_button / provisioning) or factory reset it");
+    }
+    return;
+  }
   if (!data.valid)
     return;
 

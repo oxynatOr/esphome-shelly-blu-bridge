@@ -207,6 +207,10 @@ void ShellyBluWallSwitch4::add_on_button_event_callback(uint8_t button_index, ui
 }
 
 void ShellyBluWallSwitch4::on_bthome_data(const BtHomeData &data) {
+  if (data.mic_failed) {
+    ShellyBluButton::on_bthome_data(data);  // reports the wrong key once
+    return;
+  }
   if (!data.valid)
     return;
 
