@@ -252,7 +252,6 @@ void ShellyBluButton::parse_jwt() {
   ESP_LOGD(TAG, "device_info: parse_jwt start");
 
   std::string jwt_full = jwt_part1_ + jwt_part2_;
-  ESP_LOGD(TAG, "Full JWT: %s", jwt_full.c_str());
 
   size_t dot1 = jwt_full.find('.');
   if (dot1 == std::string::npos) {
@@ -374,11 +373,6 @@ void ShellyBluButton::on_bthome_key_read(bool success, const uint8_t *data, uint
       ESP_LOGI(TAG, "BTHome key: %02X%02X%02X%02X...%02X%02X (16 bytes)",
                bthome_key_[0], bthome_key_[1], bthome_key_[2], bthome_key_[3],
                bthome_key_[14], bthome_key_[15]);
-      ESP_LOGD(TAG, "Full key: %02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X",
-               bthome_key_[0], bthome_key_[1], bthome_key_[2], bthome_key_[3],
-               bthome_key_[4], bthome_key_[5], bthome_key_[6], bthome_key_[7],
-               bthome_key_[8], bthome_key_[9], bthome_key_[10], bthome_key_[11],
-               bthome_key_[12], bthome_key_[13], bthome_key_[14], bthome_key_[15]);
     }
   } else {
     ESP_LOGW(TAG, "device_info: bthome_key_read_failed skipped=true");
