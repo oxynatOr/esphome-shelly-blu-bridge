@@ -31,6 +31,8 @@ class ShellyBluTaskHost {
   // Ends `task` without a word. Always the last thing a task does for itself: the device is free for
   // the next one.
   virtual void task_done(ShellyBluTask *task, bool ok) = 0;
+  // A setting the device caches (buzzer or beacon state) changed: persist it.
+  virtual void task_settings_changed() = 0;
   // Ends `task` and has the device announce the result to the user (the "done" line and the status
   // sensor going back to idle).
   virtual void task_finish(ShellyBluTask *task, const char *result) = 0;

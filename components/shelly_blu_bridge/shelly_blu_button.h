@@ -12,6 +12,7 @@
 #include "esphome/components/time/real_time_clock.h"
 #include "shelly_blu_bridge.h"
 #include "shelly_blu_bt_home_device.h"
+#include "shelly_blu_handle_tasks.h"
 #include "shelly_blu_tasks.h"
 
 #include <cmath>
@@ -53,22 +54,6 @@ inline constexpr uint32_t ACTION_REMINDER_MS = 10000;
 // diagnostics that used to print raw integers.
 const char *prov_phase_to_str(uint8_t phase);
 const char *config_phase_to_str(uint8_t phase);
-
-// Context struct for the generic BLE characteristic discovery callback.
-// Owned by ShellyBluButton as a member; valid for the duration of one discovery call.
-//
-// Note: deliberately uses a plain function pointer + user_data instead of a
-// C++ pointer-to-member-function. On GCC/RISC-V the member-function-pointer
-// representation depends on knowing the complete class layout (multiple
-// inheritance), and historic versions have produced miscompiles when the MFP
-// type is formed against a forward-declared class. The trampoline pattern
-// below sidesteps that entirely.
-struct BleCharDiscoveryJob {
-  const char *uuid_to_match;
-  uint16_t   *handle_out;
-  void       *user_data;
-  void       (*on_complete)(void *user_data, bool found);
-};
 
 // ==================== ShellyBluButton ====================
 //
@@ -249,17 +234,13 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   // Enable/disable button buzzer (beep on press).
   // Triggers BLE connection to write the config. User must press button to confirm.
   void set_buzzer_enabled(bool enabled);
-  bool get_buzzer_enabled() const { return buzzer_enabled_; }
-  // Write buzzer config to GATT (called after service discovery)
-  void write_buzzer_config();
+  bool get_buzzer_enabled() const { return buzzer_task_.enabled(); }
 
   // --- Beacon Mode Configuration ---
   // Enable/disable beacon mode (required for locate/find function).
   // Triggers BLE connection to write the config. User must press button to confirm.
   void set_beacon_enabled(bool enabled);
-  bool get_beacon_enabled() const { return beacon_enabled_; }
-  // Write beacon config to GATT (called after service discovery)
-  void write_beacon_config();
+  bool get_beacon_enabled() const { return beacon_task_.enabled(); }
 
   // --- Locate/Find Button ---
   // Trigger locate: button will beep + LED blink for ~30 seconds.
@@ -272,8 +253,6 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   // Connects immediately (no button press required).
   // PREREQUISITE: time_id must be configured in YAML.
   void trigger_time_sync();
-  // Write device time to GATT (called after service discovery)
-  void write_time_sync();
 
   // --- Device Info Read ---
   // Read firmware version + JWT + config states from device.
@@ -305,9 +284,9 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   // of in the log. Distinct from status_sensor_, which carries the device's own BLE status
   // byte and is only written at the end of a device-info read.
   void set_provisioning_status_sensor(text_sensor::TextSensor *s) { prov_status_sensor_ = s; }
-  void set_time_component(time::RealTimeClock *time_comp) { time_comp_ = time_comp; }
-  void set_buzzer_switch_entity(switch_::Switch *s) { buzzer_switch_entity_ = s; }
-  void set_beacon_switch_entity(switch_::Switch *s) { beacon_switch_entity_ = s; }
+  void set_time_component(time::RealTimeClock *time_comp) { time_sync_task_.set_time_component(time_comp); }
+  void set_buzzer_switch_entity(switch_::Switch *s) { buzzer_task_.set_entity(s); }
+  void set_beacon_switch_entity(switch_::Switch *s) { beacon_task_.set_entity(s); }
   void set_bthome_sample_sensor(text_sensor::TextSensor *s) { sample_read_task_.set_sensor(s); }
 
   // --- Per-event callbacks (add multiple via YAML automations) ---
@@ -354,15 +333,6 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   // Public for callback access
   void on_multiclick_write_complete(bool success);
 
-  void on_buzzer_discovery_complete(bool found);
-  void on_buzzer_write_complete(bool success);
-
-  void on_beacon_discovery_complete(bool found);
-  void on_beacon_write_complete(bool success);
-
-  void on_time_discovery_complete(bool found);
-  void on_time_write_complete(bool success);
-
   void on_firmware_version_read(bool success, const uint8_t *data, uint16_t len);
 
   // Device info read callbacks (must be public for static C callbacks)
@@ -376,13 +346,6 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
 
  private:
   void save_key_to_flash_();
-  void discover_characteristic_(const char *uuid, uint16_t *handle_out,
-                                uint16_t start_handle, uint16_t end_handle,
-                                void (*on_complete)(void *user_data, bool found),
-                                void *user_data);
-  void discover_buzzer_characteristic();
-  void discover_beacon_characteristic();
-  void discover_time_characteristic();
   void discover_firmware_version();
 
   // Locate, factory reset and BTHome sample run as tasks (shelly_blu_tasks.h). config_phase_ still
@@ -392,6 +355,10 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   FactoryResetTask factory_reset_task_;
   SampleReadTask sample_read_task_;
   LocateTask locate_task_;
+  // Buzzer, beacon and time sync (shelly_blu_handle_tasks.h): they keep their own state.
+  SwitchSettingTask buzzer_task_{"buzzer", "dd78bf35-7680-484e-ad86-1bc1e7738e14", 0x002B, true};
+  SwitchSettingTask beacon_task_{"beacon", "cb9e957e-952d-4761-a7e1-4416494a5bfa", 0x001F, false};
+  TimeSyncTask time_sync_task_;
 
   // Device info read methods (multi-step)
   void read_jwt_part1();
@@ -468,23 +435,14 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   // --- Configuration ---
   ButtonConfigPhase   config_phase_     = ButtonConfigPhase::NONE;
   uint8_t             multiclick_speed_ = 2;  // Default: 300ms (index 2)
-  bool                buzzer_enabled_   = true;   // Default: ON (Shelly default)
-  bool                beacon_enabled_   = false;  // Default: OFF (must be enabled for locate)
   bool                waiting_for_button_press_ = false;  // Waiting for physical button press to trigger config
   bool                config_discovery_started_ = false;  // Track if we've started service discovery for config
   bool                firmware_version_read_    = false;  // Track if we've already read firmware version
-  bool                pending_buzzer_write_ = false;
-  bool                pending_beacon_write_ = false;
   bool                pending_multiclick_write_ = false;
   bool                verify_multiclick_after_write_ = false;
   uint8_t             multiclick_verify_reads_remaining_ = 0;
-  bool                desired_buzzer_enabled_ = true;
-  bool                desired_beacon_enabled_ = false;
   uint8_t             desired_multiclick_speed_ = 2;
   uint8_t             previous_multiclick_speed_ = 2;
-  uint16_t            buzzer_char_handle_     = 0x002B;  // Buzzer characteristic handle (dd78bf35...)
-  uint16_t            beacon_char_handle_     = 0x001F;  // Beacon characteristic handle (cb9e957e...)
-  uint16_t            time_char_handle_       = 0;  // Discovered handle for device time characteristic
   
   // --- Device Info Read (multi-step state machine) ---
   DeviceInfoReadStep  device_info_step_ = DeviceInfoReadStep::IDLE;
@@ -503,12 +461,8 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   select::Select *multiclick_select_entity_ = nullptr;
   text_sensor::TextSensor *max_clicks_sensor_ = nullptr;        // Max clicks (3 or 5)
   text_sensor::TextSensor *status_sensor_ = nullptr;            // Status byte
-  switch_::Switch *buzzer_switch_entity_ = nullptr;
-  switch_::Switch *beacon_switch_entity_ = nullptr;
   text_sensor::TextSensor *prov_status_sensor_ = nullptr;    // Provisioning/config flow
-  time::RealTimeClock *time_comp_ = nullptr;  // ESPHome time component for time sync
 
-  BleCharDiscoveryJob disc_job_ = {};
 
   CallbackManager<void()> press_cb_;
   CallbackManager<void()> double_press_cb_;
@@ -523,6 +477,7 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   // ShellyBluTaskHost: ending a task also clears the phase the task ran under.
   void task_done(ShellyBluTask *task, bool ok) override;
   void task_finish(ShellyBluTask *task, const char *result) override;
+  void task_settings_changed() override;
   // True on the models that log and dispatch every button event themselves (one line per button), so the
   // base does not log the same event a second time.
   virtual bool dispatches_per_button_events_() const { return false; }

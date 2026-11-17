@@ -571,16 +571,14 @@ void ShellyBluButton::read_mode_flags() {
 }
 
 void ShellyBluButton::on_mode_flags_read(uint8_t flags) {
-  buzzer_enabled_ = (flags & 0x01) != 0;
+  buzzer_task_.restore((flags & 0x01) != 0);
 
   ESP_LOGD(TAG, "device_info: mode_flags=0x%02X buzzer=%s beacon=%s",
            flags,
-           buzzer_enabled_ ? "ON" : "OFF",
-           beacon_enabled_ ? "ON" : "OFF");
+           buzzer_task_.enabled() ? "ON" : "OFF",
+           beacon_task_.enabled() ? "ON" : "OFF");
 
-  desired_buzzer_enabled_ = buzzer_enabled_;
-  if (buzzer_switch_entity_ != nullptr)
-    buzzer_switch_entity_->publish_state(buzzer_enabled_);
+  buzzer_task_.publish_state();
   save_state_cache_();
 
   read_max_clicks();
@@ -662,8 +660,8 @@ void ShellyBluButton::device_info_complete() {
 
   ESP_LOGI(TAG, "announce: device_info: success multiclick_ms=%u max_clicks=%u status=0x%02X buzzer=%s beacon=%s",
            MULTICLICK_SPEEDS_MS[multiclick_speed_], max_clicks_, status_byte_,
-           buzzer_enabled_ ? "ON" : "OFF",
-           beacon_enabled_ ? "ON" : "OFF");
+           buzzer_task_.enabled() ? "ON" : "OFF",
+           beacon_task_.enabled() ? "ON" : "OFF");
 
   this->set_timeout("disconnect_after_device_info", 200, [this]() {
     ESP_LOGD(TAG, "Disconnecting after device info read...");

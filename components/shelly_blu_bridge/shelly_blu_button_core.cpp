@@ -265,45 +265,15 @@ void ShellyBluButton::on_connected() {
     ESP_LOGD(TAG, "config: multiclick: connected write_start=true");
     write_multiclick_speed();
 
-  } else if (config_phase_ == ButtonConfigPhase::BUZZER) {
-    if (config_discovery_started_) {
-      ESP_LOGD(TAG, "ble: discovery_complete discovered=%d",
-               buzzer_char_handle_ != 0 ? 1 : 0);
-      config_discovery_started_ = false;
-      discover_buzzer_characteristic();
-    } else {
-      ESP_LOGD(TAG, "config: buzzer: connected discovery_start=true");
-      this->config_discovery_started_ = true;
-      this->bridge_->nimble_exchange_mtu_();
-    }
-
-  } else if (config_phase_ == ButtonConfigPhase::BEACON) {
-    if (config_discovery_started_) {
-      ESP_LOGD(TAG, "ble: discovery_complete discovered=%d",
-               beacon_char_handle_ != 0 ? 1 : 0);
-      config_discovery_started_ = false;
-      discover_beacon_characteristic();
-    } else {
-      ESP_LOGD(TAG, "config: beacon: connected discovery_start=true");
-      this->config_discovery_started_ = true;
-      this->bridge_->nimble_exchange_mtu_();
-    }
+  } else if (config_phase_ == ButtonConfigPhase::BUZZER || config_phase_ == ButtonConfigPhase::BEACON) {
+    runner_.on_connected();
 
   } else if (config_phase_ == ButtonConfigPhase::LOCATE) {
     // UUID-based GATT write does its own discovery; no MTU two-step needed.
     runner_.on_connected();
 
   } else if (config_phase_ == ButtonConfigPhase::SYNC_TIME) {
-    if (config_discovery_started_) {
-      ESP_LOGD(TAG, "ble: discovery_complete discovered=%d",
-               time_char_handle_ != 0 ? 1 : 0);
-      config_discovery_started_ = false;
-      discover_time_characteristic();
-    } else {
-      ESP_LOGD(TAG, "config: time_sync: connected discovery_start=true");
-      this->config_discovery_started_ = true;
-      this->bridge_->nimble_exchange_mtu_();
-    }
+    runner_.on_connected();
   } else if (config_phase_ == ButtonConfigPhase::READ_DEVICE_INFO) {
     if (config_discovery_started_) {
       bool require_encryption = require_encryption_for_device_info_();
@@ -436,30 +406,15 @@ void ShellyBluButton::on_disconnected() {
     }
     finish_config_("done");
     config_discovery_started_ = false;
-  } else if (config_phase_ == ButtonConfigPhase::BUZZER) {
-    if (pending_buzzer_write_ && buzzer_switch_entity_ != nullptr)
-      buzzer_switch_entity_->publish_state(buzzer_enabled_);
-    pending_buzzer_write_ = false;
-    finish_config_("done");
-    config_discovery_started_ = false;
-    buzzer_char_handle_ = 0;
-
-  } else if (config_phase_ == ButtonConfigPhase::BEACON) {
-    if (pending_beacon_write_ && beacon_switch_entity_ != nullptr)
-      beacon_switch_entity_->publish_state(beacon_enabled_);
-    pending_beacon_write_ = false;
-    finish_config_("done");
-    config_discovery_started_ = false;
-    beacon_char_handle_ = 0;
+  } else if (config_phase_ == ButtonConfigPhase::BUZZER || config_phase_ == ButtonConfigPhase::BEACON) {
+    runner_.on_disconnected(true);
 
   } else if (config_phase_ == ButtonConfigPhase::LOCATE) {
     runner_.on_disconnected(true);
     config_discovery_started_ = false;
 
   } else if (config_phase_ == ButtonConfigPhase::SYNC_TIME) {
-    finish_config_("done");
-    config_discovery_started_ = false;
-    time_char_handle_ = 0;
+    runner_.on_disconnected(true);
 
   } else if (config_phase_ == ButtonConfigPhase::READ_DEVICE_INFO) {
     finish_config_("done");
@@ -645,9 +600,9 @@ void ShellyBluButton::save_state_cache_() {
   cache.version = BUTTON_STATE_CACHE_VERSION;
   cache.multiclick_speed = multiclick_speed_;
   cache.flags = 0;
-  if (buzzer_enabled_)
+  if (buzzer_task_.enabled())
     cache.flags |= CACHE_FLAG_BUZZER_ENABLED;
-  if (beacon_enabled_)
+  if (beacon_task_.enabled())
     cache.flags |= CACHE_FLAG_BEACON_ENABLED;
   cache.max_clicks = max_clicks_;
   cache.status_byte = status_byte_;
@@ -669,19 +624,15 @@ void ShellyBluButton::load_state_cache_() {
   }
   if (cache.multiclick_speed <= 5)
     multiclick_speed_ = cache.multiclick_speed;
-  buzzer_enabled_ = (cache.flags & CACHE_FLAG_BUZZER_ENABLED) != 0;
-  beacon_enabled_ = (cache.flags & CACHE_FLAG_BEACON_ENABLED) != 0;
-  desired_buzzer_enabled_ = buzzer_enabled_;
-  desired_beacon_enabled_ = beacon_enabled_;
+  buzzer_task_.restore((cache.flags & CACHE_FLAG_BUZZER_ENABLED) != 0);
+  beacon_task_.restore((cache.flags & CACHE_FLAG_BEACON_ENABLED) != 0);
   max_clicks_ = cache.max_clicks;
   status_byte_ = cache.status_byte;
 }
 
 void ShellyBluButton::restore_switch_entities_() {
-  if (buzzer_switch_entity_ != nullptr)
-    buzzer_switch_entity_->publish_state(buzzer_enabled_);
-  if (beacon_switch_entity_ != nullptr)
-    beacon_switch_entity_->publish_state(beacon_enabled_);
+  buzzer_task_.publish_state();
+  beacon_task_.publish_state();
 }
 
 void ShellyBluButton::publish_cached_settings_() {

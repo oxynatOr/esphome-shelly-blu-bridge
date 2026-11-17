@@ -1,4 +1,4 @@
-#include "shelly_blu_button.h"
+#include "shelly_blu_ble_utils.h"
 #include "esphome/core/log.h"
 
 #include "host/ble_gatt.h"
@@ -40,26 +40,22 @@ static int ble_char_disc_generic_cb(
   return 0;
 }
 
-void ShellyBluButton::discover_characteristic_(
-    const char *uuid,
-    uint16_t *handle_out,
-    uint16_t start_handle,
-    uint16_t end_handle,
-    void (*on_complete)(void *user_data, bool found),
-    void *user_data) {
+void discover_characteristic(ShellyBluLink &link, BleCharDiscoveryJob &job, const char *uuid, uint16_t *handle_out,
+                             uint16_t start_handle, uint16_t end_handle,
+                             void (*on_complete)(void *user_data, bool found), void *user_data) {
   *handle_out = 0;
-  disc_job_ = {uuid, handle_out, user_data, on_complete};
+  job = {uuid, handle_out, user_data, on_complete};
 
   int rc = ble_gattc_disc_all_chrs(
-      this->bridge_->get_conn_handle(),
+      link.get_conn_handle(),
       start_handle,
       end_handle,
       ble_char_disc_generic_cb,
-      &disc_job_);
+      &job);
 
   if (rc != 0) {
     ESP_LOGE(TAG, "Failed to start characteristic discovery: rc=%d", rc);
-    this->bridge_->disconnect();
+    link.disconnect();
   }
 }
 
