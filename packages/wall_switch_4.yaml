@@ -5,8 +5,20 @@
 #       file: packages/wall_switch_4.yaml
 #       vars:
 #         slug: ws4
-#         name: WS4
+#         name: WS4                   # name of the device in Home Assistant
 #         mac: "AA:BB:CC:00:00:01"
+
+# Home Assistant shows the switch as a device of its own (`${slug}_device`), named `name`. Every
+# entity below belongs to it, so entity names do not repeat the device name.
+#
+# `area` (optional) is the id of an area declared under `esphome: areas:`. Pass it in `vars:` for
+# this device, or set it once for all devices with `substitutions: area: <id>`. Without either,
+# the device goes into the default area "Shelly BLU" from packages/base.yaml.
+esphome:
+  devices:
+    - id: ${slug}_device
+      name: "${name}"
+      area_id: ${area}
 
 logger:
   logs:
@@ -27,18 +39,27 @@ shelly_blu_wall_switch_4:
     # encryption_key: "FFEEDDCCBBAA99887766554433221100"
 
     battery:
-      name: "${name} Battery"
+      name: "Battery"
+      device_id: ${slug}_device
 
     provisioning_button:
-      name: "${name} Start Provisioning"
+      name: "Start Provisioning"
+      device_id: ${slug}_device
     # Writes the stored bindkey to the log, in full, without connecting to the device. Handy after a
     # replaced ESP or when Home Assistant asks for the key. The log then holds a secret: do not post it.
     # bindkey_log_button:
-    #   name: "${name} Bindkey to log"
+    #   name: "Bindkey to log"
+    #   device_id: ${slug}_device
     read_button:
-      name: "${name} Read Device Info"
+      name: "Read Device Info"
+      device_id: ${slug}_device
+    # Experimental: the API page lists "Find my device", the device's GATT table does not. Needs beacon mode on.
+    # locate_button:
+    #   name: "Locate"
+    #   device_id: ${slug}_device
 
-    # Per button: on_button_N_press / _double_press / _long_press / _hold / _release, N = 1..4
+    # Per button: on_button_N_press / _double_press / _triple_press / _long_press / _long_double_press /
+    # _long_triple_press / _hold, N = 1..4
     # on_button_1_press:
     #   then:
     #     - logger.log: "button 1 press"

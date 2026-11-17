@@ -5,8 +5,20 @@
 #       file: packages/remote_control_zb.yaml
 #       vars:
 #         slug: rc_zb
-#         name: RC ZB
+#         name: RC ZB                 # name of the device in Home Assistant
 #         mac: "AA:BB:CC:00:00:06"
+
+# Home Assistant shows the remote as a device of its own (`${slug}_device`), named `name`. Every
+# entity below belongs to it, so entity names do not repeat the device name.
+#
+# `area` (optional) is the id of an area declared under `esphome: areas:`. Pass it in `vars:` for
+# this device, or set it once for all devices with `substitutions: area: <id>`. Without either,
+# the device goes into the default area "Shelly BLU" from packages/base.yaml.
+esphome:
+  devices:
+    - id: ${slug}_device
+      name: "${name}"
+      area_id: ${area}
 
 logger:
   logs:
@@ -30,14 +42,18 @@ shelly_blu_remote_control_zb:
     # encryption_key: "00000000000000000000000000000000"
 
     battery:
-      name: "${name} Battery"
+      name: "Battery"
+      device_id: ${slug}_device
     active_channel:
-      name: "${name} Channel"
+      name: "Channel"
+      device_id: ${slug}_device
 
     provisioning_button:
-      name: "${name} Start Provisioning"
+      name: "Start Provisioning"
+      device_id: ${slug}_device
     read_button:
-      name: "${name} Read Device Info"
+      name: "Read Device Info"
+      device_id: ${slug}_device
 
     # Two push buttons, press and hold.
     # on_button_1_press:
@@ -53,8 +69,11 @@ shelly_blu_remote_control_zb:
 
     # Optional magic-wand orientation (3 axes, degrees).
     # rotation_x:
-    #   name: "${name} Wand X"
+    #   name: "Wand X"
+    #   device_id: ${slug}_device
     # rotation_y:
-    #   name: "${name} Wand Y"
+    #   name: "Wand Y"
+    #   device_id: ${slug}_device
     # rotation_z:
-    #   name: "${name} Wand Z"
+    #   name: "Wand Z"
+    #   device_id: ${slug}_device

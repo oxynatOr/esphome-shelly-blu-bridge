@@ -1,6 +1,6 @@
 # Shelly BLU Bridge example: one bridge, several devices, on the ESP32-C5 DevKitC-1.
 #
-# Every device is one `!include` with its own `slug` (unique id), `name` (entity prefix)
+# Every device is one `!include` with its own `slug` (unique id), `name` (the device's name in Home Assistant)
 # and `mac`. Add or remove blocks as needed; the same package can be included any number
 # of times. The BOOT button on the devkit starts a pairing run, the onboard LED is the
 # status LED.

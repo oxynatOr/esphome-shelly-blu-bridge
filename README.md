@@ -66,7 +66,7 @@ packages:
     file: packages/door_window.yaml
     vars:
       slug: office_window          # unique id fragment
-      name: Office Window          # prefix of the entity names
+      name: Office Window          # name of the device in Home Assistant
       mac: "AA:BB:CC:00:00:02"
 ```
 

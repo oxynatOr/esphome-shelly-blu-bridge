@@ -10,11 +10,23 @@
 #       file: packages/trv.yaml
 #       vars:
 #         slug: living_room_trv
-#         name: Living Room
+#         name: Living Room TRV       # name of the device in Home Assistant
 #         mac: "AA:BB:CC:00:00:04"
 #
 # Pairing: factory-reset the TRV (remove the batteries, wait 10 s, reinsert) and press
-# "<name> Start Pairing" in Home Assistant.
+# "Start Pairing" of that device in Home Assistant.
+
+# Home Assistant shows the valve as a device of its own (`${slug}_device`), named `name`. Every
+# entity below belongs to it, so entity names do not repeat the device name.
+#
+# `area` (optional) is the id of an area declared under `esphome: areas:`. Pass it in `vars:` for
+# this device, or set it once for all devices with `substitutions: area: <id>`. Without either,
+# the device goes into the default area "Shelly BLU" from packages/base.yaml.
+esphome:
+  devices:
+    - id: ${slug}_device
+      name: "${name}"
+      area_id: ${area}
 
 logger:
   logs:
@@ -27,12 +39,17 @@ shelly_blu_trv:
     bthome_force_update_count: 10
 
     climate:
-      name: "${name} Heating"
+      name: "Heating"
+      device_id: ${slug}_device
     battery:
-      name: "${name} TRV Battery"
+      name: "Battery"
+      device_id: ${slug}_device
     valve_position:
-      name: "${name} TRV Valve Position"
+      name: "Valve Position"
+      device_id: ${slug}_device
     temperature:
-      name: "${name} TRV Temperature"
+      name: "Temperature"
+      device_id: ${slug}_device
     pairing_button:
-      name: "${name} Start Pairing"
+      name: "Start Pairing"
+      device_id: ${slug}_device

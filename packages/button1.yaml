@@ -10,8 +10,20 @@
 #       file: packages/button1.yaml
 #       vars:
 #         slug: hall_button
-#         name: Hall Button
+#         name: Hall Button           # name of the device in Home Assistant
 #         mac: "AA:BB:CC:00:00:05"
+
+# Home Assistant shows the button as a device of its own (`${slug}_device`), named `name`. Every
+# entity below belongs to it, so entity names do not repeat the device name.
+#
+# `area` (optional) is the id of an area declared under `esphome: areas:`. Pass it in `vars:` for
+# this device, or set it once for all devices with `substitutions: area: <id>`. Without either,
+# the device goes into the default area "Shelly BLU" from packages/base.yaml.
+esphome:
+  devices:
+    - id: ${slug}_device
+      name: "${name}"
+      area_id: ${area}
 
 logger:
   logs:
@@ -24,29 +36,38 @@ shelly_blu_button1:
     time_id: sntp_time
 
     battery:
-      name: "${name} Battery"
+      name: "Battery"
+      device_id: ${slug}_device
     firmware_version:
-      name: "${name} Firmware"
+      name: "Firmware"
+      device_id: ${slug}_device
 
     # Cycles through 800 -> 550 -> 300 -> 150 -> 90 -> 55 ms. Press the device button
     # within a few seconds afterwards to write the new setting.
     multiclick_button:
-      name: "${name} Cycle Multiclick Speed"
+      name: "Cycle Multiclick Speed"
+      device_id: ${slug}_device
     buzzer_switch:
-      name: "${name} Buzzer"
+      name: "Buzzer"
+      device_id: ${slug}_device
     beacon_switch:
-      name: "${name} Beacon Mode"
+      name: "Beacon Mode"
+      device_id: ${slug}_device
     locate_button:
-      name: "${name} Find"
+      name: "Find"
+      device_id: ${slug}_device
     time_sync_button:
-      name: "${name} Sync Time"
+      name: "Sync Time"
+      device_id: ${slug}_device
     device_info_button:
-      name: "${name} Read Info"
+      name: "Read Info"
+      device_id: ${slug}_device
 
     # Writes the stored bindkey to the log, in full, without connecting to the device. Handy after a
     # replaced ESP or when Home Assistant asks for the key. The log then holds a secret: do not post it.
     # bindkey_log_button:
-    #   name: "${name} Bindkey to log"
+    #   name: "Bindkey to log"
+    #   device_id: ${slug}_device
 
     # Events. Replace the log lines with your own actions.
     # on_press:

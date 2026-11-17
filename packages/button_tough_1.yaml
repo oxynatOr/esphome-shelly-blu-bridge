@@ -8,7 +8,7 @@
 #       file: packages/button_tough_1.yaml
 #       vars:
 #         slug: garage_button
-#         name: Garage Button
+#         name: Garage Button         # name of the device in Home Assistant
 #         mac: "AA:BB:CC:00:00:03"
 #
 # Provisioning:
@@ -18,6 +18,18 @@
 #   4. Put the key below as `encryption_key` and comment `provisioning_button` out.
 # All setting changes (multiclick, buzzer, beacon) need: press the config button in Home
 # Assistant, then press the physical button within 10 s. Locate and time sync do not.
+
+# Home Assistant shows the button as a device of its own (`${slug}_device`), named `name`. Every
+# entity below belongs to it, so entity names do not repeat the device name.
+#
+# `area` (optional) is the id of an area declared under `esphome: areas:`. Pass it in `vars:` for
+# this device, or set it once for all devices with `substitutions: area: <id>`. Without either,
+# the device goes into the default area "Shelly BLU" from packages/base.yaml.
+esphome:
+  devices:
+    - id: ${slug}_device
+      name: "${name}"
+      area_id: ${area}
 
 logger:
   logs:
@@ -33,45 +45,61 @@ shelly_blu_button_tough_1:
     # encryption_key: "00112233445566778899AABBCCDDEEFF"
 
     battery:
-      name: "${name} Battery"
+      name: "Battery"
+      device_id: ${slug}_device
     firmware_version:
-      name: "${name} Firmware"
+      name: "Firmware"
+      device_id: ${slug}_device
     model_number:
-      name: "${name} Model"
+      name: "Model"
+      device_id: ${slug}_device
     bootloader_mac:
-      name: "${name} Bootloader MAC"
+      name: "Bootloader MAC"
+      device_id: ${slug}_device
     multiclick_speed_sensor:
-      name: "${name} Multiclick Speed"
+      name: "Multiclick Speed"
+      device_id: ${slug}_device
     max_clicks:
-      name: "${name} Max Detectable Clicks"
+      name: "Max Detectable Clicks"
+      device_id: ${slug}_device
     status:
-      name: "${name} Status"
+      name: "Status"
+      device_id: ${slug}_device
 
     provisioning_button:
-      name: "${name} Start Provisioning"
+      name: "Start Provisioning"
+      device_id: ${slug}_device
     # Writes the stored bindkey to the log, in full, without connecting to the device. Handy after a
     # replaced ESP or when Home Assistant asks for the key. The log then holds a secret: do not post it.
     # bindkey_log_button:
-    #   name: "${name} Bindkey to log"
+    #   name: "Bindkey to log"
+    #   device_id: ${slug}_device
 
     multiclick_button:
-      name: "${name} Cycle Multiclick Speed"
+      name: "Cycle Multiclick Speed"
+      device_id: ${slug}_device
     # Buzzer and LED for 30 s. Needs beacon_switch to be on first.
     locate_button:
-      name: "${name} Find"
+      name: "Find"
+      device_id: ${slug}_device
     time_sync_button:
-      name: "${name} Sync Time"
+      name: "Sync Time"
+      device_id: ${slug}_device
     device_info_button:
-      name: "${name} Read Info"
+      name: "Read Info"
+      device_id: ${slug}_device
     # WARNING: erases all pairing data. The device has to be provisioned again.
     factory_reset_button:
-      name: "${name} Factory Reset"
+      name: "Factory Reset"
+      device_id: ${slug}_device
 
     buzzer_switch:
-      name: "${name} Buzzer"
+      name: "Buzzer"
+      device_id: ${slug}_device
     # WARNING: shortens battery life considerably (about 2 years normal, 6 months in beacon mode).
     beacon_switch:
-      name: "${name} Beacon Mode"
+      name: "Beacon Mode"
+      device_id: ${slug}_device
 
     # on_press:
     #   then:

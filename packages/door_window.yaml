@@ -8,12 +8,24 @@
 #       file: packages/door_window.yaml
 #       vars:
 #         slug: office_window         # unique id fragment, lowercase, no spaces
-#         name: Office Window         # prefix of every entity name in Home Assistant
+#         name: Office Window         # name of the device in Home Assistant
 #         mac: "AA:BB:CC:00:00:02"    # MAC of the sensor
 #
 # Factory-reset sensors advertise in the clear, so this works out of the box. To switch to
 # encrypted operation press the bridge's pair button (or this sensor's provisioning
 # button) and follow the prompts; the bridge reads the bindkey back and remembers it.
+
+# Home Assistant shows the sensor as a device of its own (`${slug}_device`), named `name`. Every
+# entity below belongs to it, so entity names do not repeat the device name.
+#
+# `area` (optional) is the id of an area declared under `esphome: areas:`. Pass it in `vars:` for
+# this device, or set it once for all devices with `substitutions: area: <id>`. Without either,
+# the device goes into the default area "Shelly BLU" from packages/base.yaml.
+esphome:
+  devices:
+    - id: ${slug}_device
+      name: "${name}"
+      area_id: ${area}
 
 logger:
   logs:
@@ -45,41 +57,53 @@ shelly_blu_door_window:
 
     # Follows provisioning step by step so it can be watched in Home Assistant.
     provisioning_status:
-      name: "${name} Provisioning"
+      name: "Provisioning"
+      device_id: ${slug}_device
 
     window:
-      name: "${name}"
+      name: "Window"
+      device_id: ${slug}_device
     illuminance:
-      name: "${name} Brightness"
+      name: "Brightness"
+      device_id: ${slug}_device
     rotation:
-      name: "${name} Angle"
+      name: "Angle"
+      device_id: ${slug}_device
     battery:
-      name: "${name} Battery"
+      name: "Battery"
+      device_id: ${slug}_device
     firmware_version:
-      name: "${name} Firmware"
+      name: "Firmware"
+      device_id: ${slug}_device
 
     # Counts advertisements whose MIC did not verify (wrong encryption_key).
     mic_failures:
-      name: "${name} MIC Failures"
+      name: "MIC Failures"
+      device_id: ${slug}_device
 
     # Encryption counter. Restarts at 0 on every reboot or battery change, so a drop to a
     # small value means the device rebooted. It is NOT a replay counter.
     # counter:
-    #   name: "${name} Counter"
+    #   name: "Counter"
+    #   device_id: ${slug}_device
 
     provisioning_button:
-      name: "${name} Start Provisioning"
+      name: "Start Provisioning"
+      device_id: ${slug}_device
     # Writes the stored bindkey to the log, in full, without connecting to the device. Handy after a
     # replaced ESP or when Home Assistant asks for the key. The log then holds a secret: do not post it.
     # bindkey_log_button:
-    #   name: "${name} Bindkey to log"
+    #   name: "Bindkey to log"
+    #   device_id: ${slug}_device
     read_button:
-      name: "${name} Read Device Info"
+      name: "Read Device Info"
+      device_id: ${slug}_device
 
     # Beacon mode makes the device send periodic frames with the last state. It is the only
     # way to get regular brightness readings; without it lux only comes with an event.
     beacon_switch:
-      name: "${name} Beacon Mode"
+      name: "Beacon Mode"
+      device_id: ${slug}_device
 
     # Hold is 0x80 from FW 1.0.20 on and 0xFE before that; both fire this trigger.
     # on_button_press:

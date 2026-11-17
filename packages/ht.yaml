@@ -8,13 +8,25 @@
 #       file: packages/ht.yaml
 #       vars:
 #         slug: living_room           # unique id fragment, lowercase, no spaces
-#         name: Living Room           # prefix of every entity name in Home Assistant
+#         name: Living Room           # name of the device in Home Assistant
 #         mac: "AA:BB:CC:00:00:11"    # MAC of the sensor
 #
 # Factory-reset sensors advertise in the clear, so this works out of the box. To switch to
 # encrypted operation press the bridge's pair button (or this sensor's provisioning
 # button), hold the device button when asked, and the bridge reads the bindkey back and
 # remembers it.
+
+# Home Assistant shows the sensor as a device of its own (`${slug}_device`), named `name`. Every
+# entity below belongs to it, so entity names do not repeat the device name.
+#
+# `area` (optional) is the id of an area declared under `esphome: areas:`. Pass it in `vars:` for
+# this device, or set it once for all devices with `substitutions: area: <id>`. Without either,
+# the device goes into the default area "Shelly BLU" from packages/base.yaml.
+esphome:
+  devices:
+    - id: ${slug}_device
+      name: "${name}"
+      area_id: ${area}
 
 logger:
   logs:
@@ -42,42 +54,54 @@ shelly_blu_ht:
     # ble_passkey: 388953
 
     provisioning_status:
-      name: "${name} Provisioning"
+      name: "Provisioning"
+      device_id: ${slug}_device
 
     temperature:
-      name: "${name} Temperature"
+      name: "Temperature"
+      device_id: ${slug}_device
     humidity:
-      name: "${name} Humidity"
+      name: "Humidity"
+      device_id: ${slug}_device
     battery:
-      name: "${name} Battery"
+      name: "Battery"
+      device_id: ${slug}_device
     # On while the device is heard. The H&T sends a beacon every 60 s; after `timeout` without any frame the
     # measurements become unknown instead of keeping their last values, and this goes off.
     connectivity:
-      name: "${name} Online"
+      name: "Online"
+      device_id: ${slug}_device
     # timeout: 5min     # 0s switches the check off
     firmware_version:
-      name: "${name} Firmware"
+      name: "Firmware"
+      device_id: ${slug}_device
 
     # Counts advertisements whose MIC did not verify (wrong encryption_key).
     mic_failures:
-      name: "${name} MIC Failures"
+      name: "MIC Failures"
+      device_id: ${slug}_device
 
     # Measurement offsets stored in the device (temperature +-10 degC in 0.1 steps, humidity +-20 %).
     # A change waits until the device is reachable (a press on its button, or its next 60 s beacon),
     # then shows the value the device reports. "Read Offsets" fills both numbers from the device.
     temperature_offset:
-      name: "${name} Temperature Offset"
+      name: "Temperature Offset"
+      device_id: ${slug}_device
     humidity_offset:
-      name: "${name} Humidity Offset"
+      name: "Humidity Offset"
+      device_id: ${slug}_device
     read_offsets_button:
-      name: "${name} Read Offsets"
+      name: "Read Offsets"
+      device_id: ${slug}_device
     # Reads firmware, bootloader MAC, whether the key on the device is the one the bridge holds, device
     # time and both offsets in one go (needs a press on the device button or its next 60 s beacon).
     read_button:
-      name: "${name} Read Device Info"
+      name: "Read Device Info"
+      device_id: ${slug}_device
 
     provisioning_button:
-      name: "${name} Start Provisioning"
+      name: "Start Provisioning"
+      device_id: ${slug}_device
 
     # on_button_press:
     #   then:

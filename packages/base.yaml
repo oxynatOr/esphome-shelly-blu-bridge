@@ -8,9 +8,18 @@
 # Secrets (see secrets.yaml.example): wifi_ssid, wifi_password, ap_password,
 # api_encryption_key, ota_password.
 
+substitutions:
+  # Id of the area the device packages put their devices in. Set it once in your node for all
+  # devices, or per device with `area:` in the package's `vars:`. The area itself is declared
+  # under `esphome: areas:` (below is the default one, add your own next to it).
+  area: shelly_blu
+
 esphome:
   name: ${devicename}
   friendly_name: ${friendly_name}
+  areas:
+    - id: shelly_blu
+      name: "Shelly BLU"
 
 esp32:
   framework:
