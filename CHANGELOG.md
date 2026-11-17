@@ -21,6 +21,9 @@ Unreleased
   device. Generic `DEVICE_SETTINGS` config phase in the shared button base, so a model can run its own GATT session behind the
   existing press gate. Confirmed on hardware.
 
+- `packages/diagnostics.yaml` (optional): Wi-Fi signal, IP/SSID/BSSID, uptime, free heap and largest free block, loop time,
+  reset reason, status and a restart button, all as diagnostic entities. Not yet validated.
+
 ### Added (availability)
 
 - `shelly_blu_ht`: `timeout` (default 5 min) and `connectivity`. Without any frame for that long the temperature, humidity and
@@ -33,6 +36,22 @@ Unreleased
   MAC, device time, the mode flag and whether the key on the device matches the stored one (never the key itself), fills
   `firmware_version` and refreshes both offsets. New bridge helper `gatt_read_uuid16/128` (one ATT Read By Type request,
   no discovery).
+
+- `boards/esp32-c5-case.yaml`: two more Pair LED effects, `Pairing Double Flash` and `Pairing Neon Sawtooth` (selectable
+  through `pair_effect`). `Pairing Failed` now switches the LED off itself after five seconds instead of through a `delay` in
+  `on_pairing_failed`, which also cut short a pairing run started again in the meantime. Compiled for `c5_case`; not yet run
+  on hardware.
+
+- **Packages:** every device package (`door_window`, `button1`, `button_tough_1`, `ht`, `rc_button_4`, `wall_switch_4`,
+  `remote_control_zb`, `trv`) now registers its device as a sub-device `${slug}_device` named `${name}` and sets `device_id`
+  on all of its entities, so Home Assistant shows one device per Shelly device. The entity names lost the `${name}` prefix
+  (the device name takes its place). **Breaking for existing nodes:** the entities get new names and IDs in Home Assistant;
+  the old ones stay behind as unavailable. Not yet run on hardware or against Home Assistant.
+  The sub-device also gets an area: `area:` in a package's `vars:` (the id of an entry under `esphome: areas:`), or one
+  `substitutions: area:` for all devices. The default is the area "Shelly BLU", declared by `packages/base.yaml`.
+
+- `boards/esp32-c5-case.yaml`, `boards/esp32-c5-devkitc1.yaml`: `channel_colors: GRB` instead of the deprecated `rgb_order`,
+  and without the `platformio_options` the native ESP-IDF build ignores (`flash_size` stays under `esp32:`).
 
 ### Fixed (provisioning)
 
