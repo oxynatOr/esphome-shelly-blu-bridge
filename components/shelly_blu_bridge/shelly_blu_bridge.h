@@ -211,6 +211,18 @@ class ShellyBluBridge : public Component {
   uint16_t get_handle_tx()   const { return current_handle_tx_;   }
 
  protected:
+  // One handler per GAP event type; on_gap_event() only dispatches.
+  int on_gap_disc_(struct ble_gap_event *event);
+  int on_gap_disc_complete_(struct ble_gap_event *event);
+  int on_gap_connect_(struct ble_gap_event *event);
+  int on_gap_disconnect_(struct ble_gap_event *event);
+  int on_gap_enc_change_(struct ble_gap_event *event);
+  int on_gap_notify_rx_(struct ble_gap_event *event);
+  int on_gap_repeat_pairing_(struct ble_gap_event *event);
+  int on_gap_mtu_(struct ble_gap_event *event);
+  int on_gap_passkey_action_(struct ble_gap_event *event);
+  int on_gap_other_(struct ble_gap_event *event);
+
   void disconnect_();
   void check_idle_timeout_();
   void nimble_start_scan_();
