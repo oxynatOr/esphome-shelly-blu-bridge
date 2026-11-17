@@ -637,6 +637,9 @@ class ShellyBluButton : public ShellyBluDevice, public Component {
   }
   uint32_t get_remembered_passkey_() const { return remembered_passkey_; }
   void remember_passkey_(uint32_t passkey);
+  // For a model that replaces start_provisioning(): sets the end of the whole-run window that the banners
+  // count down to. Without it the reminder interval sees 0 s left and stops at once.
+  void arm_prov_deadline_() { prov_deadline_ms_ = millis() + PROV_WATCHDOG_MS; }
   bool is_waiting_for_button_press_() const { return waiting_for_button_press_; }
   void save_key_to_flash_protected_() { save_key_to_flash_(); }
   void set_encryption_key_raw_(const uint8_t *key16) {

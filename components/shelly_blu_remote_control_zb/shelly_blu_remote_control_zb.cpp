@@ -44,6 +44,7 @@ void ShellyBluRemoteControlZb::start_provisioning() {
   this->set_prov_phase_(ProvPhase::BOND);
   waiting_for_provisioning_press_ = true;
   provisioning_wait_started_ms_ = millis();
+  this->arm_prov_deadline_();
   this->announce_prov_step_(1, nullptr);
   this->announce_action_("PRESS A BUTTON 4x ON THE REMOTE NOW", "PRESS A BUTTON 4x",
                          "four quick presses put the remote into pairing mode",
