@@ -14,7 +14,8 @@
 #   - Pair button: starts a pairing run, same as the pair button in Home Assistant.
 #   - While a pairing run is open (started from either place) the Pair LED runs ${pair_effect}.
 #   - Pairing succeeded: the Pair LED goes dark and the Status LED blinks green twice.
-#   - Pairing failed: the Pair LED breathes red for a few seconds.
+#   - Pairing failed (or nothing entered pairing mode in time): the Pair LED breathes red for
+#     five seconds, then switches itself off.
 #   - Free LED and Free button are exposed to Home Assistant for your own use.
 #
 # Needs packages/bridge.yaml (it provides shelly_blu_pair_button and the bridge block this file
@@ -24,13 +25,12 @@ substitutions:
   led_pin: GPIO4
   pair_button_pin: GPIO1
   free_button_pin: GPIO3
-  # Effect on the Pair LED while a pairing run is open: "Pairing Cyber-Mashup" or "Pairing Scan"
+  # Effect on the Pair LED while a pairing run is open. One of:
+  #   "Pairing Cyber-Mashup"   alternating blue and cyan rounds (default)
+  #   "Pairing Scan"           the calmer one: a cyan flash with a slow fade
+  #   "Pairing Double Flash"   two quick flashes, then a fade and a long pause
+  #   "Pairing Neon Sawtooth"  indigo with a quick cyan ramp every 800 ms
   pair_effect: "Pairing Cyber-Mashup"
-
-esphome:
-  platformio_options:
-    board_build.flash_mode: dio
-    board_build.flash_size: 8MB
 
 esp32:
   board: esp32-c5-devkitc1-n8r4
@@ -42,6 +42,7 @@ esp32:
       CONFIG_BT_BLUEDROID_ENABLED: "n"
     advanced:
       enable_ota_rollback: false
+      flash_chip: generic  # saves IRAM
 
 psram:
   mode: quad
@@ -68,12 +69,11 @@ shelly_blu_bridge:
         id: status_led
         effect: "Success Blink"
   on_pairing_failed:
+    # The effect switches the LED off itself after five seconds. A delay here would also
+    # cut short a pairing run that was started again in the meantime.
     - light.turn_on:
         id: pair_led
         effect: "Pairing Failed"
-    - delay: 5s
-    - light.turn_off:
-        id: pair_led
 
 # --- LEDs ----------------------------------------------------------------------------
 light:
@@ -82,7 +82,7 @@ light:
     pin: ${led_pin}
     num_leds: 3
     chipset: ws2812
-    rgb_order: GRB
+    channel_colors: GRB
     name: "LED Strip"
     internal: true
 
@@ -106,6 +106,7 @@ light:
               step++;
             } else {
               auto call = id(status_led).turn_off();
+              call.set_transition_length(0);
               call.perform();
               step = 0;
             }
@@ -204,12 +205,70 @@ light:
               }
             }
             it[0] = Color(r, g, b);
-      # Red breathing after a failed pairing run.
+      # The two halves of the Cyber-Mashup as effects of their own.
+      # Double flash: two quick flashes, a fade, then a long pause. One cycle is 1400 ms.
+      - addressable_lambda:
+          name: "Pairing Double Flash"
+          update_interval: 16ms
+          lambda: |-
+            static float time_ms = 0.0f;
+            if (initial_run) time_ms = 0.0f;
+            time_ms += 16.0f;
+            float cycle_time = fmodf(time_ms, 1400.0f);
+            float g = 0.0f, b = 40.0f;
+            if (cycle_time < 80.0f) {             // flash 1
+              g = 255.0f * (cycle_time / 80.0f);
+              b = 255.0f;
+            } else if (cycle_time < 160.0f) {     // pause between the flashes (g = 0, b = 40)
+            } else if (cycle_time < 240.0f) {     // flash 2
+              g = 255.0f * ((cycle_time - 160.0f) / 80.0f);
+              b = 255.0f;
+            } else if (cycle_time < 600.0f) {     // fade out
+              float p = (cycle_time - 240.0f) / 360.0f;
+              g = 255.0f * (1.0f - p);
+              b = 255.0f - 215.0f * p;
+            }                                     // else: long dark pause (g = 0, b = 40)
+            it[0] = Color(0, g, b);
+      # Neon saw-tooth: indigo rest, a quick ramp up to cyan, a 50 ms fall back. One cycle is 800 ms.
+      - addressable_lambda:
+          name: "Pairing Neon Sawtooth"
+          update_interval: 16ms
+          lambda: |-
+            static float time_ms = 0.0f;
+            if (initial_run) time_ms = 0.0f;
+            time_ms += 16.0f;
+            float cycle_time = fmodf(time_ms, 800.0f);
+            float r = 40.0f, g = 0.0f, b = 150.0f;
+            if (cycle_time < 250.0f) {            // rise: indigo to cyan
+              float p = cycle_time / 250.0f;
+              r = 40.0f * (1.0f - p);
+              g = 200.0f * p;
+              b = 150.0f + 105.0f * p;
+            } else if (cycle_time < 300.0f) {     // fall: back to indigo
+              float p = (cycle_time - 250.0f) / 50.0f;
+              r = 40.0f * p;
+              g = 200.0f * (1.0f - p);
+              b = 255.0f - 105.0f * p;
+            }                                     // else: indigo rest
+            it[0] = Color(r, g, b);
+      # Red breathing after a failed pairing run. Ends itself after five seconds.
       - addressable_lambda:
           name: "Pairing Failed"
           update_interval: 16ms
           lambda: |-
             static float progress = 0.0f;
+            static float time_ms = 0.0f;
+            if (initial_run) {
+              progress = 0.0f;
+              time_ms = 0.0f;
+            }
+            time_ms += 16.0f;
+            if (time_ms >= 5000.0f) {
+              auto call = id(pair_led).turn_off();
+              call.set_transition_length(0);
+              call.perform();
+              return;
+            }
             progress += 0.03f;
             if (progress > 6.28318f) progress = 0.0f;
             float b = (sinf(progress) + 1.0f) / 2.0f;

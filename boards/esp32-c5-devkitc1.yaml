@@ -2,11 +2,6 @@
 # Uses the onboard WS2812 (GPIO27) as status LED and the BOOT button (GPIO28) as the
 # pair button, so the bridge works on the bare devkit without any extra parts.
 
-esphome:
-  platformio_options:
-    board_build.flash_mode: dio
-    board_build.flash_size: 8MB
-
 esp32:
   board: esp32-c5-devkitc1-n8r4
   flash_size: 8MB
@@ -17,6 +12,7 @@ esp32:
       CONFIG_BT_BLUEDROID_ENABLED: "n"
     advanced:
       enable_ota_rollback: false
+      flash_chip: generic  # saves IRAM
 
 psram:
   mode: quad
@@ -34,7 +30,7 @@ light:
     name: "Status LED"
     pin: GPIO27
     num_leds: 1
-    rgb_order: GRB
+    channel_colors: GRB
     chipset: ws2812
     # Housekeeping, not something to switch from Home Assistant.
     entity_category: diagnostic
