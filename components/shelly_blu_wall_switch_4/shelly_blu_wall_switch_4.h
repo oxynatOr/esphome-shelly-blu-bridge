@@ -57,7 +57,8 @@ class ShellyBluWallSwitch4 : public shelly_blu_bridge::ShellyBluButton {
   // Outside pairing mode the device drops the connection with reason 0x05 (seen on hardware), and in
   // pairing mode it advertises flags 0x0011 about every 0.7 s (capture), so wait for that flag first.
   const shelly_blu_bridge::ProvisioningProfile &profile() const override {
-    static const shelly_blu_bridge::ProvisioningProfile p{.requires_pairing_mode = true};
+    static const shelly_blu_bridge::ProvisioningProfile p{.requires_pairing_mode = true,
+                                                          .press_gate_blocks_connect = false};
     return p;
   }
 

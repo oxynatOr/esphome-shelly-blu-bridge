@@ -99,6 +99,11 @@ struct ProvisioningProfile {
   bool info_requires_encryption = false;
   // Non-null for the models above that wait for button activity before the bond.
   const ProvisioningGate *gate = nullptr;
+  // While a config request (buzzer, beacon, multiclick, device info, ...) waits for its press, the bridge
+  // does not connect on a plain advertisement: only the press, or a frame it cannot read (the device is
+  // awake), releases the gate. A model that is reachable on its own (the H&T beacons every 60 s) sets
+  // this to false and connects as soon as it can, as before.
+  bool press_gate_blocks_connect = true;
 };
 
 class ShellyBluButton : public ShellyBluBtHomeDevice, public DeviceSettingsSession {
@@ -152,6 +157,8 @@ class ShellyBluButton : public ShellyBluBtHomeDevice, public DeviceSettingsSessi
     if (waiting_for_prov_press_) return false;
     // Parked before the bond until the device shows a sign of life (see ProvisioningGate).
     if (waiting_for_provisioning_press_) return false;
+    // A config request waits for its press (see ProvisioningProfile::press_gate_blocks_connect).
+    if (waiting_for_button_press_ && profile().press_gate_blocks_connect) return false;
     // Outside pairing mode the device accepts the connection and drops it again within
     // ~100 ms (status 19), so connecting before the flag shows up only burns the bond.
     if (waiting_for_pairing_mode_) return false;
@@ -481,6 +488,8 @@ class ShellyBluButton : public ShellyBluBtHomeDevice, public DeviceSettingsSessi
   // For a model's on_bthome_data(): when the device shows activity while the gate waits, connect. Returns
   // true when the advertisement was used up by that and needs no further handling.
   bool consume_prov_gate_(const BtHomeData &data);
+  // The press a config request waited for has arrived (or the device showed it is awake): connect.
+  void release_config_gate_();
   static bool has_any_button_activity_(const BtHomeData &data);
   void start_gated_provisioning_();
   void cancel_pairing_mode_wait_();

@@ -112,6 +112,13 @@ class ShellyBluHt : public shelly_blu_bridge::ShellyBluButton {
   void publish_info_();
   void start_info_read_(bool uuid16, uint16_t uuid16_value, const uint8_t *uuid128_le, SettingsStep which);
 
+  // The H&T beacons every 60 s, so a settings request does not wait for the press: whichever comes first
+  // (the press or the next beacon) connects.
+  const shelly_blu_bridge::ProvisioningProfile &profile() const override {
+    static const shelly_blu_bridge::ProvisioningProfile p{.press_gate_blocks_connect = false};
+    return p;
+  }
+
   // No gate on the pairing-mode flag (0x0011): in live tests the H&T sends it too rarely and
   // too briefly for the bridge to see it (2 of 106 frames in the capture, absent in a 2 minute
   // hold), so waiting for it stalled provisioning. The bridge connects directly instead.

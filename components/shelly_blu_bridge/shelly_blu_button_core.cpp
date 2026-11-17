@@ -404,6 +404,22 @@ bool ShellyBluButton::on_status_19_disconnect() {
   return false;
 }
 
+void ShellyBluButton::release_config_gate_() {
+  action_done_("button press received, applying the change");
+  waiting_for_button_press_ = false;
+  this->cancel_timeout("config_button_press_timeout");
+  this->cancel_timeout("multiclick_button_press_timeout");
+  this->cancel_timeout("read_device_info_button_press_timeout");
+
+  ESP_LOGD(TAG, "config: phase=%s needs_encryption=%d",
+           config_phase_to_str((uint8_t) config_phase_), needs_encryption() ? 1 : 0);
+
+  uint32_t before_request = millis();
+  bridge_->request_connection(this);
+  uint32_t after_request = millis();
+  ESP_LOGD(TAG, "state: request_connection_ms=%u", (unsigned) (after_request - before_request));
+}
+
 void ShellyBluButton::on_bthome_data(const BtHomeData &data) {
   if (data.mic_failed) {
     // The frame did not verify: almost always a key that does not belong to this device. Say so once,
@@ -412,6 +428,13 @@ void ShellyBluButton::on_bthome_data(const BtHomeData &data) {
       ESP_LOGW(TAG, "announce: decrypt_failed reason=mic_mismatch");
       ESP_LOGW(TAG, "hint: encryption_key does not match this device — read it from the device "
                     "(read_button / provisioning) or factory reset it");
+    }
+    // With the wrong key the press itself cannot be read, but a frame at all means the device is awake.
+    // Without this a hard press gate would never open for a device whose key is stale.
+    if (waiting_for_button_press_ && config_phase_ != ButtonConfigPhase::NONE && profile().press_gate_blocks_connect) {
+      ESP_LOGD(TAG, "config: %s: frame without a readable event, taking it as the press",
+               config_phase_to_str((uint8_t) config_phase_));
+      release_config_gate_();
     }
     return;
   }
@@ -446,19 +469,7 @@ void ShellyBluButton::on_bthome_data(const BtHomeData &data) {
     }
 
     ESP_LOGD(TAG, "config: %s press detected", config_phase_to_str((uint8_t) config_phase_));
-    action_done_("button press received, applying the change");
-    waiting_for_button_press_ = false;
-    this->cancel_timeout("config_button_press_timeout");
-    this->cancel_timeout("multiclick_button_press_timeout");
-    this->cancel_timeout("read_device_info_button_press_timeout");
-
-    ESP_LOGD(TAG, "config: phase=%s needs_encryption=%d",
-             config_phase_to_str((uint8_t) config_phase_), needs_encryption() ? 1 : 0);
-
-    uint32_t before_request = millis();
-    bridge_->request_connection(this);
-    uint32_t after_request = millis();
-    ESP_LOGD(TAG, "state: request_connection_ms=%u", (unsigned) (after_request - before_request));
+    release_config_gate_();
     return;
   }
 
