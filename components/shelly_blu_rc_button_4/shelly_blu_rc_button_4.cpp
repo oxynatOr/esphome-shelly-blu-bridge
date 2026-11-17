@@ -121,6 +121,9 @@ const char *ShellyBluRcButton4::event_to_str_(uint8_t event_code) {
     case 0x80:
       return "hold";
     case 0xFE:
+      // On this model 0xFE is a release event and has its own YAML key (on_button_N_release). On the
+      // other models 0xFE is the hold of firmware older than 1.0.20 (ShellyBluButton::ButtonEvent::HOLD_LEGACY).
+      // Unverified against an RC Button 4 capture; do not unify the two meanings without one.
       return "release";
     case 0x05:
       return "long_double_press";

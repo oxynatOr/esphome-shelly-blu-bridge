@@ -34,6 +34,9 @@ class ShellyBluDoorWindow : public shelly_blu_bridge::ShellyBluButton {
   void set_rotation_sensor(sensor::Sensor *s) { rotation_sensor_ = s; }
   void set_counter_sensor(sensor::Sensor *s) { counter_sensor_ = s; }
   void set_mic_failures_sensor(sensor::Sensor *s) { mic_failures_sensor_ = s; }
+  // Hides the base setter on purpose: the firmware comes from the BTHome device-id frame. With the base
+  // sensor set, every connection would also start a firmware read, and this device refuses connections
+  // outside pairing mode.
   void set_firmware_version_sensor(text_sensor::TextSensor *s) { firmware_sensor_ = s; }
 
   // event_code: 0x01 press, 0x80 hold. A hold reported as 0xFE by firmware older than
