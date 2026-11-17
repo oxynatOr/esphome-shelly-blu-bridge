@@ -30,6 +30,9 @@ void ShellyBluButton::trigger_time_sync() {
   ESP_LOGI(TAG, "config: time_sync requested timestamp=%u", (unsigned) now.timestamp);
 
   this->start_task_(&time_sync_task_, ButtonConfigPhase::SYNC_TIME);
+  announce_notice_("SYNCING THE CLOCK", "the bridge connects to the device now, this can take a few seconds",
+                   "the device clock is set to the current time");
+  publish_prov_status_("Syncing time");
   this->bridge_->request_connection(this);
 }
 
@@ -43,6 +46,7 @@ bool ShellyBluButton::start_task_(ShellyBluTask *task, ButtonConfigPhase phase) 
 void ShellyBluButton::task_done(ShellyBluTask *task, bool ok) {
   runner_.finish(task);
   config_phase_ = ButtonConfigPhase::NONE;
+  publish_prov_status_("Idle");
 }
 
 void ShellyBluButton::task_settings_changed() { save_state_cache_(); }
@@ -67,6 +71,9 @@ void ShellyBluButton::trigger_locate() {
     ESP_LOGW(TAG, "announce: locate: busy reason=other_operation_in_progress");
     return;
   }
+  announce_notice_("LOCATING THE DEVICE", "the bridge connects now, this can take a few seconds",
+                   "the device then beeps and blinks for about 30 seconds");
+  publish_prov_status_("Locating");
   this->bridge_->request_connection(this);
 }
 
@@ -81,6 +88,9 @@ void ShellyBluButton::trigger_factory_reset() {
   // The device goes back to its factory PIN, so anything we remembered is now wrong.
   remember_passkey_(0);
   this->start_task_(&factory_reset_task_, ButtonConfigPhase::FACTORY_RESET);
+  announce_notice_("FACTORY RESET", "the bridge connects now and resets the device, this cannot be undone",
+                   "afterwards the device has to be paired again");
+  publish_prov_status_("Factory reset");
   this->bridge_->request_connection(this);
 }
 
@@ -93,6 +103,9 @@ void ShellyBluButton::trigger_bthome_sample_read() {
   }
   ESP_LOGI(TAG, "announce: bthome_sample: requested");
   this->start_task_(&sample_read_task_, ButtonConfigPhase::BTHOME_SAMPLE);
+  announce_notice_("READING THE BTHOME SAMPLE", "the bridge connects now, this can take a few seconds",
+                   "the raw payload is published as hex");
+  publish_prov_status_("Reading sample");
   this->bridge_->request_connection(this);
 }
 

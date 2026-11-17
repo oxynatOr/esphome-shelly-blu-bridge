@@ -510,6 +510,9 @@ class ShellyBluButton : public ShellyBluBtHomeDevice, public DeviceSettingsSessi
   // The banner. headline goes out at ERROR so it is red and unmissable; the frame and the
   // explanation stay at WARN so a single pending action does not flood error filters.
   // line1/line2 may be nullptr. Arms the reminder interval until the action arrives.
+  // The same frame as a banner, for a flow that needs nothing from the user (time sync, locate, ...): no
+  // countdown, no reminder. It says what the bridge is about to do, because connecting can take seconds.
+  void announce_notice_(const char *headline, const char *line1, const char *line2);
   void announce_action_(const char *headline, const char *short_headline, const char *line1,
                         const char *line2, uint32_t timeout_ms, uint8_t step);
   // Called by the reminder interval and when the action arrives.
@@ -534,7 +537,7 @@ class ShellyBluButton : public ShellyBluBtHomeDevice, public DeviceSettingsSessi
   // variable (the key, the attempt count) is read from members when the line is printed.
   // A ring rather than a single slot because a step and its banner are queued back to
   // back and would otherwise overwrite each other before the loop runs.
-  enum class AnnounceKind : uint8_t { STEP, BANNER, REMINDER, ABORT, CONFIG_ABORT, DONE, CONFIG_DONE, HINT };
+  enum class AnnounceKind : uint8_t { STEP, BANNER, NOTICE, REMINDER, ABORT, CONFIG_ABORT, DONE, CONFIG_DONE, HINT };
   struct AnnounceMsg {
     const char  *a    = nullptr;  // step label / headline / reason
     const char  *b    = nullptr;  // detail / first explanation line / hint

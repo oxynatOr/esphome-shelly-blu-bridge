@@ -116,6 +116,16 @@ void ShellyBluButton::flush_announcements_() {
         ESP_LOGW(TAG, "%s", FRAME);
         break;
 
+      case AnnounceKind::NOTICE:
+        ESP_LOGW(TAG, "%s", FRAME);
+        ESP_LOGE(TAG, "   >>>  %s  <<<", m.a);
+        if (m.b != nullptr)
+          ESP_LOGW(TAG, "   %s", m.b);
+        if (m.c != nullptr)
+          ESP_LOGW(TAG, "   %s", m.c);
+        ESP_LOGW(TAG, "%s", FRAME);
+        break;
+
       case AnnounceKind::REMINDER:
         ESP_LOGE(TAG, ">>> %s <<< %us left", m.a, m.num);
         break;
@@ -217,6 +227,15 @@ void ShellyBluButton::announce_action_(const char *headline, const char *short_h
     r.num = (uint16_t) (left_ms / 1000);
     queue_announce_(r);
   });
+}
+
+void ShellyBluButton::announce_notice_(const char *headline, const char *line1, const char *line2) {
+  AnnounceMsg m;
+  m.kind = AnnounceKind::NOTICE;
+  m.a = headline;
+  m.b = line1;
+  m.c = line2;
+  queue_announce_(m);
 }
 
 void ShellyBluButton::cancel_action_reminder_() {
