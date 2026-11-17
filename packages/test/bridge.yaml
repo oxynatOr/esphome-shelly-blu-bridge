@@ -1,0 +1,28 @@
+# Test package: the bridge with everything switched on
+# The pair button and its status, the pairing triggers logged, and DEBUG for the Shelly BLU tags.
+#
+#   packages:
+#     bridge: !include packages/test/bridge.yaml
+
+logger:
+  logs:
+    shelly_blu_bridge: INFO
+    shelly_blu_btn: DEBUG
+
+shelly_blu_bridge:
+  id: ble_bridge
+
+  # One button for "pair whatever device is asking": it opens a window in which the first device that
+  # advertises pairing mode is provisioned.
+  pair_button:
+    id: shelly_blu_pair_button
+    name: "Pair a Shelly BLU device"
+  pairing_status:
+    name: "BLU Pairing"
+
+  on_pairing_started:
+    - logger.log: "pairing started"
+  on_pairing_success:
+    - logger.log: "pairing ok"
+  on_pairing_failed:
+    - logger.log: "pairing failed"

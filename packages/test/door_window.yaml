@@ -1,0 +1,86 @@
+# Test package: Door/Window
+# Every entity of the model is switched on, the pressable ones first. Meant for the bench, not for daily
+# use: it contains destructive buttons (factory reset) and one that writes the bindkey to the log.
+#
+#   packages:
+#     time: !include ../packages/time.yaml      # only where the model has a time sync
+#     dw: !include
+#       file: packages/test/door_window.yaml
+#       vars:
+#         slug: dw
+#         name: Door/Window                 # name of the device in Home Assistant
+#         mac: "AA:BB:CC:00:00:01"
+#
+# `area` (optional) as in the normal packages. Each device is its own sub-device in Home Assistant.
+esphome:
+  devices:
+    - id: ${slug}_device
+      name: "${name}"
+      area_id: ${area}
+
+logger:
+  logs:
+    shelly_blu_btn: DEBUG
+    shelly_blu_dw: DEBUG
+
+shelly_blu_door_window:
+  - id: ${slug}
+    bridge_id: ble_bridge
+    mac_address: ${mac}
+
+    # --- Press these ---
+    provisioning_button:
+      name: "Start Provisioning"
+      device_id: ${slug}_device
+    bindkey_log_button:
+      name: "Bindkey to log"
+      device_id: ${slug}_device
+    read_button:
+      name: "Read Info"
+      device_id: ${slug}_device
+    beacon_switch:
+      name: "Beacon Mode"
+      device_id: ${slug}_device
+    bthome_sample_button:
+      name: "BTHome Sample"
+      device_id: ${slug}_device
+    factory_reset_button:
+      name: "Factory Reset"
+      device_id: ${slug}_device
+
+    # --- Look at these ---
+    provisioning_status:
+      name: "Provisioning"
+      device_id: ${slug}_device
+    window:
+      name: "Window"
+      device_id: ${slug}_device
+    illuminance:
+      name: "Illuminance"
+      device_id: ${slug}_device
+    rotation:
+      name: "Angle"
+      device_id: ${slug}_device
+    battery:
+      name: "Battery"
+      device_id: ${slug}_device
+    firmware_version:
+      name: "Firmware"
+      device_id: ${slug}_device
+    mic_failures:
+      name: "MIC Failures"
+      device_id: ${slug}_device
+    counter:
+      name: "Counter"
+      device_id: ${slug}_device
+    bthome_sample:
+      name: "BTHome Sample Value"
+      device_id: ${slug}_device
+
+    # --- Events (log lines, so a press shows up in the log) ---
+    on_button_press:
+      then:
+        - logger.log: "press"
+    on_button_hold:
+      then:
+        - logger.log: "hold"

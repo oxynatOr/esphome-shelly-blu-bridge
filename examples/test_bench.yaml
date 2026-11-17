@@ -1,0 +1,54 @@
+# Shelly BLU Bridge test bench: one of every model with every pressable entity switched on.
+#
+# For trying things out on the bench: it has destructive buttons (factory reset) and one that
+# writes a bindkey to the log. Change the MACs (keep one block per device you own, delete the rest).
+# A device that does not exist just stays unavailable.
+#
+# Copy this file next to your secrets.yaml (see ../secrets.yaml.example).
+
+substitutions:
+  devicename: "shelly-blu-testbench"
+  friendly_name: Shelly BLU Test Bench
+  timezone: Europe/Berlin
+
+# Use the components straight from GitHub. For a checkout of this repository use
+#   source: { type: local, path: ../components }
+external_components:
+  - source: github://oxynatOr/esphome-shelly-blu-bridge@main
+    components:
+      - shelly_blu_bridge
+      - shelly_blu_button1
+      - shelly_blu_button_tough_1
+      - shelly_blu_door_window
+      - shelly_blu_ht
+      - shelly_blu_rc_button_4
+      - shelly_blu_remote_control_zb
+      - shelly_blu_wall_switch_4
+
+packages:
+  board: !include ../boards/esp32-c5-devkitc1.yaml
+  base: !include ../packages/base.yaml
+  time: !include ../packages/time.yaml
+  bridge: !include ../packages/test/bridge.yaml
+
+  button1: !include
+    file: ../packages/test/button1.yaml
+    vars: { slug: b1, name: Test Button1, mac: "AA:BB:CC:00:00:01" }
+  tough: !include
+    file: ../packages/test/button_tough_1.yaml
+    vars: { slug: tough, name: Test Button Tough, mac: "AA:BB:CC:00:00:02" }
+  door_window: !include
+    file: ../packages/test/door_window.yaml
+    vars: { slug: dw, name: Test Door Window, mac: "AA:BB:CC:00:00:03" }
+  ht: !include
+    file: ../packages/test/ht.yaml
+    vars: { slug: ht, name: Test H&T, mac: "AA:BB:CC:00:00:04" }
+  rc4: !include
+    file: ../packages/test/rc_button_4.yaml
+    vars: { slug: rc4, name: Test RC4, mac: "AA:BB:CC:00:00:05" }
+  zb: !include
+    file: ../packages/test/remote_control_zb.yaml
+    vars: { slug: zb, name: Test Remote ZB, mac: "AA:BB:CC:00:00:06" }
+  ws4: !include
+    file: ../packages/test/wall_switch_4.yaml
+    vars: { slug: ws4, name: Test Wall Switch 4, mac: "AA:BB:CC:00:00:07" }

@@ -1,0 +1,101 @@
+# Test package: Button1
+# Every entity of the model is switched on, the pressable ones first. Meant for the bench, not for daily
+# use: it contains destructive buttons (factory reset) and one that writes the bindkey to the log.
+#
+#   packages:
+#     time: !include ../packages/time.yaml      # only where the model has a time sync
+#     b1: !include
+#       file: packages/test/button1.yaml
+#       vars:
+#         slug: b1
+#         name: Button1                 # name of the device in Home Assistant
+#         mac: "AA:BB:CC:00:00:01"
+#
+# `area` (optional) as in the normal packages. Each device is its own sub-device in Home Assistant.
+esphome:
+  devices:
+    - id: ${slug}_device
+      name: "${name}"
+      area_id: ${area}
+
+logger:
+  logs:
+    shelly_blu_btn: DEBUG
+
+shelly_blu_button1:
+  - id: ${slug}
+    bridge_id: ble_bridge
+    mac_address: ${mac}
+    time_id: sntp_time
+
+    # --- Press these ---
+    provisioning_button:
+      name: "Start Provisioning"
+      device_id: ${slug}_device
+    bindkey_log_button:
+      name: "Bindkey to log"
+      device_id: ${slug}_device
+    device_info_button:
+      name: "Read Info"
+      device_id: ${slug}_device
+    multiclick_button:
+      name: "Cycle Multiclick Speed"
+      device_id: ${slug}_device
+    multiclick_select:
+      name: "Multiclick Speed"
+      device_id: ${slug}_device
+    buzzer_switch:
+      name: "Buzzer"
+      device_id: ${slug}_device
+    beacon_switch:
+      name: "Beacon Mode"
+      device_id: ${slug}_device
+    locate_button:
+      name: "Find"
+      device_id: ${slug}_device
+    time_sync_button:
+      name: "Sync Time"
+      device_id: ${slug}_device
+
+    # --- Look at these ---
+    provisioning_status:
+      name: "Provisioning"
+      device_id: ${slug}_device
+    battery:
+      name: "Battery"
+      device_id: ${slug}_device
+    firmware_version:
+      name: "Firmware"
+      device_id: ${slug}_device
+    model_number:
+      name: "Model"
+      device_id: ${slug}_device
+    bootloader_mac:
+      name: "Bootloader MAC"
+      device_id: ${slug}_device
+    multiclick_speed:
+      name: "Multiclick Speed Text"
+      device_id: ${slug}_device
+    max_clicks:
+      name: "Max Clicks"
+      device_id: ${slug}_device
+    status:
+      name: "Status Byte"
+      device_id: ${slug}_device
+
+    # --- Events (log lines, so a press shows up in the log) ---
+    on_press:
+      then:
+        - logger.log: "press"
+    on_double_press:
+      then:
+        - logger.log: "double press"
+    on_triple_press:
+      then:
+        - logger.log: "triple press"
+    on_long_press:
+      then:
+        - logger.log: "long press"
+    on_hold:
+      then:
+        - logger.log: "hold"

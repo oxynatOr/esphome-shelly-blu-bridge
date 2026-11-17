@@ -1,0 +1,103 @@
+# Test package: RC Button 4
+# Every entity of the model is switched on, the pressable ones first. Meant for the bench, not for daily
+# use: it contains destructive buttons (factory reset) and one that writes the bindkey to the log.
+#
+#   packages:
+#     time: !include ../packages/time.yaml      # only where the model has a time sync
+#     rc4: !include
+#       file: packages/test/rc_button_4.yaml
+#       vars:
+#         slug: rc4
+#         name: RC Button 4                 # name of the device in Home Assistant
+#         mac: "AA:BB:CC:00:00:01"
+#
+# `area` (optional) as in the normal packages. Each device is its own sub-device in Home Assistant.
+esphome:
+  devices:
+    - id: ${slug}_device
+      name: "${name}"
+      area_id: ${area}
+
+logger:
+  logs:
+    shelly_blu_btn: DEBUG
+
+shelly_blu_rc_button_4:
+  - id: ${slug}
+    bridge_id: ble_bridge
+    mac_address: ${mac}
+
+    # --- Press these ---
+    provisioning_button:
+      name: "Start Provisioning"
+      device_id: ${slug}_device
+    bindkey_log_button:
+      name: "Bindkey to log"
+      device_id: ${slug}_device
+    read_button:
+      name: "Read Info"
+      device_id: ${slug}_device
+    locate_button:
+      name: "Find"
+      device_id: ${slug}_device
+    beacon_switch:
+      name: "Beacon Mode"
+      device_id: ${slug}_device
+    multiclick_select:
+      name: "Multiclick Speed"
+      device_id: ${slug}_device
+    bthome_sample_button:
+      name: "BTHome Sample"
+      device_id: ${slug}_device
+    factory_reset_button:
+      name: "Factory Reset"
+      device_id: ${slug}_device
+
+    # --- Look at these ---
+    provisioning_status:
+      name: "Provisioning"
+      device_id: ${slug}_device
+    battery:
+      name: "Battery"
+      device_id: ${slug}_device
+    multiclick_speed:
+      name: "Multiclick Speed Text"
+      device_id: ${slug}_device
+    bthome_sample:
+      name: "BTHome Sample Value"
+      device_id: ${slug}_device
+
+    # --- Events (log lines, so a press shows up in the log) ---
+    on_button_1_press:
+      then:
+        - logger.log: "button 1 press"
+    on_button_1_hold:
+      then:
+        - logger.log: "button 1 hold"
+    on_button_2_press:
+      then:
+        - logger.log: "button 2 press"
+    on_button_2_hold:
+      then:
+        - logger.log: "button 2 hold"
+    on_button_3_press:
+      then:
+        - logger.log: "button 3 press"
+    on_button_3_hold:
+      then:
+        - logger.log: "button 3 hold"
+    on_button_4_press:
+      then:
+        - logger.log: "button 4 press"
+    on_button_4_hold:
+      then:
+        - logger.log: "button 4 hold"
+    on_button_1_double_press:
+      then:
+        - logger.log: "button 1 double press"
+    on_button_1_long_press:
+      then:
+        - logger.log: "button 1 long press"
+    on_button_1_release:
+      then:
+        - logger.log: "button 1 release"
