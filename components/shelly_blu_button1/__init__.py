@@ -15,7 +15,7 @@ from esphome.components.shelly_blu_bridge.shared import (
     ShellyBluButtonTimeSyncButton,
     ShellyBluButtonDeviceInfoButton,
 )
-from esphome.const import CONF_ID, CONF_NAME, CONF_TRIGGER_ID, ICON_BLUETOOTH, CONF_DEVICE, ENTITY_CATEGORY_DIAGNOSTIC
+from esphome.const import CONF_ID, CONF_NAME, CONF_TRIGGER_ID, ICON_BLUETOOTH, ENTITY_CATEGORY_DIAGNOSTIC
 
 # ---------------------------------------------------------------------------
 # Shelly BLU Button1 (SBBT-002C) — ESPHome component

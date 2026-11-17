@@ -309,9 +309,6 @@ int ShellyBluBridge::on_gap_event(struct ble_gap_event *event) {
       this->rx_poll_in_flight_ = false;
       this->rpc_read_in_flight_ = false;
 
-      // Cancel any active polling
-      this->cancel_interval("passive_encryption_poll");
-
       // Fail all pending RPCs
       for (auto &rpc : this->pending_rpcs_) {
         if (rpc.callback) rpc.callback(false, "");

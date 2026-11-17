@@ -43,18 +43,6 @@ static const char *const MULTICLICK_OPTIONS[6] = {
   "55 ms",
 };
 
-static uint8_t ui_multiclick_option_to_speed_index(uint8_t ui_index) {
-  if (ui_index > 5)
-    ui_index = 0;
-  return ui_index;
-}
-
-static uint8_t speed_index_to_ui_multiclick_option(uint8_t speed_index) {
-  if (speed_index > 5)
-    speed_index = 0;
-  return speed_index;
-}
-
 static std::string format_multiclick_speed(uint8_t speed_index) {
   if (speed_index >= 6)
     speed_index = 2;
@@ -360,10 +348,6 @@ void ShellyBluButton::on_connected() {
     on_device_settings_connected_();
   }
 
-  ESP_LOGD(TAG, "Firmware check: prov=%s config=%s sensor=%p read=%d",
-           prov_phase_to_str((uint8_t) prov_phase_), config_phase_to_str((uint8_t) config_phase_),
-           firmware_version_sensor_, firmware_version_read_ ? 1 : 0);
-
   if (prov_phase_ == ProvPhase::NONE && config_phase_ == ButtonConfigPhase::NONE) {
     if (firmware_version_sensor_ != nullptr && !firmware_version_read_) {
       ESP_LOGD(TAG, "device_info: auto_read_firmware start");
@@ -380,7 +364,6 @@ void ShellyBluButton::on_disconnected() {
   this->cancel_timeout("multiclick_verify_start");
   this->cancel_timeout("multiclick_verify_retry");
   this->cancel_timeout("multiclick_verify_watchdog");
-  this->cancel_timeout("max_clicks_button_press_timeout");
   this->cancel_timeout("device_info_wait");
   this->cancel_timeout("read_device_info_button_press_timeout");
 
@@ -542,7 +525,6 @@ void ShellyBluButton::on_bthome_data(const BtHomeData &data) {
       waiting_for_button_press_ = false;
       this->cancel_timeout("config_button_press_timeout");
       this->cancel_timeout("multiclick_button_press_timeout");
-      this->cancel_timeout("max_clicks_button_press_timeout");
       this->cancel_timeout("read_device_info_button_press_timeout");
       return;
     }
@@ -552,7 +534,6 @@ void ShellyBluButton::on_bthome_data(const BtHomeData &data) {
     waiting_for_button_press_ = false;
     this->cancel_timeout("config_button_press_timeout");
     this->cancel_timeout("multiclick_button_press_timeout");
-    this->cancel_timeout("max_clicks_button_press_timeout");
     this->cancel_timeout("read_device_info_button_press_timeout");
 
     ESP_LOGD(TAG, "config: phase=%s needs_encryption=%d",
@@ -702,8 +683,7 @@ void ShellyBluButton::publish_multiclick_entities_() {
   if (multiclick_speed_sensor_ != nullptr)
     multiclick_speed_sensor_->publish_state(format_multiclick_speed(multiclick_speed_));
   if (multiclick_select_entity_ != nullptr && multiclick_speed_ < 6) {
-    uint8_t ui_index = speed_index_to_ui_multiclick_option(multiclick_speed_);
-    multiclick_select_entity_->publish_state(MULTICLICK_OPTIONS[ui_index]);
+    multiclick_select_entity_->publish_state(MULTICLICK_OPTIONS[multiclick_speed_]);
   }
 }
 
@@ -721,7 +701,7 @@ void ShellyBluButtonMulticlickSelect::control(const std::string &value) {
 
   for (uint8_t i = 0; i < 6; i++) {
     if (value == MULTICLICK_OPTIONS[i]) {
-      device_->set_multiclick_speed(ui_multiclick_option_to_speed_index(i));
+      device_->set_multiclick_speed(i);
       return;
     }
   }

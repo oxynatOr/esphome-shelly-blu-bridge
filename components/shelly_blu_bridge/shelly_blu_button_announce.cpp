@@ -255,7 +255,7 @@ void ShellyBluButton::cancel_all_prov_timers_() {
 }
 
 void ShellyBluButton::abort_provisioning_(const char *reason, const char *hint) {
-  const uint8_t step = pending_action_step_ != 0 ? pending_action_step_ : 0;
+  const uint8_t step = pending_action_step_;
   const char *phase = prov_phase_to_str((uint8_t) prov_phase_);
 
   cancel_all_prov_timers_();

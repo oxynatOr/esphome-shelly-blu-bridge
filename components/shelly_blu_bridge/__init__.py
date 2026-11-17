@@ -34,7 +34,6 @@ ShellyBluPairButton = shelly_blu_ns.class_(
 RpcCallAction = shelly_blu_ns.class_("RpcCallAction", automation.Action)
 WifiSetupAction = shelly_blu_ns.class_("WifiSetupAction", RpcCallAction)
 
-CONF_BRIDGE_ID = "bridge_id"
 CONF_MAC = "mac"
 CONF_METHOD = "method"
 CONF_PARAMS = "params"
@@ -55,9 +54,7 @@ CONF_THREAD_CHECKS = "thread_checks"
 
 DOMAIN = "shelly_blu_bridge"
 
-# Re-export so dependents can keep importing it from the package root.
 from . import shared  # noqa: E402
-from .shared import validate_encryption_key  # noqa: E402,F401
 
 CONFIG_SCHEMA = cv.Schema(
     {

@@ -72,7 +72,6 @@ class ShellyBluBridge;
 
 // Flags block (0x01) of the Allterco manufacturer data. Bit 4 is set while the device
 // advertises in pairing mode; see local/_logs/Shelly BLU Door Window/SPEC.md section 3.
-inline constexpr uint16_t SHELLY_ADV_FLAG_DISCOVERABLE  = 0x0001;
 inline constexpr uint16_t SHELLY_ADV_FLAG_PAIRING_MODE  = 0x0010;
 
 // Model ids from block 0x0B of the same manufacturer data. Transcribed from the verified
@@ -401,7 +400,6 @@ class ShellyBluBridge : public Component {
 
   // NimBLE state
   uint16_t conn_handle_ = 0xFFFF;
-  uint32_t connection_generation_ = 0;  // Incremented each connection to detect stale callbacks
   volatile bool nimble_synced_ = false;
   volatile bool scan_active_ = false;
   uint16_t negotiated_mtu_ = 23;

@@ -73,7 +73,8 @@ struct BleCharDiscoveryJob {
 // Passive BLE device — receives button events via BTHome advertisements.
 // No active BLE connection is needed for normal operation.
 //
-// Supported devices: Shelly BLU Button1 (SBBT-002C)
+// Base of every Shelly BLU device that advertises BTHome and can be provisioned (Button1 itself
+// is this class; the other models derive from it).
 //
 // BTHome advertisement objects:
 //   0x00 packet_id  — rolling counter (used for deduplication)
@@ -333,7 +334,6 @@ class ShellyBluButton : public ShellyBluDevice, public Component {
   // Passkey:        0ffb7104-860c-49ae-8989-1f946d5f6c03
   // Encryption Key: eb0fb41b-af4b-4724-a6f9-974f55aba81a
   // Multiclick:     35c8a5e2-1cac-4b03-8386-eb6846a1776e
-  // Max Clicks:     reserved/undocumented on current firmware (intentionally disabled)
   // Buzzer Enable:  dd78bf35-7680-484e-ad86-1bc1e7738e14
   // Beacon Mode:    cb9e957e-952d-4761-a7e1-4416494a5bfa
   // Locate Trigger: 5b026510-4088-c297-46d8-be6c736a087b
@@ -342,16 +342,10 @@ class ShellyBluButton : public ShellyBluDevice, public Component {
   static const uint8_t UUID_PASSKEY_LE[16];
   static const uint8_t UUID_ENC_KEY_LE[16];
   static const uint8_t UUID_MULTICLICK_SPEED_LE[16];
-  static const uint8_t UUID_MAX_CLICKS_LE[16];
   static const uint8_t UUID_BUZZER_ENABLE_LE[16];
   static const uint8_t UUID_BEACON_MODE_LE[16];
   static const uint8_t UUID_LOCATE_TRIGGER_LE[16];
   static const uint8_t UUID_DEVICE_TIME_LE[16];
-  static const uint8_t UUID_FIRMWARE_VERSION_LE[16];
-
-  // Shelly Config Service (from BLE analysis)
-  // Service:        de8a5aac-a99b-c315-0c80-60d4cbb51225
-  static const uint8_t UUID_SHELLY_CONFIG_SERVICE_LE[16];
 
   // Factory Reset:  b0a7e40f-2b87-49db-801c-eb3686a24bdb
   // BTHome Sample:  d52246df-98ac-4d21-be1b-70d5f66a5ddb
@@ -371,7 +365,6 @@ class ShellyBluButton : public ShellyBluDevice, public Component {
   void on_time_write_complete(bool success);
 
   void on_firmware_version_read(bool success, const uint8_t *data, uint16_t len);
-  uint16_t firmware_version_char_handle_ = 0x0014;  // Standard BLE Device Info Service handle
 
   // Device info read callbacks (must be public for static C callbacks)
   void on_jwt_part1_read(bool success, const uint8_t *data, uint16_t len);
@@ -500,12 +493,12 @@ class ShellyBluButton : public ShellyBluDevice, public Component {
 
   sensor::Sensor *battery_sensor_ = nullptr;
   text_sensor::TextSensor *firmware_version_sensor_ = nullptr;
-  text_sensor::TextSensor *model_number_sensor_ = nullptr;      // NEW: Model from JWT
-  text_sensor::TextSensor *bootloader_mac_sensor_ = nullptr;    // NEW: Bootloader MAC
-  text_sensor::TextSensor *multiclick_speed_sensor_ = nullptr;  // NEW: Multiclick speed display
+  text_sensor::TextSensor *model_number_sensor_ = nullptr;      // Model from JWT
+  text_sensor::TextSensor *bootloader_mac_sensor_ = nullptr;    // Bootloader MAC
+  text_sensor::TextSensor *multiclick_speed_sensor_ = nullptr;  // Multiclick speed display
   select::Select *multiclick_select_entity_ = nullptr;
-  text_sensor::TextSensor *max_clicks_sensor_ = nullptr;        // NEW: Max clicks (3 or 5)
-  text_sensor::TextSensor *status_sensor_ = nullptr;            // NEW: Status byte
+  text_sensor::TextSensor *max_clicks_sensor_ = nullptr;        // Max clicks (3 or 5)
+  text_sensor::TextSensor *status_sensor_ = nullptr;            // Status byte
   switch_::Switch *buzzer_switch_entity_ = nullptr;
   switch_::Switch *beacon_switch_entity_ = nullptr;
   text_sensor::TextSensor *bthome_sample_sensor_ = nullptr;  // Raw BTHome sample (hex)
@@ -552,7 +545,6 @@ class ShellyBluButton : public ShellyBluDevice, public Component {
   // must not be mistaken for a failed bond — doing so used to tear down the gate and leave
   // the flow stuck with no timer. Models with their own gate widen this.
   virtual bool prov_gate_active_() const { return waiting_for_pairing_mode_; }
-  bool is_waiting_for_pairing_mode_() const { return waiting_for_pairing_mode_; }
   void cancel_pairing_mode_wait_();
   // The model-specific wording of the very first step. Returns the headline shown in the
   // banner (e.g. "HOLD THE BUTTON ON THE DEVICE NOW") plus up to two explanatory lines.

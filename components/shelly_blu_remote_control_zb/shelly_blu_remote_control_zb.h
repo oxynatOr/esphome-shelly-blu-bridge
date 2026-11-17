@@ -62,7 +62,7 @@ class ShellyBluRemoteControlZb : public shelly_blu_bridge::ShellyBluButton {
   bool passkey_write_without_response_() const override { return true; }
   // NOTE: MITM/authenticated bonding was tried and REJECTED by the device with SMP
   // "Pairing Not Supported" (status=1285). This device is Just-Works only → do NOT
-  // override needs_authenticated_bond() (stays false).
+  // request an authenticated bond.
 };
 
 class ShellyBluRemoteControlZbEventTrigger : public Trigger<> {
