@@ -219,7 +219,14 @@ CONFIG_SCHEMA = cv.Schema(
     }
 ).extend(cv.COMPONENT_SCHEMA)
 CONFIG_SCHEMA = CONFIG_SCHEMA.extend(shared.PAIRING_TRIGGER_SCHEMA)
-CONFIG_SCHEMA = cv.All(CONFIG_SCHEMA, shared.validate_distinct_passkeys)
+# read_button/device_info_button and multiclick_speed/multiclick_speed_sensor are aliases of each other; to_code
+# took one and silently dropped the other when both were set.
+CONFIG_SCHEMA = cv.All(
+    CONFIG_SCHEMA,
+    cv.has_at_most_one_key(CONF_READ_BUTTON, CONF_DEVICE_INFO_BUTTON),
+    cv.has_at_most_one_key(CONF_MULTICLICK_SPEED, CONF_MULTICLICK_SPEED_SENSOR),
+    shared.validate_distinct_passkeys,
+)
 
 
 async def to_code(config):
