@@ -1,18 +1,30 @@
 #!/bin/sh
 # Runs inside the ESPHome image. Started by docker/check.sh or docker/check.ps1.
 #
-#   run-checks.sh [test|config|compile|all] [--all-examples]
+#   run-checks.sh [test|config|compile|all] [--all-examples] [label]
+#   run-checks.sh gen [label]          generated main.cpp of every example -> /build/gen/<label>/
+#   run-checks.sh compare <a> <b>      diff of two labels: main.cpp and the RAM/Flash lines
 #
 # The repository is mounted read-only at /work. Everything happens in a copy under /tmp/repo, so
 # the examples can point at the local components and get placeholder secrets without touching
 # the checkout. Build output and toolchains live in the volumes behind /build and /cache.
+#
+# `label` (default "current") names a snapshot kept in the build volume, so a refactor can be
+# compared with its baseline: run `gen before` and `compile --all-examples before` on the old
+# tree, the same with `after` on the new one, then `compare before after`.
 set -eu
 
 STAGE=${1:-all}
 [ $# -gt 0 ] && shift
 ALL_EXAMPLES=0
+LABEL=current
+LABEL_B=
 for arg in "$@"; do
-  [ "$arg" = "--all-examples" ] && ALL_EXAMPLES=1
+  case "$arg" in
+    --all-examples) ALL_EXAMPLES=1 ;;
+    --*) ;;
+    *) if [ "$LABEL" = current ]; then LABEL=$arg; else LABEL_B=$arg; fi ;;
+  esac
 done
 
 # Compiled by default: one classic ESP32 and one RISC-V target.
@@ -41,7 +53,12 @@ fi
 
 cd "$REPO"
 sed -i 's#source: github://oxynatOr/esphome-shelly-blu-bridge@main#source: { type: local, path: ../components }#' examples/*.yaml
-KEY=$(python3 -c 'import base64,os;print(base64.b64encode(os.urandom(32)).decode())')
+if [ "$STAGE" = gen ]; then
+  # A fixed key keeps the generated code reproducible, so two runs can be compared byte for byte.
+  KEY="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
+else
+  KEY=$(python3 -c 'import base64,os;print(base64.b64encode(os.urandom(32)).decode())')
+fi
 cat > examples/secrets.yaml <<EOF
 wifi_ssid: "test"
 wifi_password: "testtest123"
@@ -114,7 +131,56 @@ if [ "$STAGE" = compile ] || [ "$STAGE" = all ]; then
         ;;
     esac
     run_step "compile:$n" sh -c "cd examples && esphome compile $n.yaml"
+    # Keep the size lines of the build, so a later run can be compared against them.
+    mkdir -p "/build/sizes/$LABEL"
+    grep -hE '^(RAM|Flash):' "$LOGS/compile:$n.log" > "/build/sizes/$LABEL/$n.txt" 2>/dev/null || true
   done
+fi
+
+# The C++ ESPHome generates for each example, without compiling it. Shows whether a change on
+# the Python side altered what ends up in the firmware.
+if [ "$STAGE" = gen ]; then
+  mkdir -p "/build/gen/$LABEL"
+  for n in $(example_list); do
+    # A fresh data dir per example: ESPHome leaves main.cpp alone when nothing changed, so a
+    # shared one would hide it from the lookup below.
+    work="/build/gen-work/$LABEL/$n"
+    rm -rf "$work"
+    run_step "gen:$n" sh -c "cd examples && ESPHOME_DATA_DIR=$work esphome compile --only-generate $n.yaml"
+    main=$(find "$work" -name main.cpp 2>/dev/null | head -n 1)
+    if [ -n "$main" ]; then
+      cp "$main" "/build/gen/$LABEL/$n.cpp"
+    else
+      echo "no main.cpp found for $n"
+      failed=1
+    fi
+  done
+fi
+
+if [ "$STAGE" = compare ]; then
+  if [ -z "$LABEL_B" ]; then
+    echo "usage: run-checks.sh compare <label-a> <label-b>"
+    exit 2
+  fi
+  differ=0
+  for kind in gen sizes; do
+    for a in /build/$kind/$LABEL/*; do
+      [ -e "$a" ] || continue
+      f=$(basename "$a")
+      b=/build/$kind/$LABEL_B/$f
+      if [ ! -e "$b" ]; then
+        echo "only in $LABEL: $kind/$f"
+      elif cmp -s "$a" "$b"; then
+        echo "same:    $kind/$f"
+      else
+        echo "DIFFERS: $kind/$f"
+        differ=1
+        diff "$a" "$b" | head -n 40
+      fi
+    done
+  done
+  [ "$differ" = 0 ] && echo "No differences between $LABEL and $LABEL_B."
+  exit "$differ"
 fi
 
 echo
