@@ -105,3 +105,24 @@ shelly_blu_button_tough_1:
     #   then:
     #     - logger.log: "press"
     # on_double_press / on_triple_press / on_long_press / on_hold work the same way.
+
+    # ---- Complete the model: every other entity the component offers. -----------------------
+    # The ones that change or reveal something important stay commented: switch them on when you need them.
+    provisioning_status:
+      name: "Provisioning"
+      device_id: ${slug}_device
+    multiclick_select:
+      name: "Multiclick Speed"
+      device_id: ${slug}_device
+    buzzer_level_button:
+      name: "Buzzer Level"
+      device_id: ${slug}_device
+    # Reads the latest raw BTHome payload from the device into the sensor below.
+    # bthome_sample_button:
+    #   name: "BTHome Sample"
+    #   device_id: ${slug}_device
+    # bthome_sample:
+    #   name: "BTHome Sample Value"
+    #   device_id: ${slug}_device
+    # Writes new passkeys and a new key during provisioning (7 phases). Off by default.
+    # dynamic_key_rotation: true

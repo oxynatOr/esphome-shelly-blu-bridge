@@ -109,3 +109,25 @@ shelly_blu_ht:
     # on_button_hold:
     #   then:
     #     - logger.log: "button hold"
+
+    # ---- Complete the model: every other entity the component offers. -----------------------
+    # The ones that change or reveal something important stay commented: switch them on when you need them.
+    # Encryption counter: restarts at 0 when the device reboots.
+    counter:
+      name: "Counter"
+      device_id: ${slug}_device
+    # Writes the stored bindkey to the log, in full, without connecting to the device. The log then holds a secret: do not post it.
+    # bindkey_log_button:
+    #   name: "Bindkey to log"
+    #   device_id: ${slug}_device
+    # Resets the device to factory settings and forgets its keys: it has to be paired again.
+    # factory_reset_button:
+    #   name: "Factory Reset"
+    #   device_id: ${slug}_device
+    # Reads the latest raw BTHome payload from the device into the sensor below.
+    # bthome_sample_button:
+    #   name: "BTHome Sample"
+    #   device_id: ${slug}_device
+    # bthome_sample:
+    #   name: "BTHome Sample Value"
+    #   device_id: ${slug}_device

@@ -77,3 +77,30 @@ shelly_blu_button1:
     #   then:
     #     - logger.log: "double press"
     # on_triple_press / on_long_press / on_hold work the same way.
+
+    # ---- Complete the model: every other entity the component offers. -----------------------
+    # The ones that change or reveal something important stay commented: switch them on when you need them.
+    provisioning_button:
+      name: "Start Provisioning"
+      device_id: ${slug}_device
+    provisioning_status:
+      name: "Provisioning"
+      device_id: ${slug}_device
+    multiclick_select:
+      name: "Multiclick Speed"
+      device_id: ${slug}_device
+    multiclick_speed:
+      name: "Multiclick Speed Text"
+      device_id: ${slug}_device
+    model_number:
+      name: "Model"
+      device_id: ${slug}_device
+    bootloader_mac:
+      name: "Bootloader MAC"
+      device_id: ${slug}_device
+    max_clicks:
+      name: "Max Clicks"
+      device_id: ${slug}_device
+    status:
+      name: "Status Byte"
+      device_id: ${slug}_device
