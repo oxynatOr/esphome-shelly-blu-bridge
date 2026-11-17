@@ -13,78 +13,6 @@ using namespace esphome::shelly_blu_bridge;
 
 static const char *const TAG = "shelly_blu_rc_zb";
 
-bool ShellyBluRemoteControlZb::prov_gate_active_() const {
-  return waiting_for_provisioning_press_ || ShellyBluButton::prov_gate_active_();
-}
-
-bool ShellyBluRemoteControlZb::needs_connection() const {
-  if (waiting_for_provisioning_press_)
-    return false;
-  return ShellyBluButton::needs_connection();
-}
-
-bool ShellyBluRemoteControlZb::needs_encryption() const {
-  if (waiting_for_provisioning_press_)
-    return false;
-  return ShellyBluButton::needs_encryption();
-}
-
-void ShellyBluRemoteControlZb::start_provisioning() {
-  if (this->get_prov_phase_() != ProvPhase::NONE) {
-    const uint32_t waited_ms = millis() - provisioning_wait_started_ms_;
-    ESP_LOGW(TAG, "prov: already in progress phase=%s waiting_for_press=%s elapsed_ms=%u",
-             prov_phase_to_str((uint8_t) this->get_prov_phase_()),
-             waiting_for_provisioning_press_ ? "yes" : "no", (unsigned) waited_ms);
-    return;
-  }
-
-  ESP_LOGD(TAG, "prov: requested passkey=%u", (unsigned) this->get_passkey_());
-
-  this->get_bridge()->report_pairing_started();
-  this->get_bridge()->delete_bond(this->get_mac());
-  this->set_prov_phase_(ProvPhase::BOND);
-  waiting_for_provisioning_press_ = true;
-  provisioning_wait_started_ms_ = millis();
-  this->arm_prov_deadline_();
-  this->announce_prov_step_(1, nullptr);
-  this->announce_action_("PRESS A BUTTON 4x ON THE REMOTE NOW", "PRESS A BUTTON 4x",
-                         "four quick presses put the remote into pairing mode",
-                         "then press any button once when the bridge asks",
-                         PROV_PRESS_TIMEOUT_MS, /*step=*/1);
-  this->publish_prov_status_("Waiting for button");
-  this->set_timeout("prov_watchdog", PROV_WATCHDOG_MS, [this]() {
-    if (this->get_prov_phase_() == ProvPhase::NONE)
-      return;
-    waiting_for_provisioning_press_ = false;
-    this->abort_provisioning_("the device stopped responding part-way through",
-                              "try again, closer to the bridge");
-  });
-
-  this->set_timeout("rczb_provisioning_press_timeout", PROV_PRESS_TIMEOUT_MS, [this]() {
-    if (!waiting_for_provisioning_press_ || this->get_prov_phase_() != ProvPhase::BOND)
-      return;
-    waiting_for_provisioning_press_ = false;
-    this->abort_provisioning_("no button activity arrived in time",
-                              "if the remote advertises encrypted-only, factory reset it first");
-  });
-
-  this->set_timeout("rczb_provisioning_connect_fallback", 6000, [this]() {
-    if (!waiting_for_provisioning_press_ || this->get_prov_phase_() != ProvPhase::BOND)
-      return;
-
-    ESP_LOGD(TAG, "prov: no parsable button activity, connecting anyway");
-    this->action_done_("no readable button event — connecting anyway");
-
-    const uint32_t last_seen = this->get_last_adv_seen_ms();
-    const uint32_t since_adv = (last_seen == 0) ? 0xFFFFFFFFu : (millis() - last_seen);
-    ESP_LOGD(TAG, "diag: last_adv_seen_ms_ago=%u addr_type=%u", (unsigned) since_adv, this->get_addr_type());
-
-    waiting_for_provisioning_press_ = false;
-    this->cancel_timeout("rczb_provisioning_press_timeout");
-    this->get_bridge()->request_connection(this);
-  });
-}
-
 static const shelly_blu_bridge::ButtonEventSlot EVENT_SLOTS[] = {
   {0x01, "press"},
   {0x80, "hold"},
@@ -108,19 +36,6 @@ void ShellyBluRemoteControlZb::add_on_button_event_callback(uint8_t button_index
   event_cbs_[button_index][idx].add(std::move(cb));
 }
 
-bool ShellyBluRemoteControlZb::has_any_button_activity_(const BtHomeData &data) const {
-  if (data.button_event_count == 0)
-    return false;
-  const uint8_t limit = data.button_event_count > BtHomeData::MAX_BUTTON_EVENTS
-                            ? BtHomeData::MAX_BUTTON_EVENTS
-                            : data.button_event_count;
-  for (uint8_t i = 0; i < limit; i++) {
-    if (data.button_events[i] != 0x00)
-      return true;
-  }
-  return false;
-}
-
 void ShellyBluRemoteControlZb::on_bthome_data(const BtHomeData &data) {
   if (data.mic_failed) {
     ShellyBluButton::on_bthome_data(data);  // reports the wrong key once
@@ -130,24 +45,17 @@ void ShellyBluRemoteControlZb::on_bthome_data(const BtHomeData &data) {
     return;
 
   const bool read_wait_before = this->is_waiting_for_button_press_();
-  const bool prov_wait_before = waiting_for_provisioning_press_;
+  const bool prov_wait_before = this->is_waiting_for_prov_gate_();
 
-  if (waiting_for_provisioning_press_ && has_any_button_activity_(data)) {
-    const uint32_t waited_ms = millis() - provisioning_wait_started_ms_;
-    waiting_for_provisioning_press_ = false;
-    this->cancel_timeout("rczb_provisioning_press_timeout");
-    this->cancel_timeout("rczb_provisioning_connect_fallback");
-    ESP_LOGI(TAG, "announce: pairing: button_activity_detected wait_ms=%u", (unsigned) waited_ms);
-    this->get_bridge()->request_connection(this);
+  if (this->consume_prov_gate_(data))
     return;
-  }
 
   // Base handles battery publish + its own (button-1) callbacks.
   ShellyBluButton::on_bthome_data(data);
 
   const bool press_consumed_by_gate =
       (read_wait_before && !this->is_waiting_for_button_press_()) ||
-      (prov_wait_before && !waiting_for_provisioning_press_);
+      (prov_wait_before && !this->is_waiting_for_prov_gate_());
 
   if (!bthome_is_new_packet_id(has_last_packet_id_rc_, last_packet_id_rc_, data.packet_id))
     return;
@@ -206,25 +114,6 @@ void ShellyBluRemoteControlZb::on_bthome_data(const BtHomeData &data) {
     ESP_LOGD(TAG, "Button [%s] button_%u event: %s (0x%02X)", format_mac(m).c_str(), i + 1, event_to_str_(ev), ev);
 
     event_cbs_[i][idx].call();
-  }
-}
-
-bool ShellyBluRemoteControlZb::on_status_19_disconnect() {
-  if (this->get_prov_phase_() == ProvPhase::WRITE_PASSKEY || this->get_prov_phase_() == ProvPhase::READ_KEY) {
-    ESP_LOGI(TAG, "Status 19 during provisioning (expected)");
-    return true;
-  }
-  return ShellyBluButton::on_status_19_disconnect();
-}
-
-void ShellyBluRemoteControlZb::on_disconnected() {
-  ShellyBluButton::on_disconnected();
-  // See the note in the RC Button 4 equivalent: tearing the gate down on every disconnect
-  // used to strand provisioning in BOND with no timer left.
-  if (this->get_prov_phase_() != ProvPhase::BOND) {
-    waiting_for_provisioning_press_ = false;
-    this->cancel_timeout("rczb_provisioning_press_timeout");
-    this->cancel_timeout("rczb_provisioning_connect_fallback");
   }
 }
 

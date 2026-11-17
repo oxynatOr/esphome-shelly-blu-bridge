@@ -44,19 +44,19 @@ class ShellyBluDoorWindow : public shelly_blu_bridge::ShellyBluButton {
   void add_on_button_event_callback(uint8_t event_code, std::function<void()> &&cb);
 
  protected:
-  // Provisioning and encryption are two separate steps on this device: it only applies
-  // the BTHome passkey after the user has pressed its button, so the bridge has to stop
-  // between the bond and the passkey write and wait for that press.
-  bool prov_requires_button_press_() const override { return true; }
-
-  // While idle it advertises nothing, so waiting for the next advertisement could stall until someone
-  // opens the window: kick the key read with a timer once the reboot is over.
-  bool read_key_kick_connect_() const override { return true; }
-
-  // Outside pairing mode the device terminates the connection itself (status 19) before
-  // bonding gets anywhere. In the capture the bond only succeeded while the device
-  // advertised flags 0x0011 (SPEC sections 3 and 8), so wait for that flag first.
-  bool prov_requires_pairing_mode_() const override { return true; }
+  // Provisioning and encryption are two separate steps on this device: it only applies the BTHome passkey
+  // after the user has pressed its button, so the bridge stops between the bond and the passkey write and
+  // waits for that press. While idle it advertises nothing, so waiting for the next advertisement could
+  // stall until someone opens the window: the key read is kicked with a timer once the reboot is over.
+  // Outside pairing mode the device terminates the connection itself (status 19) before bonding gets
+  // anywhere. In the capture the bond only succeeded while the device advertised flags 0x0011 (SPEC
+  // sections 3 and 8), so the bridge waits for that flag first.
+  const shelly_blu_bridge::ProvisioningProfile &profile() const override {
+    static const shelly_blu_bridge::ProvisioningProfile p{.requires_button_press = true,
+                                                          .kick_read_key_connect = true,
+                                                          .requires_pairing_mode = true};
+    return p;
+  }
 
   // Same two-step flow as the button family, but spell out that the second press comes
   // after the bond, not during it.

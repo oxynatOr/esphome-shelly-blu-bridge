@@ -374,6 +374,14 @@ void ShellyBluButton::on_disconnected() {
   } else if (config_phase_ == ButtonConfigPhase::DEVICE_SETTINGS) {
     runner_.on_disconnected(true);
   }
+  // Cancelling unconditionally used to drop both timers while the gate was still armed, leaving
+  // provisioning stuck in BOND with nothing left to time it out. The gate is torn down exactly when
+  // provisioning has actually moved on or ended.
+  if (profile().gate != nullptr && prov_phase_ != ProvPhase::BOND) {
+    waiting_for_provisioning_press_ = false;
+    this->cancel_timeout(profile().gate->press_timer);
+    this->cancel_timeout(profile().gate->fallback_timer);
+  }
 }
 
 bool ShellyBluButton::on_status_19_disconnect() {
@@ -381,6 +389,12 @@ bool ShellyBluButton::on_status_19_disconnect() {
   // Factory reset makes the device reset and drop the link with Status 19 — expected.
   if (runner_.on_status_19())
     return true;
+  // A model with a gate (RC Button 4, Remote Control ZB) drops the link by itself around the passkey write.
+  if (profile().gate != nullptr &&
+      (prov_phase_ == ProvPhase::WRITE_PASSKEY || prov_phase_ == ProvPhase::READ_KEY)) {
+    ESP_LOGI(TAG, "Status 19 during provisioning (expected)");
+    return true;
+  }
   // Some devices (the Button Tough 1) drop the link themselves right after the passkey write, to
   // reboot into encrypted mode. The phase has moved on to READ_KEY by then and no read has started.
   if (prov_phase_ == ProvPhase::READ_KEY && read_key_attempts_ == 0) {

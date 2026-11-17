@@ -7,11 +7,6 @@ namespace shelly_blu_rc_button_4 {
 
 class ShellyBluRcButton4 : public shelly_blu_bridge::ShellyBluButton {
  public:
-  bool needs_connection() const override;
-  void start_provisioning() override;
-  bool needs_encryption() const override;
-  bool on_status_19_disconnect() override;
-  void on_disconnected() override;
   void on_bthome_data(const shelly_blu_bridge::BtHomeData &data) override;
 
   void set_ble_pairing_passkey(uint32_t p) { this->set_ble_passkey(p); }
@@ -24,19 +19,24 @@ class ShellyBluRcButton4 : public shelly_blu_bridge::ShellyBluButton {
 
   static int event_index_(uint8_t event_code);
   static const char *event_to_str_(uint8_t event_code);
-  bool has_any_button_activity_(const shelly_blu_bridge::BtHomeData &data) const;
 
   uint8_t last_packet_id_rc_ = 0;
   bool has_last_packet_id_rc_ = false;
-  bool prov_gate_active_() const override;
 
-  bool waiting_for_provisioning_press_ = false;
-  uint32_t provisioning_wait_started_ms_ = 0;
   CallbackManager<void()> event_cbs_[BUTTON_COUNT][EVENT_COUNT];
 
  protected:
   bool dispatches_per_button_events_() const override { return true; }
-  bool require_encryption_for_device_info_() const override { return true; }
+  const shelly_blu_bridge::ProvisioningProfile &profile() const override {
+    static const shelly_blu_bridge::ProvisioningGate gate{
+        "HOLD A BUTTON ON THE REMOTE NOW",
+        "HOLD A BUTTON",
+        "hold it ~10s, until the remote enters pairing mode",
+        "then press any button once when the bridge asks",
+        "rc4_provisioning_press_timeout", "rc4_provisioning_connect_fallback"};
+    static const shelly_blu_bridge::ProvisioningProfile p{.info_requires_encryption = true, .gate = &gate};
+    return p;
+  }
 };
 
 class ShellyBluRcButton4EventTrigger : public Trigger<> {

@@ -56,7 +56,10 @@ class ShellyBluWallSwitch4 : public shelly_blu_bridge::ShellyBluButton {
 
   // Outside pairing mode the device drops the connection with reason 0x05 (seen on hardware), and in
   // pairing mode it advertises flags 0x0011 about every 0.7 s (capture), so wait for that flag first.
-  bool prov_requires_pairing_mode_() const override { return true; }
+  const shelly_blu_bridge::ProvisioningProfile &profile() const override {
+    static const shelly_blu_bridge::ProvisioningProfile p{.requires_pairing_mode = true};
+    return p;
+  }
 
   // Pairing mode here is not the button family's long hold: four presses of any button, or two buttons
   // held together for 10 s (Shelly BLU Wall Switch 4 ZB API page). The window lasts one minute.

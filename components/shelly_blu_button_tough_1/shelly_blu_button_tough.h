@@ -48,7 +48,10 @@ class ShellyBluButtonTough : public shelly_blu_bridge::ShellyBluButton {
   // Bond, passkey, key read, plus two key-rotation writes and the final read.
   uint8_t prov_step_total_() const override { return 6; }
 
-  bool require_encryption_for_device_info_() const override { return true; }
+  const shelly_blu_bridge::ProvisioningProfile &profile() const override {
+    static const shelly_blu_bridge::ProvisioningProfile p{.info_requires_encryption = true};
+    return p;
+  }
 };
 
 using ShellyBluButtonToughPressTrigger       = shelly_blu_bridge::ShellyBluButtonPressTrigger;

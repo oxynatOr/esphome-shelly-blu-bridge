@@ -65,6 +65,42 @@ const char *config_phase_to_str(uint8_t phase);
 //   0x01 battery    — battery level in percent
 //   0x3A button     — event type (see ButtonEvent enum)
 
+// A model that waits for any button activity before it bonds (RC Button 4, Remote Control ZB): it cannot
+// be put into pairing mode by the bridge, so the bridge asks the user to do it and connects on the first
+// sign of life from the device (or after a short fallback). The texts and timer names are the model's.
+struct ProvisioningGate {
+  const char *headline;
+  const char *short_headline;
+  const char *line1;
+  const char *line2;
+  const char *press_timer;     // aborts when no activity arrives in time
+  const char *fallback_timer;  // connects anyway when no readable event shows up
+};
+
+// How a model's provisioning differs from the default run (bond, write the passkey, read the key). Plain
+// data, one constant per model, instead of a virtual per switch.
+struct ProvisioningProfile {
+  // The model only accepts the BTHome passkey after a physical press (SBDW-002C): stop between the bond
+  // and the passkey write and wait for it.
+  bool requires_button_press = false;
+  // After the passkey write the device reboots, then the key is read. Models that send only while their
+  // button is pressed are reached through the advertisement that press causes (the default). One that
+  // cannot be relied on to advertise (SBDW-002C sends nothing while idle) gets a timer-driven attempt.
+  bool kick_read_key_connect = false;
+  // The model refuses connections outside pairing mode (SBDW-002C): wait for the pairing-mode flag first.
+  bool requires_pairing_mode = false;
+  // The SBRC-005B never advertises encrypted BTHome, even after a full provisioning run with the official
+  // app. There a persistently zero key is the expected outcome, not a configuration mistake.
+  bool supports_encrypted_bthome = true;
+  // Some models apply the passkey but never send a Write Response (a Write Request would time out), so
+  // provisioning writes it via Write-Without-Response.
+  bool passkey_write_without_response = false;
+  // Read the device info only on an encrypted link.
+  bool info_requires_encryption = false;
+  // Non-null for the models above that wait for button activity before the bond.
+  const ProvisioningGate *gate = nullptr;
+};
+
 class ShellyBluButton : public ShellyBluBtHomeDevice, public DeviceSettingsSession {
  public:
   enum class ButtonEvent : uint8_t {
@@ -114,6 +150,8 @@ class ShellyBluButton : public ShellyBluBtHomeDevice, public DeviceSettingsSessi
   // never has a chance to hold.
   bool needs_connection()  const override {
     if (waiting_for_prov_press_) return false;
+    // Parked before the bond until the device shows a sign of life (see ProvisioningGate).
+    if (waiting_for_provisioning_press_) return false;
     // Outside pairing mode the device accepts the connection and drops it again within
     // ~100 ms (status 19), so connecting before the flag shows up only burns the bond.
     if (waiting_for_pairing_mode_) return false;
@@ -129,7 +167,8 @@ class ShellyBluButton : public ShellyBluBtHomeDevice, public DeviceSettingsSessi
   // Why: When ESP32 calls ble_gap_security_initiate(), we get rc=2 (already in progress) race condition.
   //      Button automatically initiates encryption when it detects a bonded MAC address.
   //      By waiting passively, Event 27 arrives and encryption succeeds.
-  bool needs_encryption() const override { 
+  bool needs_encryption() const override {
+    if (waiting_for_provisioning_press_) return false;
     // Multiclick config & Device info read: Let button initiate encryption (passive mode)
     // This avoids rc=2 race condition and allows encryption to complete naturally
     // We wait 1-2s in on_connected() to let button start encryption, then check status
@@ -357,6 +396,9 @@ class ShellyBluButton : public ShellyBluBtHomeDevice, public DeviceSettingsSessi
   // passkey after the user has pressed the device button; others provision without it, so
   // a fallback timer connects anyway when no button activity shows up.
   bool                waiting_for_prov_press_    = false;
+  // The gate before the bond of a model with a ProvisioningGate.
+  bool                waiting_for_provisioning_press_ = false;
+  uint32_t            provisioning_wait_started_ms_ = 0;
   uint32_t            prov_press_wait_started_ms_ = 0;
   // Gate before the bond. The device only holds a connection while it advertises
   // pairing mode (Allterco manufacturer data, flags bit 4).
@@ -418,34 +460,29 @@ class ShellyBluButton : public ShellyBluBtHomeDevice, public DeviceSettingsSessi
   // True on the models that log and dispatch every button event themselves (one line per button), so the
   // base does not log the same event a second time.
   virtual bool dispatches_per_button_events_() const { return false; }
-  virtual bool require_encryption_for_device_info_() const { return false; }
-  // Some models apply the BTHome passkey but never send a Write Response on the
-  // passkey characteristic (a Write Request then times out). Such devices override
-  // this to true so provisioning writes it via Write-Without-Response.
-  virtual bool passkey_write_without_response_() const { return false; }
-  // Some models split provisioning into two steps and only accept the BTHome passkey
-  // after the user has pressed the device button (SBDW-002C). Those override this to
-  // true; everyone else keeps provisioning in one uninterrupted run, as before.
-  virtual bool prov_requires_button_press_() const { return false; }
-  // After the passkey write the device reboots, and the bridge then reads the key. Models that send
-  // only while their button is pressed are reached through the advertisement that press causes, so
-  // the default is to wait for it. A model that cannot be relied on to advertise (SBDW-002C, which
-  // sends nothing while idle) overrides this to true and gets a timer-driven connect attempt instead.
-  virtual bool read_key_kick_connect_() const { return false; }
+  // The model's provisioning differences (see ProvisioningProfile). The default is the plain run.
+  virtual const ProvisioningProfile &profile() const {
+    static const ProvisioningProfile plain{};
+    return plain;
+  }
+  bool require_encryption_for_device_info_() const { return profile().info_requires_encryption; }
+  bool passkey_write_without_response_() const { return profile().passkey_write_without_response; }
+  bool prov_requires_button_press_() const { return profile().requires_button_press; }
+  bool read_key_kick_connect_() const { return profile().kick_read_key_connect; }
+  bool prov_requires_pairing_mode_() const { return profile().requires_pairing_mode; }
+  bool supports_encrypted_bthome_() const { return profile().supports_encrypted_bthome; }
   bool is_waiting_for_prov_press_() const { return waiting_for_prov_press_; }
-  // Models that refuse connections outside pairing mode (SBDW-002C) override this to
-  // true; provisioning then waits for the pairing-mode flag before it connects at all.
-  virtual bool prov_requires_pairing_mode_() const { return false; }
-  // The SBRC-005B never advertises encrypted BTHome, even after a full provisioning run
-  // with the official app (49/49 frames with device_info=0x44). On such a model a
-  // persistently zero key is the expected outcome, not a configuration mistake, and the
-  // generic "your passkey must differ" advice would send the user down a dead end.
-  virtual bool supports_encrypted_bthome_() const { return true; }
-  // True while provisioning is parked waiting for the user, before any connection of its
-  // own has been made. A disconnect arriving in that window belongs to something else and
-  // must not be mistaken for a failed bond — doing so used to tear down the gate and leave
-  // the flow stuck with no timer. Models with their own gate widen this.
-  virtual bool prov_gate_active_() const { return waiting_for_pairing_mode_; }
+  // True while provisioning is parked waiting for the user, before any connection of its own has been
+  // made. A disconnect arriving in that window belongs to something else and must not be mistaken for a
+  // failed bond: doing so used to tear down the gate and leave the flow stuck with no timer.
+  bool prov_gate_active_() const { return waiting_for_pairing_mode_ || waiting_for_provisioning_press_; }
+  // The gate of a model with a ProvisioningGate.
+  bool is_waiting_for_prov_gate_() const { return waiting_for_provisioning_press_; }
+  // For a model's on_bthome_data(): when the device shows activity while the gate waits, connect. Returns
+  // true when the advertisement was used up by that and needs no further handling.
+  bool consume_prov_gate_(const BtHomeData &data);
+  static bool has_any_button_activity_(const BtHomeData &data);
+  void start_gated_provisioning_();
   void cancel_pairing_mode_wait_();
   // The model-specific wording of the very first step. Returns the headline shown in the
   // banner (e.g. "HOLD THE BUTTON ON THE DEVICE NOW") plus up to two explanatory lines.

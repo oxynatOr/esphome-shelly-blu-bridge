@@ -7,7 +7,100 @@ namespace shelly_blu_bridge {
 
 static const char *const TAG = "shelly_blu_btn";
 
+bool ShellyBluButton::has_any_button_activity_(const BtHomeData &data) {
+  if (data.button_event_count == 0)
+    return false;
+  const uint8_t limit = data.button_event_count > BtHomeData::MAX_BUTTON_EVENTS
+                            ? BtHomeData::MAX_BUTTON_EVENTS
+                            : data.button_event_count;
+  for (uint8_t i = 0; i < limit; i++) {
+    if (data.button_events[i] != 0x00)
+      return true;
+  }
+  return false;
+}
+
+bool ShellyBluButton::consume_prov_gate_(const BtHomeData &data) {
+  if (!waiting_for_provisioning_press_ || !has_any_button_activity_(data))
+    return false;
+  const ProvisioningGate &gate = *profile().gate;
+  const uint32_t waited_ms = millis() - provisioning_wait_started_ms_;
+  waiting_for_provisioning_press_ = false;
+  this->cancel_timeout(gate.press_timer);
+  this->cancel_timeout(gate.fallback_timer);
+  ESP_LOGI(TAG, "announce: pairing: button_activity_detected wait_ms=%u", (unsigned) waited_ms);
+  bridge_->request_connection(this);
+  return true;
+}
+
+// The provisioning start of a model with a ProvisioningGate: delete the bond, ask the user to wake the
+// device, connect on its first sign of life (or after a fallback).
+void ShellyBluButton::start_gated_provisioning_() {
+  const ProvisioningGate &gate = *profile().gate;
+  if (prov_phase_ != ProvPhase::NONE) {
+    const uint32_t waited_ms = millis() - provisioning_wait_started_ms_;
+    ESP_LOGW(TAG, "prov: already in progress phase=%s waiting_for_press=%s elapsed_ms=%u",
+             prov_phase_to_str((uint8_t) prov_phase_), waiting_for_provisioning_press_ ? "yes" : "no",
+             (unsigned) waited_ms);
+    return;
+  }
+
+  ESP_LOGD(TAG, "prov: requested passkey=%u", (unsigned) passkey_);
+
+  bridge_->report_pairing_started();
+  bridge_->delete_bond(peer_addr_);
+  prov_phase_ = ProvPhase::BOND;
+  waiting_for_provisioning_press_ = true;
+  provisioning_wait_started_ms_ = millis();
+  arm_prov_deadline_();
+  announce_prov_step_(1, nullptr);
+  announce_action_(gate.headline, gate.short_headline, gate.line1, gate.line2, PROV_PRESS_TIMEOUT_MS, /*step=*/1);
+  publish_prov_status_("Waiting for button");
+  // Nothing else covers the whole run on this model either.
+  this->set_timeout("prov_watchdog", PROV_WATCHDOG_MS, [this]() {
+    if (prov_phase_ == ProvPhase::NONE)
+      return;
+    waiting_for_provisioning_press_ = false;
+    abort_provisioning_("the device stopped responding part-way through", "try again, closer to the bridge");
+  });
+
+  this->set_timeout(gate.press_timer, PROV_PRESS_TIMEOUT_MS, [this]() {
+    if (!waiting_for_provisioning_press_ || prov_phase_ != ProvPhase::BOND)
+      return;
+    waiting_for_provisioning_press_ = false;
+    abort_provisioning_("no button activity arrived in time",
+                        "if the remote advertises encrypted-only, factory reset it first");
+  });
+
+  this->set_timeout(profile().gate->fallback_timer, 6000, [this]() {
+    if (!waiting_for_provisioning_press_ || prov_phase_ != ProvPhase::BOND)
+      return;
+
+    // No readable button event showed up: on an already-encrypted remote the advertisements are
+    // undecodable without the key, so connect anyway and let the bond decide. This is why these models
+    // have no pairing-mode gate.
+    ESP_LOGD(TAG, "prov: no parsable button activity, connecting anyway");
+    action_done_("no readable button event — connecting anyway");
+
+    // Diagnostic: did the scanner see the target MAC at all during the wait?
+    // last_adv_seen_ms == 0    -> never seen since boot (device not advertising / out of range)
+    // delta > 6000              -> seen earlier, but quiet during the last 6s wait
+    // delta < 1000              -> actively advertising, connect failure is elsewhere
+    const uint32_t last_seen = get_last_adv_seen_ms();
+    const uint32_t since_adv = (last_seen == 0) ? 0xFFFFFFFFu : (millis() - last_seen);
+    ESP_LOGD(TAG, "diag: last_adv_seen_ms_ago=%u addr_type=%u", (unsigned) since_adv, get_addr_type());
+
+    waiting_for_provisioning_press_ = false;
+    this->cancel_timeout(profile().gate->press_timer);
+    bridge_->request_connection(this);
+  });
+}
+
 void ShellyBluButton::start_provisioning() {
+  if (profile().gate != nullptr) {
+    start_gated_provisioning_();
+    return;
+  }
   if (prov_phase_ != ProvPhase::NONE) {
     ESP_LOGW(TAG, "config: provisioning already in progress phase=%s",
              prov_phase_to_str((uint8_t) prov_phase_));
