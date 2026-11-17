@@ -16,6 +16,34 @@ class TextSensor;
 
 namespace shelly_blu_bridge {
 
+// The model-specific settings session of the H&T (offsets) and the WS4 (device info): the device runs it
+// on an encrypted link behind the usual press gate and implements the two hooks. The task only carries
+// the connect and the disconnect over to them.
+class DeviceSettingsSession {
+ public:
+  virtual ~DeviceSettingsSession() = default;
+  // The link is up (and encrypted when the model asks for it): start the session.
+  virtual void settings_connected() = 0;
+  // Called once per session: on the disconnect that closes it (connected = true), or when the press wait
+  // timed out without any connection (connected = false).
+  virtual void settings_ended(bool connected) = 0;
+};
+
+class DeviceSettingsTask : public ShellyBluTask {
+ public:
+  explicit DeviceSettingsTask(DeviceSettingsSession &session) : session_(session) {}
+  const char *name() const override { return "device_settings"; }
+  bool needs_press_gate() const override { return true; }
+  void on_connected(ShellyBluTaskHost &host) override { this->session_.settings_connected(); }
+  void on_disconnected(ShellyBluTaskHost &host, bool expected) override {
+    this->session_.settings_ended(true);
+    host.task_finish(this, "done");
+  }
+
+ protected:
+  DeviceSettingsSession &session_;
+};
+
 // Writes the factory-reset characteristic. The device resets and drops the link with an expected status
 // 19, which completes the task. DESTRUCTIVE.
 class FactoryResetTask : public ShellyBluTask {

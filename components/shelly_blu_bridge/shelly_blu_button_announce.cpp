@@ -321,6 +321,10 @@ void ShellyBluButton::abort_config_(const char *reason, const char *hint) {
   cancel_action_reminder_();
   this->cancel_timeout("config_button_press_timeout");
   config_phase_ = ButtonConfigPhase::NONE;
+  // The task that was waiting for its press (or running) is over as well; without this the runner stayed
+  // busy and refused every later request.
+  if (runner_.busy())
+    runner_.finish(runner_.active());
 
   AnnounceMsg m;
   m.kind = AnnounceKind::CONFIG_ABORT;
@@ -337,6 +341,8 @@ void ShellyBluButton::finish_config_(const char *result) {
   cancel_action_reminder_();
   this->cancel_timeout("config_button_press_timeout");
   config_phase_ = ButtonConfigPhase::NONE;
+  if (runner_.busy())
+    runner_.finish(runner_.active());
   // INFO, not DEBUG: this used to be the one thing the user could not see — whether the
   // thing they asked for had finished.
   AnnounceMsg m;

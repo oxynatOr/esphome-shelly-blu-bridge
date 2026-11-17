@@ -32,7 +32,7 @@ void ShellyBluWallSwitch4::trigger_device_info_read() {
   this->have_device_time_ = false;
   this->beacon_flag_ = -1;
   this->key_check_ = -1;
-  this->set_config_phase_(ButtonConfigPhase::DEVICE_SETTINGS);
+  this->begin_device_settings_();
   // The device is reachable after a press (and at its beacon); the first one connects.
   this->request_config_press_("this wakes the device so it can be read");
 }

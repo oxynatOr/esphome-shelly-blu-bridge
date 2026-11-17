@@ -269,7 +269,7 @@ void ShellyBluButton::on_connected() {
     waiting_for_button_press_ = false;
     cancel_action_reminder_();
     this->cancel_timeout("config_button_press_timeout");
-    on_device_settings_connected_();
+    runner_.on_connected();
   }
 
   if (prov_phase_ == ProvPhase::NONE && config_phase_ == ButtonConfigPhase::NONE) {
@@ -372,8 +372,7 @@ void ShellyBluButton::on_disconnected() {
     runner_.on_disconnected(true);
 
   } else if (config_phase_ == ButtonConfigPhase::DEVICE_SETTINGS) {
-    on_device_settings_ended_(/*connected=*/true);
-    finish_config_("done");
+    runner_.on_disconnected(true);
   }
 }
 

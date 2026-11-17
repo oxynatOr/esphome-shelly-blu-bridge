@@ -65,7 +65,7 @@ const char *config_phase_to_str(uint8_t phase);
 //   0x01 battery    — battery level in percent
 //   0x3A button     — event type (see ButtonEvent enum)
 
-class ShellyBluButton : public ShellyBluBtHomeDevice {
+class ShellyBluButton : public ShellyBluBtHomeDevice, public DeviceSettingsSession {
  public:
   enum class ButtonEvent : uint8_t {
     NONE         = 0x00,
@@ -328,6 +328,7 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   // Multiclick speed and the device info read (shelly_blu_device_info_tasks.h).
   MulticlickTask multiclick_task_;
   DeviceInfoTask device_info_task_{&multiclick_task_, &buzzer_task_, &beacon_task_};
+  DeviceSettingsTask device_settings_task_{*this};
 
   void save_state_cache_();
   void load_state_cache_();
@@ -410,6 +411,9 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   void task_done(ShellyBluTask *task, bool ok) override;
   void task_finish(ShellyBluTask *task, const char *result) override;
   void task_settings_changed() override;
+  // DeviceSettingsSession: hand the task's connect and disconnect to the model's hooks.
+  void settings_connected() override { on_device_settings_connected_(); }
+  void settings_ended(bool connected) override { on_device_settings_ended_(connected); }
   bool task_requires_encryption() const override { return require_encryption_for_device_info_(); }
   // True on the models that log and dispatch every button event themselves (one line per button), so the
   // base does not log the same event a second time.
@@ -514,7 +518,8 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   void cancel_read_key_retry_();
   ProvPhase get_prov_phase_() const { return prov_phase_; }
   ButtonConfigPhase get_config_phase_() const { return config_phase_; }
-  void set_config_phase_(ButtonConfigPhase p) { config_phase_ = p; }
+  // A model starts its settings session with this (then asks for the press with request_config_press_).
+  void begin_device_settings_() { start_task_(&device_settings_task_, ButtonConfigPhase::DEVICE_SETTINGS); }
   // DEVICE_SETTINGS hooks. on_connected: the link is up and encrypted (if the model asks for it);
   // a model that starts such a session must override it, do the work and disconnect when done.
   // ended: called once per session, on the disconnect that closes it (connected=true) or when the

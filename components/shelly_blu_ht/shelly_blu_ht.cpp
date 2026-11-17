@@ -133,7 +133,7 @@ void ShellyBluHt::begin_settings_(bool write_temperature, int16_t temperature_ra
   this->read_info_ = read_info;
   ESP_LOGD(TAG, "offsets: requested write_temperature=%d (%d) write_humidity=%d (%d)", (int) write_temperature,
            (int) temperature_raw, (int) write_humidity, (int) humidity_raw);
-  this->set_config_phase_(ButtonConfigPhase::DEVICE_SETTINGS);
+  this->begin_device_settings_();
   // The device is reachable after a press and at each 60 s beacon; whichever comes first connects.
   this->request_config_press_(what_for);
 }
