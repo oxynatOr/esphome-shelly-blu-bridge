@@ -26,7 +26,8 @@ class ShellyBluRcButton4 : public shelly_blu_bridge::ShellyBluButton {
   static const char *event_to_str_(uint8_t event_code);
   bool has_any_button_activity_(const shelly_blu_bridge::BtHomeData &data) const;
 
-  uint8_t last_packet_id_rc_ = 0xFF;
+  uint8_t last_packet_id_rc_ = 0;
+  bool has_last_packet_id_rc_ = false;
   bool prov_gate_active_() const override;
 
   bool waiting_for_provisioning_press_ = false;
@@ -34,6 +35,7 @@ class ShellyBluRcButton4 : public shelly_blu_bridge::ShellyBluButton {
   CallbackManager<void()> event_cbs_[BUTTON_COUNT][EVENT_COUNT];
 
  protected:
+  bool dispatches_per_button_events_() const override { return true; }
   bool require_encryption_for_device_info_() const override { return true; }
 };
 

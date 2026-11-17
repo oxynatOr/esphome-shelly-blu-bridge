@@ -410,7 +410,8 @@ class ShellyBluButton : public ShellyBluDevice, public Component {
   void publish_max_clicks_entities_();
 
   float   battery_        = NAN;
-  uint8_t last_packet_id_ = 0xFF;
+  uint8_t last_packet_id_ = 0;
+  bool    has_last_packet_id_ = false;  // a flag, not a sentinel: 0xFF is a valid packet id
   uint8_t last_event_     = 0x00;
 
   // --- Encryption ---
@@ -517,6 +518,9 @@ class ShellyBluButton : public ShellyBluDevice, public Component {
   CallbackManager<void()> hold_cb_;
 
  protected:
+  // True on the models that log and dispatch every button event themselves (one line per button), so the
+  // base does not log the same event a second time.
+  virtual bool dispatches_per_button_events_() const { return false; }
   virtual bool require_encryption_for_device_info_() const { return false; }
   // Some models apply the BTHome passkey but never send a Write Response on the
   // passkey characteristic (a Write Request then times out). Such devices override

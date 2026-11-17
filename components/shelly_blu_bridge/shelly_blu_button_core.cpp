@@ -556,18 +556,21 @@ void ShellyBluButton::on_bthome_data(const BtHomeData &data) {
   if (!data.has_button_event)
     return;
 
-  if (data.packet_id == last_packet_id_)
+  if (!bthome_is_new_packet_id(has_last_packet_id_, last_packet_id_, data.packet_id))
     return;
   last_packet_id_ = data.packet_id;
+  has_last_packet_id_ = true;
   last_event_ = data.button_event;
 
   if (data.button_event == static_cast<uint8_t>(ButtonEvent::NONE))
     return;
 
-  const uint8_t *m = this->peer_addr_;
-  ESP_LOGD(TAG, "Button [%s] event: %s (0x%02X)",
-           format_mac(m).c_str(),
-           event_to_str(data.button_event), data.button_event);
+  if (!dispatches_per_button_events_()) {
+    const uint8_t *m = this->peer_addr_;
+    ESP_LOGD(TAG, "Button [%s] event: %s (0x%02X)",
+             format_mac(m).c_str(),
+             event_to_str(data.button_event), data.button_event);
+  }
 
   switch (static_cast<ButtonEvent>(data.button_event)) {
     case ButtonEvent::PRESS:

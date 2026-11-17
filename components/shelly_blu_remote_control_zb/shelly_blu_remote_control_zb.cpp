@@ -152,9 +152,10 @@ void ShellyBluRemoteControlZb::on_bthome_data(const BtHomeData &data) {
       (read_wait_before && !this->is_waiting_for_button_press_()) ||
       (prov_wait_before && !waiting_for_provisioning_press_);
 
-  if (data.packet_id == last_packet_id_rc_)
+  if (!bthome_is_new_packet_id(has_last_packet_id_rc_, last_packet_id_rc_, data.packet_id))
     return;
   last_packet_id_rc_ = data.packet_id;
+  has_last_packet_id_rc_ = true;
 
   // Active channel (0x60)
   if (data.has_channel && active_channel_sensor_ != nullptr)

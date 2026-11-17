@@ -35,6 +35,7 @@ class ShellyBluWallSwitch4 : public shelly_blu_bridge::ShellyBluButton {
   void trigger_device_info_read() override;
 
  protected:
+  bool dispatches_per_button_events_() const override { return true; }
   enum class InfoStep : uint8_t { FIRMWARE, BOOTLOADER_MAC, KEY, TIME, BEACON, DONE };
 
   void on_device_settings_connected_() override;
@@ -68,7 +69,8 @@ class ShellyBluWallSwitch4 : public shelly_blu_bridge::ShellyBluButton {
   static int event_index_(uint8_t event_code);
   static const char *event_to_str_(uint8_t event_code);
 
-  uint8_t last_packet_id_ws_ = 0xFF;
+  uint8_t last_packet_id_ws_ = 0;
+  bool has_last_packet_id_ws_ = false;
   CallbackManager<void()> event_cbs_[BUTTON_COUNT][EVENT_COUNT];
 };
 

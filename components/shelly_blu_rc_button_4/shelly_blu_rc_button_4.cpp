@@ -163,9 +163,10 @@ void ShellyBluRcButton4::on_bthome_data(const BtHomeData &data) {
       (read_wait_before && !this->is_waiting_for_button_press_()) ||
       (prov_wait_before && !waiting_for_provisioning_press_);
 
-  if (data.packet_id == last_packet_id_rc_)
+  if (!bthome_is_new_packet_id(has_last_packet_id_rc_, last_packet_id_rc_, data.packet_id))
     return;
   last_packet_id_rc_ = data.packet_id;
+  has_last_packet_id_rc_ = true;
 
   const uint8_t event_count = data.button_event_count > BtHomeData::MAX_BUTTON_EVENTS
                                   ? BtHomeData::MAX_BUTTON_EVENTS

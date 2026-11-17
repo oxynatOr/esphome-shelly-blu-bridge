@@ -40,7 +40,8 @@ class ShellyBluRemoteControlZb : public shelly_blu_bridge::ShellyBluButton {
   static const char *event_to_str_(uint8_t event_code);
   bool has_any_button_activity_(const shelly_blu_bridge::BtHomeData &data) const;
 
-  uint8_t last_packet_id_rc_ = 0xFF;
+  uint8_t last_packet_id_rc_ = 0;
+  bool has_last_packet_id_rc_ = false;
   bool prov_gate_active_() const override;
   // Verified from a btsnoop capture after provisioning with the official app: every frame
   // stays device_info=0x44. The "ZB" encryption is ZigBee-only; the BLE broadcast is
@@ -57,6 +58,7 @@ class ShellyBluRemoteControlZb : public shelly_blu_bridge::ShellyBluButton {
   sensor::Sensor *rotation_sensor_[MAX_ROTATION_AXES] = {nullptr, nullptr, nullptr};
 
  protected:
+  bool dispatches_per_button_events_() const override { return true; }
   bool require_encryption_for_device_info_() const override { return true; }
   // SBRC-005B applies the passkey but never ACKs the write → use Write-Without-Response.
   bool passkey_write_without_response_() const override { return true; }
