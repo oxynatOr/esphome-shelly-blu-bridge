@@ -152,18 +152,8 @@ void ShellyBluBridge::drain_adv_queue_() {
     ESP_LOGW(TAG, "advertisement queue overflowed, dropped %u entr%s", (unsigned) dropped, dropped == 1 ? "y" : "ies");
 }
 
-void ShellyBluBridge::loop() {
-#ifdef SHELLY_BLU_THREAD_CHECKS
-  thread_check_tick();
-  ThreadCheckLoopScope loop_scope;
-#endif
-  if (!this->nimble_synced_)
-    return;
-
-  // First, so a device has seen its pairing-mode flags before the pairing below starts it.
-  this->drain_adv_queue_();
-  SHELLY_BLU_LOOP_MARK(0);
-
+// Global pairing: hand a device that entered pairing mode to its provisioning, and close an expired window.
+void ShellyBluBridge::run_pairing_() {
   // Global pairing runs here, not in the GAP callback that spotted the device: the match
   // happens on the NimBLE task and start_provisioning() belongs on the ESPHome thread.
   this->drain_unknown_queue_();
@@ -192,9 +182,10 @@ void ShellyBluBridge::loop() {
     // No device was ever involved, so nothing else can report this one.
     this->report_pairing_finished(false);
   }
+}
 
-  SHELLY_BLU_LOOP_MARK(1);
-
+// Work through the notifications the NimBLE task queued: RX_CTL lengths start a data read, data frames are RPC responses.
+void ShellyBluBridge::drain_notify_queue_() {
   // Drain notification queue
   uint32_t notify_dropped = 0;
   while (true) {
@@ -241,12 +232,11 @@ void ShellyBluBridge::loop() {
 
   if (notify_dropped != 0)
     ESP_LOGW(TAG, "notify queue overflowed, dropped %u notification(s)", (unsigned) notify_dropped);
+}
 
-  SHELLY_BLU_LOOP_MARK(2);
-  this->poll_rx_ctl_();
-
+// Time out the running generic RPC job and any pending RPC that never got its answer.
+void ShellyBluBridge::check_rpc_timeouts_(uint32_t now) {
   // Generic RPC job: give up when it neither finishes nor fails by itself
-  uint32_t now = millis();
   if (this->rpc_job_active_ && !this->rpc_timed_out_ &&
       now - this->rpc_job_started_ms_ > RPC_JOB_TIMEOUT_MS) {
     ESP_LOGW(TAG, "rpc: job timed out method=%s", this->rpc_cur_.method.c_str());
@@ -272,13 +262,10 @@ void ShellyBluBridge::loop() {
       ++it;
     }
   }
+}
 
-  SHELLY_BLU_LOOP_MARK(3);
-
-  // Idle timeout
-  this->check_idle_timeout_();
-  SHELLY_BLU_LOOP_MARK(4);
-
+// Idle, connect and error-state timeouts.
+void ShellyBluBridge::check_connection_health_(uint32_t now) {
   // Connect timeout
   if ((this->state_ == BridgeState::CONNECTING || this->state_ == BridgeState::ENCRYPTING ||
        this->state_ == BridgeState::DISCOVERING || this->state_ == BridgeState::SUBSCRIBING) &&
@@ -301,6 +288,39 @@ void ShellyBluBridge::loop() {
       }
     }
   }
+}
+
+void ShellyBluBridge::loop() {
+#ifdef SHELLY_BLU_THREAD_CHECKS
+  thread_check_tick();
+  ThreadCheckLoopScope loop_scope;
+#endif
+  if (!this->nimble_synced_)
+    return;
+
+  // First, so a device has seen its pairing-mode flags before the pairing below starts it.
+  this->drain_adv_queue_();
+  SHELLY_BLU_LOOP_MARK(0);
+
+  this->run_pairing_();
+
+  SHELLY_BLU_LOOP_MARK(1);
+
+  this->drain_notify_queue_();
+
+  SHELLY_BLU_LOOP_MARK(2);
+  this->poll_rx_ctl_();
+
+  const uint32_t now = millis();
+  this->check_rpc_timeouts_(now);
+
+  SHELLY_BLU_LOOP_MARK(3);
+
+  // Idle timeout
+  this->check_idle_timeout_();
+  SHELLY_BLU_LOOP_MARK(4);
+
+  this->check_connection_health_(now);
 }
 
 void ShellyBluBridge::dump_config() {

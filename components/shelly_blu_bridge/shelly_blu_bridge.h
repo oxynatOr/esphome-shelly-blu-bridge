@@ -223,6 +223,11 @@ class ShellyBluBridge : public Component {
   int on_gap_passkey_action_(struct ble_gap_event *event);
   int on_gap_other_(struct ble_gap_event *event);
 
+  // The steps of loop(), in the order it runs them.
+  void run_pairing_();
+  void drain_notify_queue_();
+  void check_rpc_timeouts_(uint32_t now);
+  void check_connection_health_(uint32_t now);
   void disconnect_();
   void check_idle_timeout_();
   void nimble_start_scan_();
