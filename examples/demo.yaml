@@ -1,0 +1,117 @@
+# Shelly BLU Bridge demo: every package in one node, on the ESP32-C5 case.
+#
+# One bridge, one of each supported BLU device, the Wi-Fi/RPC tools and the case's LEDs and
+# buttons. Delete the blocks you do not need; every device is one `!include` with its own
+# `slug` (unique id), `name` (the device's name in Home Assistant) and `mac`. Every MAC below is a placeholder and
+# has to be unique.
+#
+# Copy this file next to your secrets.yaml (see ../secrets.yaml.example).
+
+substitutions:
+  devicename: "shelly-blu-bridge"
+  friendly_name: Shelly BLU Bridge
+  timezone: Europe/Berlin
+  # Effect on the Pair LED while a pairing run is open (see boards/esp32-c5-case.yaml)
+  pair_effect: "Pairing Cyber-Mashup"
+  # Area every device goes into: the id of an entry under esphome: areas: below. A device can
+  # override it with `area:` in its vars (see hall_button).
+  area: free_shelly
+
+esphome:
+  areas:
+    - id: free_shelly
+      name: "Free Shelly!"
+    - id: hallway
+      name: "Hallway"
+
+# Use the components straight from GitHub. For a checkout of this repository use
+#   source: { type: local, path: ../components }
+external_components:
+  - source: github://oxynatOr/esphome-shelly-blu-bridge@main
+    components:
+      - shelly_blu_bridge
+      - shelly_blu_door_window
+      - shelly_blu_button1
+      - shelly_blu_button_tough_1
+      - shelly_blu_rc_button_4
+      - shelly_blu_wall_switch_4
+      - shelly_blu_remote_control_zb
+      - shelly_blu_ht
+      # - shelly_blu_trv   # does not build on the pinned ESPHome yet, see the TRV block below
+
+packages:
+  # --- node ----------------------------------------------------------------------------
+  board: !include ../boards/esp32-c5-case.yaml   # LEDs + Pair/Free buttons; other boards: ../boards/
+  base: !include ../packages/base.yaml           # logger, API, OTA, Wi-Fi, NimBLE
+  bridge: !include ../packages/bridge.yaml       # the BLE bridge and its pair button
+  diagnostics: !include ../packages/diagnostics.yaml # Wi-Fi signal, heap, uptime, reset reason
+  time: !include ../packages/time.yaml          # needed by Button1 / Button Tough 1 time sync
+  rpc_tools: !include ../packages/rpc_tools.yaml # put a Shelly Gen3 device on Wi-Fi over BLE
+
+  # --- devices -------------------------------------------------------------------------
+  # Door/Window sensor (SBDW-002C)
+  office_window: !include
+    file: ../packages/door_window.yaml
+    vars:
+      slug: office_window
+      name: Office Window
+      mac: "AA:BB:CC:00:00:02"
+
+  # Button1 (SBBT-002C)
+  hall_button: !include
+    file: ../packages/button1.yaml
+    vars:
+      slug: hall_button
+      name: Hall Button
+      mac: "AA:BB:CC:00:00:05"
+      area: hallway
+
+  # Button Tough 1
+  garage_button: !include
+    file: ../packages/button_tough_1.yaml
+    vars:
+      slug: garage_button
+      name: Garage Button
+      mac: "AA:BB:CC:00:00:03"
+
+  # RC Button 4 (SBBT-004CUS)
+  remote: !include
+    file: ../packages/rc_button_4.yaml
+    vars:
+      slug: rc4
+      name: RC4
+      mac: "AA:BB:CC:00:00:01"
+
+  # Wall Switch 4 (SBBT-104CEU)
+  wall_switch: !include
+    file: ../packages/wall_switch_4.yaml
+    vars:
+      slug: ws4
+      name: WS4
+      mac: "AA:BB:CC:00:00:08"
+
+  # Remote Control ZB (SBRC-005B)
+  remote_zb: !include
+    file: ../packages/remote_control_zb.yaml
+    vars:
+      slug: rc_zb
+      name: RC ZB
+      mac: "AA:BB:CC:00:00:06"
+
+  # H&T ZB (SBHT-203C)
+  living_room_ht: !include
+    file: ../packages/ht.yaml
+    vars:
+      slug: living_room_ht
+      name: Living Room
+      mac: "AA:BB:CC:00:00:11"
+
+  # TRV (SBTR-001AEU). Validates, but the component does not compile against ESPHome 2026.9
+  # or newer yet (see ROADMAP.md). Enable it together with `shelly_blu_trv` in the
+  # external_components list above once it is ported.
+  # living_room_trv: !include
+  #   file: ../packages/trv.yaml
+  #   vars:
+  #     slug: living_room_trv
+  #     name: Living Room TRV
+  #     mac: "AA:BB:CC:00:00:04"

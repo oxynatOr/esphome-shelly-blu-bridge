@@ -1,0 +1,71 @@
+# Shelly BLU Bridge diagnostics: Wi-Fi, uptime, heap and reset reason of the bridge itself.
+#
+# Optional. All entities are in the "diagnostic" category, so Home Assistant keeps them out of
+# dashboards by default. They sit on the bridge's own device, not on the BLU sub-devices.
+#
+#   packages:
+#     diagnostics: !include packages/diagnostics.yaml
+#
+# Override how often they update in your node:
+#   substitutions:
+#     diagnostics_interval: 120s
+
+substitutions:
+  diagnostics_interval: 60s
+
+# Free heap, the largest free block (a small block next to plenty of free heap means a
+# fragmented heap), loop time and why the node last restarted.
+debug:
+  update_interval: ${diagnostics_interval}
+
+sensor:
+  - platform: debug
+    free:
+      name: "Heap Free"
+      entity_category: diagnostic
+    block:
+      name: "Heap Largest Block"
+      entity_category: diagnostic
+    loop_time:
+      name: "Loop Time"
+      entity_category: diagnostic
+
+  - platform: wifi_signal
+    name: "Wi-Fi Signal"
+    update_interval: ${diagnostics_interval}
+    entity_category: diagnostic
+
+  - platform: uptime
+    name: "Uptime"
+    update_interval: ${diagnostics_interval}
+    entity_category: diagnostic
+
+text_sensor:
+  - platform: debug
+    reset_reason:
+      name: "Reset Reason"
+      entity_category: diagnostic
+
+  - platform: wifi_info
+    ip_address:
+      name: "IP Address"
+      entity_category: diagnostic
+    ssid:
+      name: "Connected SSID"
+      entity_category: diagnostic
+    bssid:
+      name: "Connected BSSID"
+      entity_category: diagnostic
+    mac_address:
+      name: "Wi-Fi MAC"
+      entity_category: diagnostic
+
+binary_sensor:
+  - platform: status
+    name: "Status"
+    entity_category: diagnostic
+
+button:
+  - platform: restart
+    name: "Restart"
+    entity_category: config
