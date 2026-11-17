@@ -11,6 +11,7 @@
 #include "esphome/components/text_sensor/text_sensor.h"
 #include "esphome/components/time/real_time_clock.h"
 #include "shelly_blu_bridge.h"
+#include "shelly_blu_bt_home_device.h"
 
 #include <cmath>
 #include <cstring>
@@ -81,7 +82,7 @@ struct BleCharDiscoveryJob {
 //   0x01 battery    — battery level in percent
 //   0x3A button     — event type (see ButtonEvent enum)
 
-class ShellyBluButton : public ShellyBluDevice, public Component {
+class ShellyBluButton : public ShellyBluBtHomeDevice {
  public:
   enum class ButtonEvent : uint8_t {
     NONE         = 0x00,

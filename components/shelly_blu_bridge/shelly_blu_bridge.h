@@ -7,6 +7,7 @@
 #include "esphome/components/button/button.h"
 #include "esphome/components/text_sensor/text_sensor.h"
 #include "shelly_blu_device.h"
+#include "shelly_blu_link.h"
 #include "thread_check.h"
 
 #include "freertos/FreeRTOS.h"
@@ -49,7 +50,7 @@ const char *bridge_state_to_str(BridgeState state);
 
 // ==================== ShellyBluBridge ====================
 
-class ShellyBluBridge : public Component {
+class ShellyBluBridge : public Component, public ShellyBluLink {
  public:
   void setup() override;
   void loop() override;
@@ -63,7 +64,7 @@ class ShellyBluBridge : public Component {
   }
 
   // Called by devices when they have work to do (commands queued, pairing needed, …)
-  void request_connection(ShellyBluDevice *device);
+  void request_connection(ShellyBluDevice *device) override;
 
   // --- Global pairing ---
   // Opens a window in which the first device seen advertising pairing mode gets
@@ -80,7 +81,7 @@ class ShellyBluBridge : public Component {
     pairing_finished_cb_.add(std::forward<F>(cb));
   }
   // Called by devices from their own terminal paths.
-  void report_pairing_finished(bool success);
+  void report_pairing_finished(bool success) override;
 
   // Fires once when a pairing run begins, whoever started it: the global pair button (from
   // Home Assistant or a physical button) or one device's own provisioning button. Further
@@ -90,7 +91,7 @@ class ShellyBluBridge : public Component {
     pairing_started_cb_.add(std::forward<F>(cb));
   }
   // Called by start_global_pairing() and by devices when they begin provisioning.
-  void report_pairing_started();
+  void report_pairing_started() override;
 
   // --- RPC transport (call from on_connected() and RPC callbacks) ---
   void send_rpc(const std::string &method, const std::string &params, RpcCallback callback = nullptr);
@@ -107,13 +108,14 @@ class ShellyBluBridge : public Component {
   void on_rpc_target_disconnected();
 
   // --- Connection control ---
-  void disconnect();
-  void delete_bond(const uint8_t *mac);
+  void disconnect() override;
+  void delete_bond(const uint8_t *mac) override;
   void request_bond_delete_on_disconnect() { pending_delete_bond_ = true; }
 
   // --- State access ---
   BridgeState get_state() const { return state_; }
-  uint16_t get_conn_handle() const { return conn_handle_; }
+  uint16_t get_conn_handle() const override { return conn_handle_; }
+  void exchange_mtu() override { this->nimble_exchange_mtu_(); }
   uint16_t get_negotiated_mtu() const { return negotiated_mtu_; }
 
   // --- Simple GATT char access (for non-RPC devices, e.g. button provisioning) ---
@@ -123,14 +125,14 @@ class ShellyBluBridge : public Component {
   // Needed for chars that apply the value but never send a Write Response (e.g. the
   // SBRC-005B passkey char), where a Write Request would otherwise time out.
   void gatt_write_char(const uint8_t uuid128_le[16], const uint8_t *data, uint16_t len, GattWriteCallback cb,
-                       bool prefer_no_rsp = false);
-  void gatt_read_char(const uint8_t uuid128_le[16], GattReadCallback cb);
+                       bool prefer_no_rsp = false) override;
+  void gatt_read_char(const uint8_t uuid128_le[16], GattReadCallback cb) override;
   // Reads a characteristic value with one ATT Read By Type request (no discovery), so 16-bit UUIDs
   // work too and nothing is left over that could disturb the next operation. The callback fires once,
   // from the NimBLE task, when the request has finished; success=false when nothing matched.
   // At most 255 bytes of the first match are returned.
-  void gatt_read_uuid16(uint16_t uuid16, GattReadCallback cb);
-  void gatt_read_uuid128(const uint8_t uuid128_le[16], GattReadCallback cb);
+  void gatt_read_uuid16(uint16_t uuid16, GattReadCallback cb) override;
+  void gatt_read_uuid128(const uint8_t uuid128_le[16], GattReadCallback cb) override;
   struct PendingReadUuid {
     bool active = false;
     bool got = false;
