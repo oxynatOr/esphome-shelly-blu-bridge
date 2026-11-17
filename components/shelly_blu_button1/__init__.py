@@ -3,7 +3,7 @@ import esphome.config_validation as cv
 from esphome import automation
 from esphome.components import sensor, button, switch, text_sensor, select
 from esphome.components.shelly_blu_bridge import shared
-from esphome.components.shelly_blu_bridge import get_global_passkey
+from esphome.components.shelly_blu_bridge import common
 from esphome.components.shelly_blu_bridge.shared import (
     validate_encryption_key,
     ShellyBluButtonProvisioningButton,
@@ -93,10 +93,6 @@ CONF_MULTICLICK_SPEED    = "multiclick_speed"
 CONF_MAX_CLICKS          = "max_clicks"
 CONF_STATUS              = "status"
 CONF_ON_PRESS           = "on_press"
-# Used when neither this device nor the bridge sets a passkey. It has to differ
-# from the PIN the device already uses, or the write is a silent no-op.
-DEFAULT_PASSKEY = 123456
-
 CONF_PROVISIONING_STATUS = "provisioning_status"
 CONF_ON_DOUBLE_PRESS = "on_double_press"
 CONF_ON_TRIPLE_PRESS = "on_triple_press"
@@ -273,28 +269,7 @@ async def to_code(config):
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
 
-    # Link to bridge and register device (bridge will call on_bthome_data)
-    bridge = await cg.get_variable(config[CONF_BRIDGE_ID])
-    cg.add(bridge.register_device(var))
-
-    # MAC address → set_mac_address(a, b, c, d, e, f)
-    mac = config[CONF_MAC_ADDRESS]
-    cg.add(var.set_mac_address(
-        mac.parts[0], mac.parts[1], mac.parts[2],
-        mac.parts[3], mac.parts[4], mac.parts[5],
-    ))
-
-    # Optional encryption key (from YAML / Shelly app)
-    if CONF_ENCRYPTION_KEY in config:
-        cg.add(var.set_encryption_key(config[CONF_ENCRYPTION_KEY]))
-
-    # Provisioning passkey
-    # Explicit setting wins, then the bridge-wide passkey, then this model's
-    # fallback. Resolved here rather than as a schema default because the
-    # bridge-wide value only exists once the bridge's to_code has run, which the
-    # get_variable() above guarantees.
-    passkey = config.get(CONF_PASSKEY, get_global_passkey() or DEFAULT_PASSKEY)
-    cg.add(var.set_passkey(passkey))
+    await common.configure_device(config, var)
 
     # Optional UI entities (shared wiring helpers)
     await shared.register_optional_button(config, CONF_PROVISIONING_BUTTON, var)

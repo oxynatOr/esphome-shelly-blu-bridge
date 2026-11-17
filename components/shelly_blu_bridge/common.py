@@ -187,7 +187,7 @@ async def register_event_triggers(config, var, keys):
 
 
 # --- Code generation ---------------------------------------------------------------------
-async def configure_device(config, var, default_ble_passkey):
+async def configure_device(config, var, default_ble_passkey=None):
     """Hand the device to the bridge and set MAC, key and both passkeys.
 
     The caller creates the variable and calls cg.register_component itself: ESPHome names the
@@ -216,8 +216,9 @@ async def configure_device(config, var, default_ble_passkey):
     # Explicit beats remembered beats factory default. The flag exists because at runtime an
     # explicitly written ble_passkey and an applied schema default look identical, and only the former
     # may outrank what provisioning remembered.
-    cg.add(var.set_ble_pairing_passkey(config.get(CONF_BLE_PASSKEY, default_ble_passkey)))
-    cg.add(var.set_ble_passkey_pinned(CONF_BLE_PASSKEY in config))
+    if default_ble_passkey is not None:  # the Button1 and the Tough have no ble_passkey option
+        cg.add(var.set_ble_pairing_passkey(config.get(CONF_BLE_PASSKEY, default_ble_passkey)))
+        cg.add(var.set_ble_passkey_pinned(CONF_BLE_PASSKEY in config))
 
 
 async def register_standard_entities(config, var, *, read_button=True, before_status=None):

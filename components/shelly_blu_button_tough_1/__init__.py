@@ -3,7 +3,7 @@ import esphome.config_validation as cv
 from esphome import automation
 from esphome.components import sensor, text_sensor, button, switch, select
 from esphome.components.shelly_blu_bridge import shared
-from esphome.components.shelly_blu_bridge import get_global_passkey
+from esphome.components.shelly_blu_bridge import common
 from esphome.components.shelly_blu_bridge.shared import (
     validate_encryption_key,
     ShellyBluButtonMulticlickButton,
@@ -57,10 +57,6 @@ ShellyBluButtonToughHoldTrigger = shelly_blu_button_tough_ns.class_(
     "ShellyBluButtonToughHoldTrigger", automation.Trigger.template()
 )
 
-
-# Used when neither this device nor the bridge sets a passkey. It has to differ
-# from the PIN the device already uses, or the write is a silent no-op.
-DEFAULT_PASSKEY = 123456
 
 CONF_PROVISIONING_STATUS = "provisioning_status"
 CONF_BRIDGE_ID = "bridge_id"
@@ -233,24 +229,7 @@ async def to_code(config):
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
 
-    bridge = await cg.get_variable(config[CONF_BRIDGE_ID])
-    cg.add(bridge.register_device(var))
-
-    mac = config[CONF_MAC_ADDRESS]
-    cg.add(var.set_mac_address(
-        mac.parts[0], mac.parts[1], mac.parts[2],
-        mac.parts[3], mac.parts[4], mac.parts[5],
-    ))
-
-    if CONF_ENCRYPTION_KEY in config:
-        cg.add(var.set_encryption_key(config[CONF_ENCRYPTION_KEY]))
-
-    # Explicit setting wins, then the bridge-wide passkey, then this model's
-    # fallback. Resolved here rather than as a schema default because the
-    # bridge-wide value only exists once the bridge's to_code has run, which the
-    # get_variable() above guarantees.
-    passkey = config.get(CONF_PASSKEY, get_global_passkey() or DEFAULT_PASSKEY)
-    cg.add(var.set_passkey(passkey))
+    await common.configure_device(config, var)
     cg.add(var.set_dynamic_key_rotation(config[CONF_DYNAMIC_KEY_ROTATION]))
 
     await shared.register_optional_button(config, CONF_MULTICLICK_BUTTON, var)
