@@ -80,7 +80,7 @@ void ShellyBluButton::trigger_locate() {
 // ==================== Factory Reset ====================
 
 void ShellyBluButton::trigger_factory_reset() {
-  if (config_phase_ != ButtonConfigPhase::NONE || prov_phase_ != ProvPhase::NONE) {
+  if (config_phase_ != ButtonConfigPhase::NONE || prov_task_.active()) {
     ESP_LOGW(TAG, "announce: factory_reset: busy reason=other_operation_in_progress");
     return;
   }
@@ -97,7 +97,7 @@ void ShellyBluButton::trigger_factory_reset() {
 // ==================== BTHome Sample Read ====================
 
 void ShellyBluButton::trigger_bthome_sample_read() {
-  if (config_phase_ != ButtonConfigPhase::NONE || prov_phase_ != ProvPhase::NONE) {
+  if (config_phase_ != ButtonConfigPhase::NONE || prov_task_.active()) {
     ESP_LOGW(TAG, "announce: bthome_sample: busy reason=other_operation_in_progress");
     return;
   }

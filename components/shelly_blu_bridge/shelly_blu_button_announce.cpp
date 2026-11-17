@@ -186,7 +186,7 @@ void ShellyBluButton::flush_announcements_() {
 void ShellyBluButton::announce_prov_step_(uint8_t step, const char *detail) {
   AnnounceMsg m;
   m.kind = AnnounceKind::STEP;
-  m.a = prov_phase_to_str((uint8_t) prov_phase_);
+  m.a = prov_phase_to_str((uint8_t) prov_task_.phase());
   m.b = detail;
   m.step = step;
   queue_announce_(m);
@@ -263,29 +263,8 @@ void ShellyBluButton::publish_prov_status_(const char *status) {
 
 // ==================== Terminal paths ====================
 
-void ShellyBluButton::cancel_all_prov_timers_() {
-  cancel_action_reminder_();
-  this->cancel_timeout("prov_pairing_mode_timeout");
-  this->cancel_timeout("prov_press_timeout");
-  this->cancel_timeout("prov_read_key_retry");
-  this->cancel_timeout("prov_write_passkey_settle");
-  this->cancel_timeout("prov_watchdog");
-  read_key_not_before_ms_ = 0;
-}
-
-void ShellyBluButton::abort_provisioning_(const char *reason, const char *hint) {
-  const uint8_t step = pending_action_step_;
-  const char *phase = prov_phase_to_str((uint8_t) prov_phase_);
-
-  cancel_all_prov_timers_();
-  waiting_for_prov_press_ = false;
-  waiting_for_pairing_mode_ = false;
-  waiting_for_button_press_ = false;
-  prov_phase_ = ProvPhase::NONE;
-  read_key_attempts_ = 0;
-
-  // phase is captured above because prov_phase_ is already cleared by the time the main
-  // loop prints the line.
+// a = the phase it stopped in (captured before the run was cleared), b = why, c = what to do about it.
+void ShellyBluButton::announce_abort(const char *phase, uint8_t step, const char *reason, const char *hint) {
   AnnounceMsg m;
   m.kind = AnnounceKind::ABORT;
   m.a = phase;
@@ -293,29 +272,12 @@ void ShellyBluButton::abort_provisioning_(const char *reason, const char *hint) 
   m.c = hint;
   m.step = step;
   queue_announce_(m);
-  publish_prov_status_("Aborted");
-  pairing_finished_cb_.call(false);
-  if (bridge_ != nullptr)
-    bridge_->report_pairing_finished(false);
 }
 
-void ShellyBluButton::finish_provisioning_() {
-  // From here on the device expects the passkey we just wrote, not its factory PIN. Keeping
-  // it means the next bond works without the user copying it into ble_passkey by hand.
-  remember_passkey_(passkey_);
-  cancel_all_prov_timers_();
-  waiting_for_prov_press_ = false;
-  waiting_for_pairing_mode_ = false;
-  prov_phase_ = ProvPhase::NONE;
-  read_key_attempts_ = 0;
-
+void ShellyBluButton::announce_done() {
   AnnounceMsg m;
   m.kind = AnnounceKind::DONE;
   queue_announce_(m);
-  publish_prov_status_("Done");
-  pairing_finished_cb_.call(true);
-  if (bridge_ != nullptr)
-    bridge_->report_pairing_finished(true);
 }
 
 void ShellyBluButton::request_config_press_(const char *what_for) {

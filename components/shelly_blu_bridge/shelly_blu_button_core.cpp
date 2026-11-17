@@ -80,7 +80,7 @@ void ShellyBluButton::dump_config() {
                                      : "yes, from the YAML");
   ESP_LOGCONFIG(TAG, "  Bond PIN taken from: %s", ble_passkey_source());
   ESP_LOGCONFIG(TAG, "  Passkey remembered from the last pairing: %s", remembered_passkey_ != 0 ? "yes" : "no");
-  ESP_LOGCONFIG(TAG, "  Pairing: %s", prov_phase_to_str((uint8_t) prov_phase_));
+  ESP_LOGCONFIG(TAG, "  Pairing: %s", prov_phase_to_str((uint8_t) prov_task_.phase()));
 }
 
 void ShellyBluButton::set_encryption_key(const std::string &hex_key) {
@@ -110,139 +110,23 @@ uint16_t ShellyBluButton::get_multiclick_delay_ms() const {
   return MULTICLICK_SPEEDS_MS[multiclick_task_.speed()];
 }
 
-// The key read must not fire before the device has rebooted. Early reconnects are suppressed
-// via the timestamp; when the wait is over the user is asked for a press right away.
-//
-// A device that sends only while its button is pressed (Button1, Button Tough 1, ...) cannot be
-// reached by a blind connect: the attempt runs into its 10 s timeout unless a press happens to
-// fall inside it, and the bridge sits in an error state meanwhile. For those, wait for the
-// advertisement the press causes: needs_connection() is true by then, so the scan callback
-// connects at once. Models that must be kicked (read_key_kick_connect_()) get a timer-driven attempt.
-void ShellyBluButton::schedule_read_key_(uint32_t delay_ms) {
-  read_key_not_before_ms_ = millis() + delay_ms;
-  this->set_timeout("prov_read_key_retry", delay_ms, [this]() {
-    read_key_not_before_ms_ = 0;
-    if (prov_phase_ != ProvPhase::READ_KEY)
-      return;
-    const bool kick = read_key_kick_connect_();
-    announce_action_("PRESS THE BUTTON ONCE", "PRESS THE BUTTON",
-                     "the device sends only while you press it",
-                     kick ? "if the bridge has not read the key within a few seconds"
-                          : "the bridge then reads the new key",
-                     prov_time_left_ms_(),
-                     /*step=*/prov_requires_pairing_mode_() ? 4 : 3);
-    publish_prov_status_("Reading key - press the button once");
-    if (kick)
-      bridge_->request_connection(this);
-  });
+void ShellyBluButton::store_key(const uint8_t *key16) {
+  memcpy(encryption_key_, key16, 16);
+  has_encryption_key_ = true;
+  key_from_flash_ = true;
+  save_key_to_flash_();
 }
 
-void ShellyBluButton::cancel_read_key_retry_() {
-  read_key_not_before_ms_ = 0;
-  this->cancel_timeout("prov_read_key_retry");
+void ShellyBluButton::notify_pairing_finished(bool success) {
+  pairing_finished_cb_.call(success);
+  if (bridge_ != nullptr)
+    bridge_->report_pairing_finished(success);
 }
 
 void ShellyBluButton::on_connected() {
   SHELLY_BLU_THREAD_CHECK("ShellyBluButton::on_connected");
-  if (prov_phase_ == ProvPhase::BOND) {
-    ESP_LOGD(TAG, "prov: bond: success next_phase=write_passkey");
-    cancel_action_reminder_();
-    prov_phase_ = ProvPhase::WRITE_PASSKEY;
-    announce_prov_step_(prov_requires_pairing_mode_() ? 3 : 2, "bonded");
-    publish_prov_status_("Bonded");
-    bridge_->disconnect();
-
-  } else if (prov_phase_ == ProvPhase::WRITE_PASSKEY) {
-    cancel_action_reminder_();  // the press the banner asked for has arrived
-    ESP_LOGD(TAG, "prov: write_passkey: start value=%u", (unsigned) passkey_);
-    uint8_t data[4] = {
-      (uint8_t) (passkey_ & 0xFF),
-      (uint8_t) ((passkey_ >> 8) & 0xFF),
-      (uint8_t) ((passkey_ >> 16) & 0xFF),
-      (uint8_t) ((passkey_ >> 24) & 0xFF),
-    };
-    // Write via Write-Without-Response: some devices (e.g. SBRC-005B) apply the
-    // passkey but never send a Write Response, so a Write Request would time out
-    // even though the value took effect. We therefore don't trust the write ACK and
-    // always proceed to READ_KEY, which verifies success by reading back the key.
-    bridge_->gatt_write_char(UUID_PASSKEY_LE, data, 4, [this](bool ok) {
-      if (ok)
-        ESP_LOGD(TAG, "prov: write_passkey: sent next_phase=read_key");
-      else
-        ESP_LOGW(TAG, "prov: write_passkey: enqueue_failed (verifying via read_key)");
-      prov_phase_ = ProvPhase::READ_KEY;
-      // Activating encryption reboots the device, and the AES key only exists after that
-      // reboot — reading it straight away returns all zeros (SPEC section 6 and 8).
-      read_key_attempts_ = 0;
-      schedule_read_key_(PROV_KEY_SETTLE_MS);
-      // Write-Without-Response has no ACK; give the command time to transmit before
-      // dropping the link (same 500ms settle pattern as locate).
-      this->set_timeout("prov_write_passkey_settle", 500, [this]() { bridge_->disconnect(); });
-    }, /*prefer_no_rsp=*/this->passkey_write_without_response_());
-
-  } else if (prov_phase_ == ProvPhase::READ_KEY) {
-    cancel_action_reminder_();  // connected, the press (or the unprompted connect) did its job
-    read_key_attempts_++;
-    read_key_not_before_ms_ = 0;
-    ESP_LOGD(TAG, "prov: read_key: start attempt=%u/%u", read_key_attempts_,
-             PROV_KEY_MAX_ATTEMPTS);
-    bridge_->gatt_read_char(UUID_ENC_KEY_LE, [this](bool ok, const uint8_t *data, uint16_t len) {
-      // Three outcomes worth telling apart. An all-zero key is not a read failure: the
-      // characteristic reads 00…00 while encryption is not active yet (SPEC section 6),
-      // which after a passkey write simply means the device has not finished rebooting.
-      if (!ok || data == nullptr) {
-        abort_provisioning_("the encryption key could not be read from the device",
-                            "try again; if it keeps failing, factory reset the device");
-        bridge_->disconnect();
-        return;
-      }
-      if (len != 16) {
-        ESP_LOGW(TAG, "prov: read_key: unexpected length len=%d", len);
-        abort_provisioning_("the device returned an encryption key of the wrong size",
-                            "the firmware may be unsupported — please report this");
-        bridge_->disconnect();
-        return;
-      }
-      bool all_zero = true;
-      for (uint16_t i = 0; i < 16; i++) {
-        if (data[i] != 0) { all_zero = false; break; }
-      }
-      if (all_zero) {
-        if (read_key_attempts_ < PROV_KEY_MAX_ATTEMPTS) {
-          schedule_read_key_(PROV_KEY_RETRY_MS);
-          ESP_LOGI(TAG, "prov: read_key: key_still_zero encryption_not_active_yet "
-                        "retry_in_s=%u attempt=%u/%u",
-                   (unsigned) (PROV_KEY_RETRY_MS / 1000), read_key_attempts_,
-                   PROV_KEY_MAX_ATTEMPTS);
-        } else {
-          ESP_LOGW(TAG, "prov: read_key: still zero after %u attempts passkey=%u "
-                        "ble_passkey=%u",
-                   read_key_attempts_, (unsigned) passkey_, (unsigned) ble_passkey_);
-          if (!supports_encrypted_bthome_()) {
-            // Not a failure to fix: this model simply never encrypts.
-            abort_provisioning_("this model never advertises encrypted BTHome, so no key "
-                                "will ever be produced",
-                                "run it without encryption_key — its events parse fine "
-                                "unencrypted");
-          } else {
-            // The passkey write was acknowledged but the device stayed unencrypted. By far
-            // the most common cause is writing back the PIN the device already uses.
-            abort_provisioning_("the device is still unencrypted — the passkey write "
-                                "changed nothing",
-                                "passkey must differ from the PIN the device uses right "
-                                "now (ble_passkey)");
-          }
-        }
-        bridge_->disconnect();
-        return;
-      }
-      memcpy(encryption_key_, data, 16);
-      has_encryption_key_ = true;
-      key_from_flash_ = true;
-      save_key_to_flash_();
-      finish_provisioning_();
-      bridge_->disconnect();
-    });
+  if (prov_task_.active()) {
+    prov_task_.on_connected(*this);
 
   } else if (config_phase_ == ButtonConfigPhase::MULTICLICK) {
     runner_.on_connected();
@@ -272,7 +156,7 @@ void ShellyBluButton::on_connected() {
     runner_.on_connected();
   }
 
-  if (prov_phase_ == ProvPhase::NONE && config_phase_ == ButtonConfigPhase::NONE) {
+  if (!prov_task_.active() && config_phase_ == ButtonConfigPhase::NONE) {
     if (device_info_task_.has_firmware_sensor() && !device_info_task_.firmware_read()) {
       ESP_LOGD(TAG, "device_info: auto_read_firmware start");
       device_info_task_.auto_read_firmware(*this);
@@ -292,64 +176,10 @@ void ShellyBluButton::on_disconnected() {
   this->cancel_timeout("read_device_info_button_press_timeout");
 
   ESP_LOGD(TAG, "state: disconnected prov_phase=%s config_phase=%s",
-           prov_phase_to_str((uint8_t) prov_phase_), config_phase_to_str((uint8_t) config_phase_));
+           prov_phase_to_str((uint8_t) prov_task_.phase()), config_phase_to_str((uint8_t) config_phase_));
 
-  if (prov_phase_ == ProvPhase::BOND && prov_gate_active_()) {
-    // Still waiting for the user to put the device into pairing mode; this disconnect is
-    // not ours. Leave the gate and its timeout alone.
-    ESP_LOGD(TAG, "state: disconnect ignored, provisioning still waiting for the user");
-
-  } else if (prov_phase_ == ProvPhase::BOND) {
-    // Three distinguishable causes, and the user can only act on the right one: the
-    // device was not in pairing mode, we never heard from it at all, or the bond itself
-    // was refused while it was.
-    ESP_LOGW(TAG, "prov: bond failed pairing_mode=%s shelly_mfg_data=%s",
-             saw_pairing_mode_ ? "yes" : "no", saw_shelly_mfg_data_ ? "seen" : "never_seen");
-    if (!saw_shelly_mfg_data_) {
-      abort_provisioning_("the device refused the connection and never advertised to us",
-                          "check the MAC address and move the device closer");
-    } else if (!saw_pairing_mode_) {
-      abort_provisioning_("the device refused the connection — it was not in pairing mode",
-                          "hold its button until pairing mode starts, then try again");
-    } else {
-      abort_provisioning_("the device refused to bond",
-                          "factory reset the device, then try again");
-    }
-
-  } else if (prov_phase_ == ProvPhase::WRITE_PASSKEY) {
-    if (!prov_requires_button_press_()) {
-      // Model provisions in one run — reconnect immediately, as before.
-      ESP_LOGD(TAG, "prov: bond: done next_phase=write_passkey reconnect_expected=true");
-      // But a device that sends only while its button is pressed cannot be reconnected until then.
-      // Nothing aborts here (the run watchdog covers it); the banner and the status say what to do.
-      announce_action_("PRESS THE BUTTON ONCE", "PRESS THE BUTTON",
-                       "the device sends only while you press it",
-                       "the bridge then writes the new passkey", prov_time_left_ms_(),
-                       /*step=*/prov_requires_pairing_mode_() ? 3 : 2);
-      publish_prov_status_("Bonded - press the button once");
-      return;
-    }
-    // The device only accepts the passkey after a physical press. Stay passive until it
-    // arrives: needs_connection() returns false while this flag is set, so the bridge
-    // will not reconnect on the next advertisement.
-    waiting_for_prov_press_ = true;
-    prov_press_wait_started_ms_ = millis();
-    announce_action_("PRESS THE BUTTON ONCE", "PRESS THE BUTTON",
-                     "a short press — the device applies the passkey only then",
-                     nullptr, PROV_PRESS_TIMEOUT_MS,
-                     /*step=*/prov_requires_pairing_mode_() ? 3 : 2);
-    publish_prov_status_("Press the button");
-    this->set_timeout("prov_press_timeout", PROV_PRESS_TIMEOUT_MS, [this]() {
-      if (!waiting_for_prov_press_)
-        return;
-      abort_provisioning_("no button press arrived within 30s",
-                          "press the device button while the bridge asks for it");
-    });
-
-  } else if (prov_phase_ == ProvPhase::READ_KEY) {
-    ESP_LOGD(TAG, "prov: write_passkey: done reconnect_expected=true settle_ms=%u",
-             (unsigned) PROV_KEY_SETTLE_MS);
-    publish_prov_status_("Waiting for reboot");
+  if (prov_task_.active()) {
+    prov_task_.on_disconnected(*this, true);
   } else if (config_phase_ == ButtonConfigPhase::MULTICLICK) {
     runner_.on_disconnected(true);
   } else if (config_phase_ == ButtonConfigPhase::BUZZER || config_phase_ == ButtonConfigPhase::BEACON) {
@@ -374,14 +204,7 @@ void ShellyBluButton::on_disconnected() {
   } else if (config_phase_ == ButtonConfigPhase::DEVICE_SETTINGS) {
     runner_.on_disconnected(true);
   }
-  // Cancelling unconditionally used to drop both timers while the gate was still armed, leaving
-  // provisioning stuck in BOND with nothing left to time it out. The gate is torn down exactly when
-  // provisioning has actually moved on or ended.
-  if (profile().gate != nullptr && prov_phase_ != ProvPhase::BOND) {
-    waiting_for_provisioning_press_ = false;
-    this->cancel_timeout(profile().gate->press_timer);
-    this->cancel_timeout(profile().gate->fallback_timer);
-  }
+  prov_task_.end_gate_after_disconnect();
 }
 
 bool ShellyBluButton::on_status_19_disconnect() {
@@ -389,19 +212,7 @@ bool ShellyBluButton::on_status_19_disconnect() {
   // Factory reset makes the device reset and drop the link with Status 19 — expected.
   if (runner_.on_status_19())
     return true;
-  // A model with a gate (RC Button 4, Remote Control ZB) drops the link by itself around the passkey write.
-  if (profile().gate != nullptr &&
-      (prov_phase_ == ProvPhase::WRITE_PASSKEY || prov_phase_ == ProvPhase::READ_KEY)) {
-    ESP_LOGI(TAG, "Status 19 during provisioning (expected)");
-    return true;
-  }
-  // Some devices (the Button Tough 1) drop the link themselves right after the passkey write, to
-  // reboot into encrypted mode. The phase has moved on to READ_KEY by then and no read has started.
-  if (prov_phase_ == ProvPhase::READ_KEY && read_key_attempts_ == 0) {
-    ESP_LOGD(TAG, "prov: write_passkey: status_19_expected device is rebooting");
-    return true;
-  }
-  return false;
+  return prov_task_.on_status_19(*this);
 }
 
 void ShellyBluButton::release_config_gate_() {
@@ -442,20 +253,8 @@ void ShellyBluButton::on_bthome_data(const BtHomeData &data) {
     return;
 
   // Provisioning gate: the device applies the BTHome passkey only after a physical press.
-  // Any button event counts — the device reports the press through BTHome, which is the
-  // only signal we get while staying passive.
-  if (waiting_for_prov_press_ && data.has_button_event) {
-    const uint32_t waited_ms = millis() - prov_press_wait_started_ms_;
-    waiting_for_prov_press_ = false;
-    this->cancel_timeout("prov_press_timeout");
-    cancel_action_reminder_();
-    ESP_LOGD(TAG, "prov: press detected wait_ms=%u", (unsigned) waited_ms);
-    announce_prov_step_(prov_requires_pairing_mode_() ? 4 : 3,
-                        "press seen, writing the passkey");
-    publish_prov_status_("Writing passkey");
-    bridge_->request_connection(this);
+  if (prov_task_.on_bthome_data(data))
     return;
-  }
 
   if (waiting_for_button_press_ && data.has_button_event && data.button_event == static_cast<uint8_t>(ButtonEvent::PRESS)) {
     if (config_phase_ == ButtonConfigPhase::NONE) {
