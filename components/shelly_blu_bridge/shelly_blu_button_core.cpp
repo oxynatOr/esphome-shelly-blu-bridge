@@ -34,23 +34,6 @@ struct ButtonStateCache {
 static const uint8_t CACHE_FLAG_BUZZER_ENABLED = 0x01;
 static const uint8_t CACHE_FLAG_BEACON_ENABLED = 0x02;
 
-static const char *const MULTICLICK_OPTIONS[6] = {
-  "800 ms",
-  "550 ms",
-  "300 ms",
-  "150 ms",
-  "90 ms",
-  "55 ms",
-};
-
-static std::string format_multiclick_speed(uint8_t speed_index) {
-  if (speed_index >= 6)
-    speed_index = 2;
-  char buf[16];
-  snprintf(buf, sizeof(buf), "%ums", MULTICLICK_SPEEDS_MS[speed_index]);
-  return std::string(buf);
-}
-
 void ShellyBluButton::setup() {
   uint32_t hash = 0xBB7E0001UL;
   for (int i = 0; i < 6; i++)
@@ -122,9 +105,9 @@ void ShellyBluButton::set_encryption_key(const std::string &hex_key) {
 }
 
 uint16_t ShellyBluButton::get_multiclick_delay_ms() const {
-  if (multiclick_speed_ > 5)
+  if (multiclick_task_.speed() > 5)
     return 300;
-  return MULTICLICK_SPEEDS_MS[multiclick_speed_];
+  return MULTICLICK_SPEEDS_MS[multiclick_task_.speed()];
 }
 
 // The key read must not fire before the device has rebooted. Early reconnects are suppressed
@@ -262,8 +245,7 @@ void ShellyBluButton::on_connected() {
     });
 
   } else if (config_phase_ == ButtonConfigPhase::MULTICLICK) {
-    ESP_LOGD(TAG, "config: multiclick: connected write_start=true");
-    write_multiclick_speed();
+    runner_.on_connected();
 
   } else if (config_phase_ == ButtonConfigPhase::BUZZER || config_phase_ == ButtonConfigPhase::BEACON) {
     runner_.on_connected();
@@ -275,35 +257,7 @@ void ShellyBluButton::on_connected() {
   } else if (config_phase_ == ButtonConfigPhase::SYNC_TIME) {
     runner_.on_connected();
   } else if (config_phase_ == ButtonConfigPhase::READ_DEVICE_INFO) {
-    if (config_discovery_started_) {
-      bool require_encryption = require_encryption_for_device_info_();
-      ESP_LOGD(TAG, "device_info: connected waiting_encryption=%s",
-               require_encryption ? "required" : "best_effort");
-      config_discovery_started_ = false;
-      this->set_timeout("device_info_wait", 2000, [this]() {
-        uint16_t conn_handle = this->bridge_->get_conn_handle();
-        struct ble_gap_conn_desc desc;
-        bool encrypted = (ble_gap_conn_find(conn_handle, &desc) == 0 && desc.sec_state.encrypted);
-        bool require_encryption = require_encryption_for_device_info_();
-
-        if (encrypted) {
-          ESP_LOGD(TAG, "device_info: encryption_confirmed=true");
-        } else {
-          if (require_encryption) {
-            ESP_LOGE(TAG, "announce: device_info: failed reason=encryption_not_established");
-            config_phase_ = ButtonConfigPhase::NONE;
-            this->bridge_->disconnect();
-            return;
-          }
-          ESP_LOGW(TAG, "device_info: encryption_confirmed=false continuing_with_fallback=true");
-        }
-        this->discover_firmware_version();
-      });
-    } else {
-      ESP_LOGD(TAG, "config: device_info: connected discovery_start=true");
-      this->config_discovery_started_ = true;
-      this->bridge_->nimble_exchange_mtu_();
-    }
+    runner_.on_connected();
   } else if (config_phase_ == ButtonConfigPhase::FACTORY_RESET) {
     // UUID-based GATT write does its own discovery; no MTU two-step needed.
     runner_.on_connected();
@@ -319,9 +273,9 @@ void ShellyBluButton::on_connected() {
   }
 
   if (prov_phase_ == ProvPhase::NONE && config_phase_ == ButtonConfigPhase::NONE) {
-    if (firmware_version_sensor_ != nullptr && !firmware_version_read_) {
+    if (device_info_task_.has_firmware_sensor() && !device_info_task_.firmware_read()) {
       ESP_LOGD(TAG, "device_info: auto_read_firmware start");
-      discover_firmware_version();
+      device_info_task_.auto_read_firmware(*this);
     }
   }
 }
@@ -397,43 +351,29 @@ void ShellyBluButton::on_disconnected() {
              (unsigned) PROV_KEY_SETTLE_MS);
     publish_prov_status_("Waiting for reboot");
   } else if (config_phase_ == ButtonConfigPhase::MULTICLICK) {
-    if (pending_multiclick_write_) {
-      pending_multiclick_write_ = false;
-      verify_multiclick_after_write_ = false;
-      multiclick_verify_reads_remaining_ = 0;
-      desired_multiclick_speed_ = multiclick_speed_;
-      publish_multiclick_entities_();
-    }
-    finish_config_("done");
-    config_discovery_started_ = false;
+    runner_.on_disconnected(true);
   } else if (config_phase_ == ButtonConfigPhase::BUZZER || config_phase_ == ButtonConfigPhase::BEACON) {
     runner_.on_disconnected(true);
 
   } else if (config_phase_ == ButtonConfigPhase::LOCATE) {
     runner_.on_disconnected(true);
-    config_discovery_started_ = false;
 
   } else if (config_phase_ == ButtonConfigPhase::SYNC_TIME) {
     runner_.on_disconnected(true);
 
   } else if (config_phase_ == ButtonConfigPhase::READ_DEVICE_INFO) {
-    finish_config_("done");
-    config_discovery_started_ = false;
-    device_info_step_ = DeviceInfoReadStep::IDLE;
+    runner_.on_disconnected(true);
 
   } else if (config_phase_ == ButtonConfigPhase::FACTORY_RESET) {
     // Disconnect (typically expected Status 19) completes the factory reset.
     runner_.on_disconnected(true);
-    config_discovery_started_ = false;
 
   } else if (config_phase_ == ButtonConfigPhase::BTHOME_SAMPLE) {
     runner_.on_disconnected(true);
-    config_discovery_started_ = false;
 
   } else if (config_phase_ == ButtonConfigPhase::DEVICE_SETTINGS) {
     on_device_settings_ended_(/*connected=*/true);
     finish_config_("done");
-    config_discovery_started_ = false;
   }
 }
 
@@ -598,14 +538,14 @@ void ShellyBluButton::save_state_cache_() {
   ButtonStateCache cache{};
   cache.magic = BUTTON_STATE_CACHE_MAGIC;
   cache.version = BUTTON_STATE_CACHE_VERSION;
-  cache.multiclick_speed = multiclick_speed_;
+  cache.multiclick_speed = multiclick_task_.speed();
   cache.flags = 0;
   if (buzzer_task_.enabled())
     cache.flags |= CACHE_FLAG_BUZZER_ENABLED;
   if (beacon_task_.enabled())
     cache.flags |= CACHE_FLAG_BEACON_ENABLED;
-  cache.max_clicks = max_clicks_;
-  cache.status_byte = status_byte_;
+  cache.max_clicks = device_info_task_.max_clicks();
+  cache.status_byte = device_info_task_.status_byte();
   cache.remembered_passkey = remembered_passkey_;
   state_pref_.save(&cache);
 }
@@ -623,11 +563,10 @@ void ShellyBluButton::load_state_cache_() {
              (unsigned) remembered_passkey_);
   }
   if (cache.multiclick_speed <= 5)
-    multiclick_speed_ = cache.multiclick_speed;
+    multiclick_task_.restore_speed(cache.multiclick_speed);
   buzzer_task_.restore((cache.flags & CACHE_FLAG_BUZZER_ENABLED) != 0);
   beacon_task_.restore((cache.flags & CACHE_FLAG_BEACON_ENABLED) != 0);
-  max_clicks_ = cache.max_clicks;
-  status_byte_ = cache.status_byte;
+  device_info_task_.restore(cache.max_clicks, cache.status_byte);
 }
 
 void ShellyBluButton::restore_switch_entities_() {
@@ -636,25 +575,9 @@ void ShellyBluButton::restore_switch_entities_() {
 }
 
 void ShellyBluButton::publish_cached_settings_() {
-  publish_multiclick_entities_();
-  publish_max_clicks_entities_();
+  multiclick_task_.publish_entities();
+  device_info_task_.publish_max_clicks();
   restore_switch_entities_();
-}
-
-void ShellyBluButton::publish_multiclick_entities_() {
-  if (multiclick_speed_sensor_ != nullptr)
-    multiclick_speed_sensor_->publish_state(format_multiclick_speed(multiclick_speed_));
-  if (multiclick_select_entity_ != nullptr && multiclick_speed_ < 6) {
-    multiclick_select_entity_->publish_state(MULTICLICK_OPTIONS[multiclick_speed_]);
-  }
-}
-
-void ShellyBluButton::publish_max_clicks_entities_() {
-  if (max_clicks_sensor_ != nullptr) {
-    char buf[16];
-    snprintf(buf, sizeof(buf), "%u", max_clicks_);
-    max_clicks_sensor_->publish_state(buf);
-  }
 }
 
 void ShellyBluButtonMulticlickSelect::control(const std::string &value) {

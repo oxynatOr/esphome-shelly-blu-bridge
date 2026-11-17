@@ -12,6 +12,7 @@
 #include "esphome/components/time/real_time_clock.h"
 #include "shelly_blu_bridge.h"
 #include "shelly_blu_bt_home_device.h"
+#include "shelly_blu_device_info_tasks.h"
 #include "shelly_blu_handle_tasks.h"
 #include "shelly_blu_tasks.h"
 
@@ -20,10 +21,6 @@
 
 namespace esphome {
 namespace shelly_blu_bridge {
-
-// Multiclick speed table (index 0..5 → debounce window in ms). Single source of
-// truth shared by the config-write, device-info-read and select-publish paths.
-inline constexpr uint16_t MULTICLICK_SPEEDS_MS[] = {800, 550, 300, 150, 90, 55};
 
 // --- Provisioning timing ---
 // How long to wait for the physical press between the bond and the passkey write.
@@ -103,20 +100,7 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   //                 does the work in on_device_settings_connected_() on an encrypted link.
   enum class ButtonConfigPhase : uint8_t { NONE, MULTICLICK, BUZZER, BEACON, LOCATE, SYNC_TIME, READ_DEVICE_INFO, FACTORY_RESET, BTHOME_SAMPLE, DEVICE_SETTINGS };
 
-  // Device Info read steps (multi-read state machine for READ_DEVICE_INFO phase)
-  enum class DeviceInfoReadStep : uint8_t {
-    IDLE,
-    FIRMWARE,        // 0x0014 - Firmware Revision String
-    JWT_PART1,       // 0x0023 - JWT Token Part 1 (max 245 bytes)
-    JWT_PART2,       // 0x0025 - JWT Token Part 2 (~35 bytes)
-    BTHOME_KEY,      // 0x0027 - BTHome Encryption Key (16 bytes)
-    BOOTLOADER_MAC,  // 0x0021 - Bootloader/Identity MAC (6 bytes)
-    MULTICLICK_READ, // UUID 35c8... - Multiclick speed index (0..5)
-    MODE_FLAGS_READ, // 0x002B - Direct read: Mode Flags (Buzzer bit 0, Beacon bit 1)
-    MAX_CLICKS_READ, // Reserved/undocumented on current firmware (read currently skipped)
-    STATUS_READ,     // 0x001F - Direct read: Status Byte (battery, pairing, etc.)
-    COMPLETE         // All reads done, ready to disconnect
-  };
+  ShellyBluButton() { multiclick_task_.set_info_task(&device_info_task_); }
 
   void setup()       override;
   void loop()        override {}
@@ -219,7 +203,7 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   // Cycle through speeds 0→1→2→3→4→5→0.
   void cycle_multiclick_speed();
   // Get current multiclick speed (0-5).
-  uint8_t get_multiclick_speed() const { return multiclick_speed_; }
+  uint8_t get_multiclick_speed() const { return multiclick_task_.speed(); }
   // Get multiclick delay in milliseconds for current speed.
   uint16_t get_multiclick_delay_ms() const;
 
@@ -227,8 +211,6 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   // Writes the key this device is decoded with (from flash or the YAML) to the log, in full. No
   // connection to the device is made, so it works for every model that has a key.
   void log_encryption_key();
-  // Write multiclick config to GATT (called after service discovery)
-  void write_multiclick_speed();
 
   // --- Buzzer Configuration ---
   // Enable/disable button buzzer (beep on press).
@@ -273,13 +255,13 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
 
   // --- Entity registration ---
   void set_battery_sensor(sensor::Sensor *s) { battery_sensor_ = s; }
-  void set_firmware_version_sensor(text_sensor::TextSensor *s) { firmware_version_sensor_ = s; }
-  void set_model_number_sensor(text_sensor::TextSensor *s) { model_number_sensor_ = s; }
-  void set_bootloader_mac_sensor(text_sensor::TextSensor *s) { bootloader_mac_sensor_ = s; }
-  void set_multiclick_speed_sensor(text_sensor::TextSensor *s) { multiclick_speed_sensor_ = s; }
-  void set_multiclick_select_entity(select::Select *s) { multiclick_select_entity_ = s; }
-  void set_max_clicks_sensor(text_sensor::TextSensor *s) { max_clicks_sensor_ = s; }
-  void set_status_sensor(text_sensor::TextSensor *s) { status_sensor_ = s; }
+  void set_firmware_version_sensor(text_sensor::TextSensor *s) { device_info_task_.set_firmware_sensor(s); }
+  void set_model_number_sensor(text_sensor::TextSensor *s) { device_info_task_.set_model_sensor(s); }
+  void set_bootloader_mac_sensor(text_sensor::TextSensor *s) { device_info_task_.set_bootloader_mac_sensor(s); }
+  void set_multiclick_speed_sensor(text_sensor::TextSensor *s) { multiclick_task_.set_speed_sensor(s); }
+  void set_multiclick_select_entity(select::Select *s) { multiclick_task_.set_select_entity(s); }
+  void set_max_clicks_sensor(text_sensor::TextSensor *s) { device_info_task_.set_max_clicks_sensor(s); }
+  void set_status_sensor(text_sensor::TextSensor *s) { device_info_task_.set_status_sensor(s); }
   // Mirrors the provisioning/config flow so it can be followed in Home Assistant instead
   // of in the log. Distinct from status_sensor_, which carries the device's own BLE status
   // byte and is only written at the end of a device-info read.
@@ -322,7 +304,6 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   // Firmware Ver:   00002a26-0000-1000-8000-00805f9b34fb (Standard BLE Device Info Service)
   static const uint8_t UUID_PASSKEY_LE[16];
   static const uint8_t UUID_ENC_KEY_LE[16];
-  static const uint8_t UUID_MULTICLICK_SPEED_LE[16];
   static const uint8_t UUID_BUZZER_ENABLE_LE[16];
   static const uint8_t UUID_BEACON_MODE_LE[16];
   static const uint8_t UUID_DEVICE_TIME_LE[16];
@@ -330,23 +311,8 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   // Factory Reset:  b0a7e40f-2b87-49db-801c-eb3686a24bdb
   // BTHome Sample:  d52246df-98ac-4d21-be1b-70d5f66a5ddb
 
-  // Public for callback access
-  void on_multiclick_write_complete(bool success);
-
-  void on_firmware_version_read(bool success, const uint8_t *data, uint16_t len);
-
-  // Device info read callbacks (must be public for static C callbacks)
-  void on_jwt_part1_read(bool success, const uint8_t *data, uint16_t len);
-  void on_jwt_part2_read(bool success, const uint8_t *data, uint16_t len);
-  void on_bthome_key_read(bool success, const uint8_t *data, uint16_t len);
-  void on_bootloader_mac_read(bool success, const uint8_t *data, uint16_t len);
-  void on_multiclick_speed_read(uint8_t speed_index);
-  void on_mode_flags_read(uint8_t flags);
-  void on_status_read(uint8_t status);
-
  private:
   void save_key_to_flash_();
-  void discover_firmware_version();
 
   // Locate, factory reset and BTHome sample run as tasks (shelly_blu_tasks.h). config_phase_ still
   // carries their old phase while they run, so the checks that look at it keep working until every
@@ -359,24 +325,14 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   SwitchSettingTask buzzer_task_{"buzzer", "dd78bf35-7680-484e-ad86-1bc1e7738e14", 0x002B, true};
   SwitchSettingTask beacon_task_{"beacon", "cb9e957e-952d-4761-a7e1-4416494a5bfa", 0x001F, false};
   TimeSyncTask time_sync_task_;
+  // Multiclick speed and the device info read (shelly_blu_device_info_tasks.h).
+  MulticlickTask multiclick_task_;
+  DeviceInfoTask device_info_task_{&multiclick_task_, &buzzer_task_, &beacon_task_};
 
-  // Device info read methods (multi-step)
-  void read_jwt_part1();
-  void read_jwt_part2();
-  void parse_jwt();
-  void read_bthome_key();
-  void read_bootloader_mac();
-  void read_multiclick_speed();      // Read via UUID 35c8...
-  void read_mode_flags();            // Direct read handle 0x002B
-  void read_max_clicks();            // Currently skipped (reserved/undocumented)
-  void read_status();                // Direct read handle 0x001F
-  void device_info_complete();
   void save_state_cache_();
   void load_state_cache_();
   void publish_cached_settings_();
   void restore_switch_entities_();
-  void publish_multiclick_entities_();
-  void publish_max_clicks_entities_();
 
   float   battery_        = NAN;
   uint8_t last_packet_id_ = 0;
@@ -434,33 +390,9 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
 
   // --- Configuration ---
   ButtonConfigPhase   config_phase_     = ButtonConfigPhase::NONE;
-  uint8_t             multiclick_speed_ = 2;  // Default: 300ms (index 2)
   bool                waiting_for_button_press_ = false;  // Waiting for physical button press to trigger config
-  bool                config_discovery_started_ = false;  // Track if we've started service discovery for config
-  bool                firmware_version_read_    = false;  // Track if we've already read firmware version
-  bool                pending_multiclick_write_ = false;
-  bool                verify_multiclick_after_write_ = false;
-  uint8_t             multiclick_verify_reads_remaining_ = 0;
-  uint8_t             desired_multiclick_speed_ = 2;
-  uint8_t             previous_multiclick_speed_ = 2;
   
-  // --- Device Info Read (multi-step state machine) ---
-  DeviceInfoReadStep  device_info_step_ = DeviceInfoReadStep::IDLE;
-  std::string         jwt_part1_;         // JWT Part 1 from handle 0x0023
-  std::string         jwt_part2_;         // JWT Part 2 from handle 0x0025
-  uint8_t             bthome_key_[16] = {};  // BTHome encryption key from handle 0x0027
-  std::string         bootloader_mac_;    // Bootloader MAC from handle 0x0021
-  uint8_t             max_clicks_ = 3;    // Max detectable clicks (feature reserved/undocumented)
-  uint8_t             status_byte_ = 0;   // Status byte from handle 0x001F
-
   sensor::Sensor *battery_sensor_ = nullptr;
-  text_sensor::TextSensor *firmware_version_sensor_ = nullptr;
-  text_sensor::TextSensor *model_number_sensor_ = nullptr;      // Model from JWT
-  text_sensor::TextSensor *bootloader_mac_sensor_ = nullptr;    // Bootloader MAC
-  text_sensor::TextSensor *multiclick_speed_sensor_ = nullptr;  // Multiclick speed display
-  select::Select *multiclick_select_entity_ = nullptr;
-  text_sensor::TextSensor *max_clicks_sensor_ = nullptr;        // Max clicks (3 or 5)
-  text_sensor::TextSensor *status_sensor_ = nullptr;            // Status byte
   text_sensor::TextSensor *prov_status_sensor_ = nullptr;    // Provisioning/config flow
 
 
@@ -478,6 +410,7 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   void task_done(ShellyBluTask *task, bool ok) override;
   void task_finish(ShellyBluTask *task, const char *result) override;
   void task_settings_changed() override;
+  bool task_requires_encryption() const override { return require_encryption_for_device_info_(); }
   // True on the models that log and dispatch every button event themselves (one line per button), so the
   // base does not log the same event a second time.
   virtual bool dispatches_per_button_events_() const { return false; }

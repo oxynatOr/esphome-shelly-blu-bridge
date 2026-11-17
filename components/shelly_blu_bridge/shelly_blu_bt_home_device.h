@@ -24,6 +24,8 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice, public ShellyBluTaskHost, 
   void task_done(ShellyBluTask *task, bool ok) override { this->runner_.finish(task); }
   void task_finish(ShellyBluTask *task, const char *result) override { this->runner_.finish(task); }
   void task_settings_changed() override {}
+  bool task_active(const ShellyBluTask *task) const override { return this->runner_.active() == task; }
+  bool task_requires_encryption() const override { return false; }
 
  protected:
   ShellyBluTaskRunner runner_;

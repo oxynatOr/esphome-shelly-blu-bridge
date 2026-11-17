@@ -31,6 +31,10 @@ class ShellyBluTaskHost {
   // Ends `task` without a word. Always the last thing a task does for itself: the device is free for
   // the next one.
   virtual void task_done(ShellyBluTask *task, bool ok) = 0;
+  // True while `task` is the device's active one (a timer set by a task checks it).
+  virtual bool task_active(const ShellyBluTask *task) const = 0;
+  // True when the device only wants the device info read on an encrypted link (a model decides).
+  virtual bool task_requires_encryption() const = 0;
   // A setting the device caches (buzzer or beacon state) changed: persist it.
   virtual void task_settings_changed() = 0;
   // Ends `task` and has the device announce the result to the user (the "done" line and the status
