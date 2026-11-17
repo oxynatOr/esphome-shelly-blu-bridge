@@ -7,12 +7,21 @@ namespace esphome {
 namespace shelly_blu_bridge {
 
 std::string str_sprintf(const char *fmt, ...) {
-  char buf[256];
   va_list args;
   va_start(args, fmt);
-  vsnprintf(buf, sizeof(buf), fmt, args);
+  va_list args_copy;
+  va_copy(args_copy, args);
+  // Measure first: a fixed buffer used to cut long results (an RPC frame with sizeable params)
+  // off silently, which left invalid JSON behind.
+  const int len = vsnprintf(nullptr, 0, fmt, args);
   va_end(args);
-  return std::string(buf);
+  std::string out;
+  if (len > 0) {
+    out.resize((size_t) len);
+    vsnprintf(&out[0], (size_t) len + 1, fmt, args_copy);
+  }
+  va_end(args_copy);
+  return out;
 }
 
 std::string format_mac(const uint8_t *addr, bool little_endian) {
