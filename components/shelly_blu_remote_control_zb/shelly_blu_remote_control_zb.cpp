@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "esphome/core/log.h"
+#include "../shelly_blu_bridge/shelly_blu_button_events.h"
 #include "../shelly_blu_bridge/common_format.h"
 
 namespace esphome {
@@ -84,26 +85,17 @@ void ShellyBluRemoteControlZb::start_provisioning() {
   });
 }
 
+static const shelly_blu_bridge::ButtonEventSlot EVENT_SLOTS[] = {
+  {0x01, "press"},
+  {0x80, "hold"},
+};
+
 int ShellyBluRemoteControlZb::event_index_(uint8_t event_code) {
-  switch (event_code) {
-    case 0x01:  // press
-      return 0;
-    case 0x80:  // hold
-      return 1;
-    default:
-      return -1;
-  }
+  return shelly_blu_bridge::button_event_slot(EVENT_SLOTS, event_code);
 }
 
 const char *ShellyBluRemoteControlZb::event_to_str_(uint8_t event_code) {
-  switch (event_code) {
-    case 0x01:
-      return "press";
-    case 0x80:
-      return "hold";
-    default:
-      return "unknown";
-  }
+  return shelly_blu_bridge::button_event_name(EVENT_SLOTS, event_code);
 }
 
 void ShellyBluRemoteControlZb::add_on_button_event_callback(uint8_t button_index, uint8_t event_code,

@@ -3,6 +3,7 @@
 #include <cstring>
 
 #include "esphome/core/log.h"
+#include "../shelly_blu_bridge/shelly_blu_button_events.h"
 #include "../shelly_blu_bridge/common_format.h"
 
 namespace esphome {
@@ -154,46 +155,22 @@ void ShellyBluWallSwitch4::announce_provisioning_instructions_() {
                          shelly_blu_bridge::PROV_PAIRING_MODE_TIMEOUT_MS, /*step=*/1);
 }
 
+static const shelly_blu_bridge::ButtonEventSlot EVENT_SLOTS[] = {
+  {0x01, "press"},
+  {0x02, "double_press"},
+  {0x03, "triple_press"},
+  {0x04, "long_press"},
+  {0x80, "hold"},
+  {0x05, "long_double_press"},
+  {0x06, "long_triple_press"},
+};
+
 int ShellyBluWallSwitch4::event_index_(uint8_t event_code) {
-  switch (event_code) {
-    case 0x01:
-      return 0;
-    case 0x02:
-      return 1;
-    case 0x03:
-      return 2;
-    case 0x04:
-      return 3;
-    case 0x80:
-      return 4;
-    case 0x05:
-      return 5;
-    case 0x06:
-      return 6;
-    default:
-      return -1;
-  }
+  return shelly_blu_bridge::button_event_slot(EVENT_SLOTS, event_code);
 }
 
 const char *ShellyBluWallSwitch4::event_to_str_(uint8_t event_code) {
-  switch (event_code) {
-    case 0x01:
-      return "press";
-    case 0x02:
-      return "double_press";
-    case 0x03:
-      return "triple_press";
-    case 0x04:
-      return "long_press";
-    case 0x80:
-      return "hold";
-    case 0x05:
-      return "long_double_press";
-    case 0x06:
-      return "long_triple_press";
-    default:
-      return "unknown";
-  }
+  return shelly_blu_bridge::button_event_name(EVENT_SLOTS, event_code);
 }
 
 void ShellyBluWallSwitch4::add_on_button_event_callback(uint8_t button_index, uint8_t event_code,
