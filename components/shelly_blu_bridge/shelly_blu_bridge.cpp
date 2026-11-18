@@ -183,62 +183,11 @@ void ShellyBluBridge::drain_notify_queue_() {
     ESP_LOGI(TAG, "NOTIFY handle=%d len=%d: %.120s%s",
              handle, (int) data.size(), data.c_str(), data.size() > 120 ? "..." : "");
 
-    if (handle == this->current_handle_rx_ && data.size() == 4) {
-      uint32_t resp_len = ((uint8_t)data[0] << 24) | ((uint8_t)data[1] << 16) |
-                          ((uint8_t)data[2] << 8)  |  (uint8_t)data[3];
-      if (this->rpc_read_in_flight_) {
-        ESP_LOGD(TAG, "rx_ctl duplicate ignored (accumulating %u/%u)",
-                 (unsigned) this->rx_accumulated_.size(), (unsigned) this->expected_response_len_);
-      } else {
-        ESP_LOGD(TAG, "rpc: rx_len=%u read_data_char=true", (unsigned) resp_len);
-        this->expected_response_len_ = resp_len;
-        this->rx_accumulated_.clear();
-        this->rpc_read_in_flight_ = true;
-        int rc = ble_gattc_read(this->conn_handle_, this->current_handle_data_,
-                                gattc_read_data_cb, this);
-        if (rc != 0) {
-          ESP_LOGD(TAG, "DATA read start failed: %d", rc);
-          this->rpc_read_in_flight_ = false;
-        }
-      }
-    } else if (handle == this->current_handle_data_) {
-      ESP_LOGD(TAG, "RX JSON (%u bytes)", (unsigned) data.size());
-      this->dispatch_rpc_response_(data);
-    }
+    rpc_.on_notify(handle, data);
   }
 
   if (notify_dropped != 0)
     ESP_LOGW(TAG, "notify queue overflowed, dropped %u notification(s)", (unsigned) notify_dropped);
-}
-
-// Time out the running generic RPC job and any pending RPC that never got its answer.
-void ShellyBluBridge::check_rpc_timeouts_(uint32_t now) {
-  // Generic RPC job: give up when it neither finishes nor fails by itself
-  if (this->rpc_job_active_ && !this->rpc_timed_out_ &&
-      now - this->rpc_job_started_ms_ > RPC_JOB_TIMEOUT_MS) {
-    ESP_LOGW(TAG, "rpc: job timed out method=%s", this->rpc_cur_.method.c_str());
-    this->rpc_timed_out_ = true;
-    if (this->conn_handle_ != 0xFFFF && this->active_device_ == &this->rpc_target_) {
-      // The outcome is reported when the disconnect event arrives, like every other one
-      this->disconnect_();
-    } else {
-      this->finish_rpc_job_(this->rpc_job_seq_, false,
-                            this->rpc_waiting_adv_ ? "device not seen advertising" : "timeout");
-    }
-  }
-
-  // RPC timeouts
-  auto it = this->pending_rpcs_.begin();
-  while (it != this->pending_rpcs_.end()) {
-    if (now - it->sent_at > RPC_TIMEOUT_MS) {
-      ESP_LOGW(TAG, "RPC %u timed out", (unsigned) it->id);
-      RpcCallback cb = std::move(it->callback);
-      it = this->pending_rpcs_.erase(it);
-      if (cb) cb(false, "");
-    } else {
-      ++it;
-    }
-  }
 }
 
 // Idle, connect and error-state timeouts.
@@ -286,7 +235,7 @@ void ShellyBluBridge::loop() {
   this->drain_notify_queue_();
 
   SHELLY_BLU_LOOP_MARK(2);
-  this->poll_rx_ctl_();
+  rpc_.poll_rx_ctl();
 
   const uint32_t now = millis();
   this->check_rpc_timeouts_(now);
@@ -329,5 +278,27 @@ void ShellyBluBridge::on_nimble_reset(int reason) {
   ESP_LOGW(TAG, "NimBLE reset (reason=%d)", reason);
   this->nimble_synced_ = false;
 }
+
+void ShellyBluBridge::host_drop_queued(ShellyBluDevice *device) {
+  LockGuard guard(this->connection_mutex_);
+  for (auto it = this->connection_queue_.begin(); it != this->connection_queue_.end(); ++it) {
+    if (*it == device) {
+      this->connection_queue_.erase(it);
+      break;
+    }
+  }
+}
+
+void ShellyBluBridge::send_rpc(const std::string &method, const std::string &params, RpcCallback callback) {
+  rpc_.send_rpc(method, params, std::move(callback));
+}
+
+void ShellyBluBridge::rpc_call(const uint8_t mac[6], const std::string &method, const std::string &params,
+                               RpcCallback callback) {
+  rpc_.rpc_call(mac, method, params, std::move(callback));
+}
+
+void ShellyBluBridge::on_rpc_target_connected() { rpc_.on_target_connected(); }
+void ShellyBluBridge::on_rpc_target_disconnected() { rpc_.on_target_disconnected(); }
 
 }  // namespace esphome::shelly_blu_bridge

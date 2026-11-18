@@ -8,6 +8,7 @@
 #include "esphome/components/text_sensor/text_sensor.h"
 #include "shelly_blu_device.h"
 #include "pairing_coordinator.h"
+#include "rpc_channel.h"
 #include "shelly_blu_link.h"
 #include "thread_check.h"
 
@@ -29,12 +30,6 @@ struct ble_gap_event;
 namespace esphome {
 namespace shelly_blu_bridge {
 
-struct PendingRpc {
-  uint32_t id;
-  RpcCallback callback;
-  uint32_t sent_at;
-};
-
 enum class BridgeState {
   IDLE,
   SCANNING,
@@ -51,7 +46,7 @@ const char *bridge_state_to_str(BridgeState state);
 
 // ==================== ShellyBluBridge ====================
 
-class ShellyBluBridge : public Component, public ShellyBluLink {
+class ShellyBluBridge : public Component, public ShellyBluLink, public RpcHost {
  public:
   void setup() override;
   void loop() override;
@@ -177,23 +172,8 @@ class ShellyBluBridge : public Component, public ShellyBluLink {
   void on_cccd_subscribed_();
   void queue_notify_(uint16_t handle, const std::string &data);
 
-  // --- Public state for static GATT callbacks ---
-  // Atomic, not volatile: the NimBLE task clears rx_accumulated_ and then drops this flag, and
-  // loop() restarts a read as soon as it sees the flag down. Needs the ordering, not just visibility.
-  std::atomic<bool> rpc_read_in_flight_{false};
-  uint32_t expected_response_len_ = 0;
-  std::string rx_accumulated_;
-  uint16_t rpc_svc_start_ = 0;
-  uint16_t rpc_svc_end_ = 0;
-  std::string &get_pending_tx_frame() { return pending_tx_frame_; }
-  // RX_CTL polling (devices with rpc_poll_response()); also touched by static callbacks
-  volatile bool rpc_tx_done_ = false;
-  volatile bool rx_poll_in_flight_ = false;
-  uint8_t tx_ctl_retries_ = 0;
-  uint16_t rpc_diag_handle_ = 0;
-  uint8_t rpc_diag_step_ = 0;
-  void rpc_diag_next_();
-  void on_tx_ctl_failed_(int status);
+  // The mOS RPC transport and the generic RPC jobs (rpc_channel.h).
+  RpcChannel &rpc() { return rpc_; }
 
   // Also needed by static callbacks
   void set_state_(BridgeState new_state);
@@ -229,7 +209,6 @@ class ShellyBluBridge : public Component, public ShellyBluLink {
   // The steps of loop(), in the order it runs them.
   void run_pairing_() { pairing_.run(); }
   void drain_notify_queue_();
-  void check_rpc_timeouts_(uint32_t now);
   void check_connection_health_(uint32_t now);
   void disconnect_();
   void check_idle_timeout_();
@@ -238,11 +217,26 @@ class ShellyBluBridge : public Component, public ShellyBluLink {
   void connect_next_in_queue_();
   void drain_adv_queue_();
 
-  void send_rpc_frame_(const std::string &frame);
-  void write_tx_ctl_();
-  void rpc_send_current_();
-  std::string build_rpc_frame_(const std::string &method, const std::string &params);
-  void dispatch_rpc_response_(const std::string &json);
+  void check_rpc_timeouts_(uint32_t now) { rpc_.check_timeouts(now); }
+
+  // --- RpcHost (what the RPC channel asks of the bridge) ---
+  uint16_t host_conn_handle() const override { return conn_handle_; }
+  bool host_is_connected() const override { return state_ == BridgeState::CONNECTED; }
+  bool host_is_idle() const override { return state_ == BridgeState::IDLE; }
+  ShellyBluDevice *host_active_device() const override { return active_device_; }
+  uint16_t host_handle_tx() const override { return current_handle_tx_; }
+  uint16_t host_handle_data() const override { return current_handle_data_; }
+  uint16_t host_handle_rx() const override { return current_handle_rx_; }
+  void host_queue_notify(uint16_t handle, const std::string &data) override { queue_notify_(handle, data); }
+  void host_touch_activity() override { last_activity_ = millis(); }
+  void host_set_timeout(const char *name, uint32_t ms, std::function<void()> &&fn) override {
+    this->set_timeout(name, ms, std::move(fn));
+  }
+  void host_defer(std::function<void()> &&fn) override { this->defer(std::move(fn)); }
+  void host_disconnect() override { disconnect_(); }
+  void host_request_connection(ShellyBluDevice *device) override { request_connection(device); }
+  void host_start_scan() override { nimble_start_scan_(); }
+  void host_drop_queued(ShellyBluDevice *device) override;
 
   // Bond management and diagnostics
   bool check_bond_exists(const uint8_t *mac);
@@ -253,7 +247,6 @@ class ShellyBluBridge : public Component, public ShellyBluLink {
   volatile bool nimble_synced_ = false;
   volatile bool scan_active_ = false;
   uint16_t negotiated_mtu_ = 23;
-  std::string pending_tx_frame_;
   bool pending_delete_bond_ = false;
 
   // Notification queue (NimBLE task → ESPHome loop). Both sides are tasks, never an ISR, so a
@@ -287,39 +280,7 @@ class ShellyBluBridge : public Component, public ShellyBluLink {
   uint32_t state_entered_at_ = 0;
   uint32_t last_activity_ = 0;
 
-  // RPC tracking
-  uint32_t next_rpc_id_ = 1;
-  std::vector<PendingRpc> pending_rpcs_;
-
-  // --- Generic RPC jobs ---
-  // The queue and the bookkeeping live on the ESPHome thread. rpc_cur_ is the running job and
-  // is the only part the NimBLE task touches (result of the call), while the job is active.
-  // Callbacks to the user are always deferred to the ESPHome thread.
-  struct RpcJob {
-    uint8_t mac[6];
-    std::string method;
-    std::string params;
-    RpcCallback callback;
-    bool has_result = false;
-    bool result_ok = false;
-    std::string result;
-  };
-  void start_next_rpc_job_();
-  // Safe from any thread; the work is deferred. No-op when `seq` is not the running job.
-  void finish_rpc_job_(uint32_t seq, bool ok, const std::string &result);
-  void poll_rx_ctl_();
-  std::deque<RpcJob> rpc_queue_;
-  RpcJob rpc_cur_;
-  volatile bool rpc_job_active_ = false;
-  volatile bool rpc_timed_out_ = false;
-  volatile bool rpc_waiting_adv_ = false;  // job started, target not heard yet
-  static constexpr uint8_t RPC_SEEN_MAX = 8;
-  uint8_t rpc_seen_[RPC_SEEN_MAX][6] = {};  // devices already reported while waiting
-  uint8_t rpc_seen_count_ = 0;
-  volatile uint32_t rpc_job_seq_ = 0;
-  uint32_t rpc_job_started_ms_ = 0;
-  uint32_t last_rx_poll_ms_ = 0;
-  ShellyBluRpcTarget rpc_target_;
+  RpcChannel rpc_{*this, this};
 
   // The global pairing window (pairing_coordinator.h).
   PairingCoordinator pairing_;

@@ -281,7 +281,7 @@ void ShellyBluBridge::log_all_bonds() {
 
 void ShellyBluBridge::check_idle_timeout_() {
   if (this->state_ != BridgeState::CONNECTED) return;
-  if (!this->pending_rpcs_.empty()) return;
+  if (rpc_.has_pending()) return;
   if (this->active_device_ && this->active_device_->needs_connection()) return;
   if (millis() - this->last_activity_ > IDLE_DISCONNECT_MS) {
     ESP_LOGD(TAG, "Idle timeout, disconnecting");

@@ -55,12 +55,12 @@ static int gattc_svc_disc_cb(uint16_t conn_handle, const struct ble_gatt_error *
     ble_uuid_to_str(&svc->uuid.u, buf);
     ESP_LOGD(TAG, "Service: %s handles=%d-%d", buf, svc->start_handle, svc->end_handle);
     if (strcmp(buf, "5f6d4f53-5f52-5043-5f53-56435f49445f") == 0) {
-      bridge->rpc_svc_start_ = svc->start_handle;
-      bridge->rpc_svc_end_   = svc->end_handle;
+      bridge->rpc().svc_start = svc->start_handle;
+      bridge->rpc().svc_end   = svc->end_handle;
       ESP_LOGI(TAG, "mOS RPC service found: handles %d-%d", svc->start_handle, svc->end_handle);
     }
   } else if (error->status == BLE_HS_EDONE) {
-    if (bridge->rpc_svc_start_ == 0) {
+    if (bridge->rpc().svc_start == 0) {
       if (!bridge->active_device_needs_rpc_channel()) {
         // Button / non-RPC device: skip service setup, go directly to CONNECTED.
         ESP_LOGD(TAG, "state: non_rpc service_discovery_done connected=true");
@@ -72,8 +72,8 @@ static int gattc_svc_disc_cb(uint16_t conn_handle, const struct ble_gatt_error *
       return 0;
     }
     ESP_LOGD(TAG, "Discovering mOS RPC chars (handles %d-%d)...",
-             bridge->rpc_svc_start_, bridge->rpc_svc_end_);
-    int rc = ble_gattc_disc_all_chrs(conn_handle, bridge->rpc_svc_start_, bridge->rpc_svc_end_,
+             bridge->rpc().svc_start, bridge->rpc().svc_end);
+    int rc = ble_gattc_disc_all_chrs(conn_handle, bridge->rpc().svc_start, bridge->rpc().svc_end,
                                       gattc_chr_disc_cb, arg);
     if (rc != 0) ESP_LOGE(TAG, "Chr discovery failed: %d", rc);
   } else {
@@ -228,8 +228,7 @@ void ShellyBluBridge::nimble_exchange_mtu_() {
 void ShellyBluBridge::nimble_discover_services_() {
   ESP_LOGD(TAG, "ble: service_discovery_start");
   // Reset service handles before new discovery
-  this->rpc_svc_start_ = 0;
-  this->rpc_svc_end_   = 0;
+  rpc_.reset_service();
   int rc = ble_gattc_disc_all_svcs(this->conn_handle_, gattc_svc_disc_cb, this);
   if (rc != 0) {
     ESP_LOGW(TAG, "Service discovery start failed: %d, subscribing directly", rc);

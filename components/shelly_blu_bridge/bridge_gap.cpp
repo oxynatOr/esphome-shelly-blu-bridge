@@ -55,28 +55,20 @@ int ShellyBluBridge::on_gap_disc_(struct ble_gap_event *event) {
   for (auto *d : this->devices_) {
     if (d->matches_mac(desc.addr.val)) { found = d; break; }
   }
-  if (!found && this->rpc_waiting_adv_ && this->rpc_target_.matches_mac(desc.addr.val)) {
-    this->rpc_waiting_adv_ = false;
-    this->rpc_target_.set_addr_type(desc.addr.type);
-    this->rpc_target_.set_last_adv_seen_ms(millis());
+  if (!found && rpc_.waiting_for_target() && rpc_.target().matches_mac(desc.addr.val)) {
     ESP_LOGI(TAG, "rpc: target seen rssi=%d addr_type=%u event_type=%u, connecting", desc.rssi,
              (unsigned) desc.addr.type, (unsigned) desc.event_type);
-    this->request_connection(&this->rpc_target_);
+    rpc_.target_seen(desc.addr.type, millis());
     return 0;
   }
-  if (!found && this->rpc_waiting_adv_) {
+  if (!found && rpc_.waiting_for_target()) {
     // Not the target: say which Shelly devices the scan does hear, once each, so a wrong
     // or differently-addressed MAC shows up in the log.
     struct ble_hs_adv_fields seen_fields;
     ShellyMfgInfo seen_info;
     if (ble_hs_adv_parse_fields(&seen_fields, desc.data, desc.length_data) == 0 &&
         shelly_mfg_parse(seen_fields.mfg_data, seen_fields.mfg_data_len, &seen_info)) {
-      bool known = false;
-      for (uint8_t i = 0; i < this->rpc_seen_count_; i++) {
-        if (memcmp(this->rpc_seen_[i], desc.addr.val, 6) == 0) { known = true; break; }
-      }
-      if (!known && this->rpc_seen_count_ < RPC_SEEN_MAX) {
-        memcpy(this->rpc_seen_[this->rpc_seen_count_++], desc.addr.val, 6);
+      if (rpc_.note_other_device(desc.addr.val)) {
         uint8_t addr[6];
         memcpy(addr, desc.addr.val, 6);
         const int rssi = desc.rssi;
@@ -213,7 +205,7 @@ int ShellyBluBridge::on_gap_connect_(struct ble_gap_event *event) {
     // Check connection security state
     struct ble_gap_conn_desc desc;
     if (ble_gap_conn_find(this->conn_handle_, &desc) == 0) {
-      if (this->active_device_ == &this->rpc_target_)
+      if (rpc_.target_is(this->active_device_))
         ESP_LOGI(TAG, "rpc: connected own_addr_type=%u own_addr=%s itvl=%u", (unsigned) desc.our_ota_addr.type,
                  format_mac(desc.our_ota_addr.val).c_str(), (unsigned) desc.conn_itvl);
       ESP_LOGD(TAG, "state: security encrypted=%d authenticated=%d bonded=%d",
@@ -290,8 +282,8 @@ int ShellyBluBridge::on_gap_connect_(struct ble_gap_event *event) {
     this->conn_handle_ = 0xFFFF;
     this->set_state_(BridgeState::ERROR);
     this->nimble_start_scan_();
-    if (this->rpc_job_active_ && this->active_device_ == &this->rpc_target_)
-      this->finish_rpc_job_(this->rpc_job_seq_, false, "connect failed");
+    if (rpc_.target_is(this->active_device_))
+      rpc_.on_connect_failed();
   }
   return 0;
 }
@@ -315,14 +307,7 @@ int ShellyBluBridge::on_gap_disconnect_(struct ble_gap_event *event) {
   this->pending_gatt_op_.active = false;
   this->pending_gatt_op_.disc_found = false;
   this->pending_gatt_op_.disc_in_progress = false;
-  this->rx_poll_in_flight_ = false;
-  this->rpc_read_in_flight_ = false;
-
-  // Fail all pending RPCs
-  for (auto &rpc : this->pending_rpcs_) {
-    if (rpc.callback) rpc.callback(false, "");
-  }
-  this->pending_rpcs_.clear();
+  rpc_.on_disconnect();
 
   // Delete bond if requested (e.g. after start_pairing() while connected)
   if (this->pending_delete_bond_ && this->active_device_) {
