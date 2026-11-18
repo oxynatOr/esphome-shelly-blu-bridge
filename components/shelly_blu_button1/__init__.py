@@ -84,6 +84,9 @@ CONF_BEACON_SWITCH       = "beacon_switch"
 CONF_LOCATE_BUTTON       = "locate_button"
 CONF_TIME_SYNC_BUTTON    = "time_sync_button"
 CONF_DEVICE_INFO_BUTTON  = "device_info_button"
+CONF_FACTORY_RESET_BUTTON = "factory_reset_button"
+CONF_BTHOME_SAMPLE_BUTTON = "bthome_sample_button"
+CONF_BTHOME_SAMPLE       = "bthome_sample"
 CONF_TIME_ID             = "time_id"
 CONF_BATTERY             = "battery"
 CONF_FIRMWARE_VERSION    = "firmware_version"
@@ -185,6 +188,19 @@ CONFIG_SCHEMA = cv.All(
             icon="mdi:information-outline",
         ).extend(cv.COMPONENT_SCHEMA),
 
+        # HA button to factory-reset the device (DESTRUCTIVE: it has to be paired again)
+        cv.Optional(CONF_FACTORY_RESET_BUTTON): button.button_schema(
+            shared.ShellyBluButtonFactoryResetButton,
+            icon="mdi:restore-alert",
+        ).extend(cv.COMPONENT_SCHEMA),
+
+        # HA button to read the latest raw BTHome payload into the bthome_sample text sensor
+        cv.Optional(CONF_BTHOME_SAMPLE_BUTTON): button.button_schema(
+            shared.ShellyBluButtonBTHomeSampleButton,
+            icon="mdi:database-search",
+        ).extend(cv.COMPONENT_SCHEMA),
+        cv.Optional(CONF_BTHOME_SAMPLE): common.bthome_sample_schema(),
+
         # Optional time component for time synchronization
         cv.Optional(CONF_TIME_ID): cv.use_id(cg.PollingComponent),
 
@@ -285,6 +301,11 @@ async def to_code(config):
     await shared.register_optional_button(config, CONF_LOCATE_BUTTON, var)
     await shared.register_optional_button(config, CONF_TIME_SYNC_BUTTON, var)
     await shared.register_optional_button(config, CONF_DEVICE_INFO_BUTTON, var)
+    await shared.register_optional_button(config, CONF_FACTORY_RESET_BUTTON, var)
+    await shared.register_optional_button(config, CONF_BTHOME_SAMPLE_BUTTON, var)
+    await shared.register_optional_text_sensor(
+        config, CONF_BTHOME_SAMPLE, var.set_bthome_sample_sensor
+    )
 
     # Optional time component for time sync
     if CONF_TIME_ID in config:

@@ -115,6 +115,9 @@ shelly_blu_button1:
     locate_button: { name: "B1 Locate" }       # needs the beacon mode on
     time_sync_button: { name: "B1 Sync time" }
     device_info_button: { name: "B1 Read info" }
+    factory_reset_button: { name: "B1 Factory reset" }
+    bthome_sample_button: { name: "B1 BTHome sample" }
+    bthome_sample: { name: "B1 BTHome sample value" }
     # Values
     battery: { name: "B1 Battery" }
     firmware_version: { name: "B1 Firmware" }

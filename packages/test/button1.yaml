@@ -56,6 +56,15 @@ shelly_blu_button1:
     time_sync_button:
       name: "Sync Time"
       device_id: ${slug}_device
+    factory_reset_button:
+      name: "Factory Reset"
+      device_id: ${slug}_device
+    bthome_sample_button:
+      name: "BTHome Sample"
+      device_id: ${slug}_device
+    bthome_sample:
+      name: "BTHome Sample Value"
+      device_id: ${slug}_device
 
     # --- Look at these ---
     provisioning_status:
