@@ -397,6 +397,9 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   // banner (e.g. "HOLD THE BUTTON ON THE DEVICE NOW") plus up to two explanatory lines.
   // Models override this instead of the whole start_provisioning().
   virtual void announce_provisioning_instructions_();
+  // The short version of that instruction for abort hints ("<hint>, then try again"). Default: the button family
+  // holds the button. Models override it together with announce_provisioning_instructions_().
+  virtual const char *pairing_mode_hint_() const { return "hold its button until pairing mode starts"; }
 
   // ---- User-facing narration -------------------------------------------------------
   //
@@ -517,6 +520,7 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   void announce_abort(const char *phase, uint8_t step, const char *reason, const char *hint) override;
   void announce_done() override;
   void publish_status(const char *status) override { publish_prov_status_(status); }
+  const char *pairing_mode_hint() const override { return pairing_mode_hint_(); }
   void clear_config_press_wait() override { waiting_for_button_press_ = false; }
   void notify_pairing_finished(bool success) override;
 };

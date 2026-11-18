@@ -173,7 +173,7 @@ void ProvisioningTask::start() {
     return;
   }
   this->host_.announce_instructions();
-  this->host_.publish_status("Hold the button");
+  this->host_.publish_status("Put the device into pairing mode");
 
   this->th_.task_set_timeout("prov_pairing_mode_timeout", PROV_PAIRING_MODE_TIMEOUT_MS, [this]() {
     if (!this->waiting_for_pairing_mode_)
@@ -181,7 +181,7 @@ void ProvisioningTask::start() {
     // Distinguishing these two matters: one means "hold it longer", the other means the
     // device never reached us at all and holding will not help.
     if (this->saw_mfg_data_) {
-      this->abort("the device never entered pairing mode", "hold its button until pairing mode starts, then try again");
+      this->abort("the device never entered pairing mode", (std::string(this->host_.pairing_mode_hint()) + ", then try again").c_str());
     } else {
       this->abort("no advertisement from this device was received at all",
                   "check the MAC address and move the device closer to the bridge");
@@ -386,7 +386,7 @@ void ProvisioningTask::on_disconnected(ShellyBluTaskHost &host, bool expected) {
                   "check the MAC address and move the device closer");
     } else if (!this->saw_pairing_mode_) {
       this->abort("the device refused the connection — it was not in pairing mode",
-                  "hold its button until pairing mode starts, then try again");
+                  (std::string(this->host_.pairing_mode_hint()) + ", then try again").c_str());
     } else {
       this->abort("the device refused to bond", "factory reset the device, then try again");
     }

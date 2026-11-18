@@ -133,6 +133,9 @@ class ProvisioningHost {
   virtual void announce_abort(const char *phase, uint8_t step, const char *reason, const char *hint) = 0;
   virtual void announce_done() = 0;
   virtual void publish_status(const char *status) = 0;
+  // How the user puts this model into pairing mode, as a short imperative ("hold its button ...", "press it 5 times
+  // ..."). Used in the abort hints and the status text; models override it.
+  virtual const char *pairing_mode_hint() const = 0;
   // A config request that waited for its press is over with the run.
   virtual void clear_config_press_wait() = 0;
   // The run ended: the device's on_pairing_* triggers and the bridge's report.

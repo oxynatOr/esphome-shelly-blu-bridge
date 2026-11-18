@@ -35,7 +35,7 @@ bool PairingCoordinator::open_window() {
 
   ESP_LOGW(TAG, "%s", "==================================================");
   ESP_LOGE(TAG, "   >>>  PUT A DEVICE INTO PAIRING MODE NOW  <<<");
-  ESP_LOGW(TAG, "   hold its button until it enters pairing mode");
+  ESP_LOGW(TAG, "   hold its button (or press it several times, as its docs say) until it enters pairing mode");
   ESP_LOGW(TAG, "   the bridge works out which device it is and pairs it");
   ESP_LOGW(TAG, "   %us left", (unsigned) (GLOBAL_PAIR_WINDOW_MS / 1000));
   ESP_LOGW(TAG, "%s", "==================================================");
