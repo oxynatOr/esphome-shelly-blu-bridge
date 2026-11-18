@@ -18,7 +18,7 @@ namespace shelly_blu_door_window {
 // rotation (0x3F), button (0x3A) and the device-id frame (0xF0/0xF1).
 //
 // Protocol details and the capture they come from: local/_logs/Shelly BLU Door Window/SPEC.md
-class ShellyBluDoorWindow : public shelly_blu_bridge::ShellyBluButton {
+class ShellyBluDoorWindow : public shelly_blu_bridge::ShellyBluBtHomeDevice {
  public:
   // BTHome device type id advertised in object 0xF0. Never match on the provisioning
   // JWT claim "m" — on this device it wrongly says SBDW-002D (SPEC section 1).

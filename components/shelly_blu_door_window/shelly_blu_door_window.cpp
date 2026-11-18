@@ -14,7 +14,7 @@ using namespace esphome::shelly_blu_bridge;
 static const char *const TAG = "shelly_blu_dw";
 
 void ShellyBluDoorWindow::setup() {
-  ShellyBluButton::setup();
+  ShellyBluBtHomeDevice::setup();
   // The counter is only published when a frame fails verification, which a correct key never causes.
   // Without a first value Home Assistant shows "unknown" for as long as everything is fine.
   if (mic_failures_sensor_ != nullptr)
@@ -64,7 +64,7 @@ void ShellyBluDoorWindow::on_bthome_data(const BtHomeData &data) {
   // callbacks.
   const bool read_wait_before = this->is_waiting_for_button_press_();
   const bool prov_wait_before = this->is_waiting_for_prov_press_();
-  ShellyBluButton::on_bthome_data(data);
+  ShellyBluBtHomeDevice::on_bthome_data(data);
   // A press that confirmed a config or provisioning step is not a user event.
   const bool press_consumed_by_gate =
       (read_wait_before && !this->is_waiting_for_button_press_()) ||

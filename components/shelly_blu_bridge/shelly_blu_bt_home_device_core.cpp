@@ -46,6 +46,9 @@ void ShellyBluBtHomeDevice::setup() {
                 has_encryption_key_ ? "yes" : "no");
 
   load_state_cache_();
+  if (device_info_task_ != nullptr)
+    device_info_task_->publish_max_clicks();
+  beacon_task_.publish_state();
   this->publish_cached_settings_();
   // The status sensor otherwise stays "unknown" in Home Assistant until the first pairing or config run.
   publish_prov_status_("Idle");
@@ -265,6 +268,10 @@ void ShellyBluBtHomeDevice::save_state_cache_() {
   cache.remembered_passkey = remembered_passkey_;
   if (beacon_task_.enabled())
     cache.flags |= CACHE_FLAG_BEACON_ENABLED;
+  if (device_info_task_ != nullptr) {
+    cache.max_clicks = device_info_task_->max_clicks();
+    cache.status_byte = device_info_task_->status_byte();
+  }
   this->fill_state_cache_(cache);
   state_pref_.save(&cache);
 }
@@ -281,6 +288,8 @@ void ShellyBluBtHomeDevice::load_state_cache_() {
     ESP_LOGI(TAG, "state: using the passkey from the last provisioning (%u)", (unsigned) remembered_passkey_);
   }
   beacon_task_.restore((cache.flags & CACHE_FLAG_BEACON_ENABLED) != 0);
+  if (device_info_task_ != nullptr)
+    device_info_task_->restore(cache.max_clicks, cache.status_byte);
   this->apply_state_cache_(cache);
 }
 

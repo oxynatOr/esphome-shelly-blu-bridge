@@ -17,19 +17,6 @@ namespace shelly_blu_bridge {
 
 class ShellyBluButton : public ShellyBluBtHomeDevice {
  public:
-  enum class ButtonEvent : uint8_t {
-    NONE         = 0x00,
-    PRESS        = 0x01,  // single press
-    DOUBLE_PRESS = 0x02,
-    TRIPLE_PRESS = 0x03,
-    LONG_PRESS   = 0x04,
-    LONG_DOUBLE_PRESS = 0x05,  // only on the multi-button models, which dispatch per button themselves
-    LONG_TRIPLE_PRESS = 0x06,
-    HOLD         = 0x80,  // firmware >= 1.0.20
-    HOLD_LEGACY  = 0xFE,  // firmware <  1.0.20
-  };
-
-
   // --- Multiclick Speed Configuration ---
   // Set multiclick speed (0-5): [800, 550, 300, 150, 90, 55] ms.
   // Triggers BLE connection to write the speed. User must press button to confirm.
@@ -53,21 +40,9 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   // PREREQUISITE: time_id must be configured in YAML.
   void trigger_time_sync();
 
-  // --- Device Info Read ---
-  // Read firmware version + JWT + config states from device.
-  // Connects immediately (no button press required).
-  // Virtual: the fixed handles this reads are the Button1 layout. A model whose GATT table differs (the
-  // Wall Switch 4) replaces it with a session that reads by UUID.
-  virtual void trigger_device_info_read();
-
   // --- Entity registration ---
-  void set_firmware_version_sensor(text_sensor::TextSensor *s) { ensure_device_info_().set_firmware_sensor(s); }
-  void set_model_number_sensor(text_sensor::TextSensor *s) { ensure_device_info_().set_model_sensor(s); }
-  void set_bootloader_mac_sensor(text_sensor::TextSensor *s) { ensure_device_info_().set_bootloader_mac_sensor(s); }
   void set_multiclick_speed_sensor(text_sensor::TextSensor *s) { ensure_multiclick_().set_speed_sensor(s); }
   void set_multiclick_select_entity(select::Select *s) { ensure_multiclick_().set_select_entity(s); }
-  void set_max_clicks_sensor(text_sensor::TextSensor *s) { ensure_device_info_().set_max_clicks_sensor(s); }
-  void set_status_sensor(text_sensor::TextSensor *s) { ensure_device_info_().set_status_sensor(s); }
   void set_time_component(time::RealTimeClock *time_comp) { ensure_time_sync_().set_time_component(time_comp); }
   void set_buzzer_switch_entity(switch_::Switch *s) { ensure_buzzer_().set_entity(s); }
 
@@ -91,7 +66,6 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   void fill_state_cache_(ButtonStateCache &cache) const override;
   void apply_state_cache_(const ButtonStateCache &cache) override;
   void publish_cached_settings_() override;
-  void on_idle_connected_() override;
   void on_bthome_events_(const BtHomeData &data) override;
 
   // Locate runs as a task (shelly_blu_tasks.h); buzzer, beacon and time sync (shelly_blu_handle_tasks.h) keep
@@ -101,11 +75,9 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   MulticlickTask &ensure_multiclick_();
   SwitchSettingTask &ensure_buzzer_();
   TimeSyncTask &ensure_time_sync_();
-  DeviceInfoTask &ensure_device_info_();
   MulticlickTask *multiclick_task_{nullptr};
   SwitchSettingTask *buzzer_task_{nullptr};
   TimeSyncTask *time_sync_task_{nullptr};
-  DeviceInfoTask *device_info_task_{nullptr};
 
   uint8_t last_packet_id_ = 0;
   bool    has_last_packet_id_ = false;  // a flag, not a sentinel: 0xFF is a valid packet id
@@ -189,7 +161,7 @@ SHELLY_BLU_ACTION_BUTTON(ShellyBluButtonTimeSyncButton, trigger_time_sync)
 // Press in Home Assistant to read firmware version from Device Information Service.
 // PREREQUISITE: firmware_version sensor must be configured in YAML.
 // Connects immediately (no physical button press required).
-SHELLY_BLU_ACTION_BUTTON(ShellyBluButtonDeviceInfoButton, trigger_device_info_read)
+SHELLY_BLU_DEVICE_ACTION_BUTTON(ShellyBluButtonDeviceInfoButton, ShellyBluBtHomeDevice, trigger_device_info_read)
 
 // ==================== Factory Reset Button ====================
 // Press in Home Assistant to factory-reset the device (DESTRUCTIVE).

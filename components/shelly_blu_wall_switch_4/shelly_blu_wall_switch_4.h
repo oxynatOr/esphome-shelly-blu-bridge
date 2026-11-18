@@ -8,7 +8,7 @@ namespace shelly_blu_wall_switch_4 {
 // Shelly BLU Wall Switch 4 (SBBT-104CEU). Every BTHome frame carries four 0x3A objects, one per button in
 // fixed order; 0x00 means "no event on this button". Pairing and provisioning use the shared
 // ShellyBluButton flow (pairing-mode gate, bond, passkey write, key read).
-class ShellyBluWallSwitch4 : public shelly_blu_bridge::ShellyBluButton {
+class ShellyBluWallSwitch4 : public shelly_blu_bridge::ShellyBluBtHomeDevice {
  public:
   void on_bthome_data(const shelly_blu_bridge::BtHomeData &data) override;
 
@@ -24,7 +24,7 @@ class ShellyBluWallSwitch4 : public shelly_blu_bridge::ShellyBluButton {
       return true;  // BOND, WRITE_PASSKEY, READ_KEY, ...
     if (this->get_config_phase_() != ButtonConfigPhase::NONE)
       return true;
-    return ShellyBluButton::needs_encryption();
+    return ShellyBluBtHomeDevice::needs_encryption();
   }
 
   void add_on_button_event_callback(uint8_t button_index, uint8_t event_code, std::function<void()> &&cb);

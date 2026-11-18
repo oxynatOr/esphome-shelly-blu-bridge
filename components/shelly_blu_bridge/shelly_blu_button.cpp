@@ -28,8 +28,7 @@ MulticlickTask &ShellyBluButton::ensure_multiclick_() {
 SwitchSettingTask &ShellyBluButton::ensure_buzzer_() {
   if (buzzer_task_ == nullptr)
     buzzer_task_ = new SwitchSettingTask("buzzer", "dd78bf35-7680-484e-ad86-1bc1e7738e14", 0x002B, true);  // NOLINT
-  if (device_info_task_ != nullptr)
-    device_info_task_->set_buzzer(buzzer_task_);
+  ensure_device_info_().set_buzzer(buzzer_task_);
   return *buzzer_task_;
 }
 
@@ -37,12 +36,6 @@ TimeSyncTask &ShellyBluButton::ensure_time_sync_() {
   if (time_sync_task_ == nullptr)
     time_sync_task_ = new TimeSyncTask();  // NOLINT(cppcoreguidelines-owning-memory)
   return *time_sync_task_;
-}
-
-DeviceInfoTask &ShellyBluButton::ensure_device_info_() {
-  if (device_info_task_ == nullptr)
-    device_info_task_ = new DeviceInfoTask(multiclick_task_, buzzer_task_, &beacon_task_);  // NOLINT
-  return *device_info_task_;
 }
 
 uint16_t ShellyBluButton::get_multiclick_delay_ms() const {
@@ -123,22 +116,11 @@ void ShellyBluButton::on_bthome_events_(const BtHomeData &data) {
   }
 }
 
-void ShellyBluButton::on_idle_connected_() {
-  if (device_info_task_ != nullptr && device_info_task_->has_firmware_sensor() && !device_info_task_->firmware_read()) {
-    ESP_LOGD(TAG, "device_info: auto_read_firmware start");
-    device_info_task_->auto_read_firmware(*this);
-  }
-}
-
 void ShellyBluButton::fill_state_cache_(ButtonStateCache &cache) const {
   if (multiclick_task_ != nullptr)
     cache.multiclick_speed = multiclick_task_->speed();
   if (buzzer_task_ != nullptr && buzzer_task_->enabled())
     cache.flags |= CACHE_FLAG_BUZZER_ENABLED;
-  if (device_info_task_ != nullptr) {
-    cache.max_clicks = device_info_task_->max_clicks();
-    cache.status_byte = device_info_task_->status_byte();
-  }
 }
 
 void ShellyBluButton::apply_state_cache_(const ButtonStateCache &cache) {
@@ -146,15 +128,11 @@ void ShellyBluButton::apply_state_cache_(const ButtonStateCache &cache) {
     multiclick_task_->restore_speed(cache.multiclick_speed);
   if (buzzer_task_ != nullptr)
     buzzer_task_->restore((cache.flags & CACHE_FLAG_BUZZER_ENABLED) != 0);
-  if (device_info_task_ != nullptr)
-    device_info_task_->restore(cache.max_clicks, cache.status_byte);
 }
 
 void ShellyBluButton::publish_cached_settings_() {
   if (multiclick_task_ != nullptr)
     multiclick_task_->publish_entities();
-  if (device_info_task_ != nullptr)
-    device_info_task_->publish_max_clicks();
   if (buzzer_task_ != nullptr)
     buzzer_task_->publish_state();
 }

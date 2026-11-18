@@ -185,7 +185,7 @@ void ShellyBluWallSwitch4::add_on_button_event_callback(uint8_t button_index, ui
 
 void ShellyBluWallSwitch4::on_bthome_data(const BtHomeData &data) {
   if (data.mic_failed) {
-    ShellyBluButton::on_bthome_data(data);  // reports the wrong key once
+    ShellyBluBtHomeDevice::on_bthome_data(data);  // reports the wrong key once
     return;
   }
   if (!data.valid)
@@ -193,7 +193,7 @@ void ShellyBluWallSwitch4::on_bthome_data(const BtHomeData &data) {
 
   const bool read_wait_before = this->is_waiting_for_button_press_();
 
-  ShellyBluButton::on_bthome_data(data);
+  ShellyBluBtHomeDevice::on_bthome_data(data);
 
   // A press that the base consumed as the confirmation of a press-gated step is not a user event.
   const bool press_consumed_by_gate = read_wait_before && !this->is_waiting_for_button_press_();

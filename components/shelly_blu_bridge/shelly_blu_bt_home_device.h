@@ -13,6 +13,7 @@
 #include "esphome/components/text_sensor/text_sensor.h"
 #include "esphome/components/switch/switch.h"
 #include "shelly_blu_bridge.h"
+#include "shelly_blu_device_info_tasks.h"
 #include "shelly_blu_handle_tasks.h"
 #include "shelly_blu_device.h"
 #include "shelly_blu_provisioning_task.h"
@@ -80,6 +81,18 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
                               public ProvisioningHost,
                               public Component {
  public:
+  enum class ButtonEvent : uint8_t {
+    NONE         = 0x00,
+    PRESS        = 0x01,  // single press
+    DOUBLE_PRESS = 0x02,
+    TRIPLE_PRESS = 0x03,
+    LONG_PRESS   = 0x04,
+    LONG_DOUBLE_PRESS = 0x05,  // only on the multi-button models, which dispatch per button themselves
+    LONG_TRIPLE_PRESS = 0x06,
+    HOLD         = 0x80,  // firmware >= 1.0.20
+    HOLD_LEGACY  = 0xFE,  // firmware <  1.0.20
+  };
+
   // The provisioning phases live with the task (shelly_blu_provisioning_task.h); the models name them here.
   using ProvPhase = shelly_blu_bridge::ProvPhase;
 
@@ -222,6 +235,18 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   // PREREQUISITE: Beacon Mode must be enabled first!
   void trigger_locate();
 
+  // --- Device Info Read ---
+  // Read firmware version + JWT + config states from device.
+  // Connects immediately (no button press required).
+  // Virtual: the fixed handles this reads are the Button1 layout. A model whose GATT table differs (the
+  // Wall Switch 4) replaces it with a session that reads by UUID.
+  virtual void trigger_device_info_read();
+  void set_firmware_version_sensor(text_sensor::TextSensor *s) { ensure_device_info_().set_firmware_sensor(s); }
+  void set_model_number_sensor(text_sensor::TextSensor *s) { ensure_device_info_().set_model_sensor(s); }
+  void set_bootloader_mac_sensor(text_sensor::TextSensor *s) { ensure_device_info_().set_bootloader_mac_sensor(s); }
+  void set_max_clicks_sensor(text_sensor::TextSensor *s) { ensure_device_info_().set_max_clicks_sensor(s); }
+  void set_status_sensor(text_sensor::TextSensor *s) { ensure_device_info_().set_status_sensor(s); }
+
   // --- Factory Reset ---
   // Write the factory-reset characteristic. Device resets and disconnects with an
   // expected Status 19. Connects immediately (no button press required). DESTRUCTIVE.
@@ -281,6 +306,9 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   // carries their old phase while they run, so the checks that look at it keep working until every
   // flow has moved.
   bool start_task_(ShellyBluTask *task, ButtonConfigPhase phase);
+  // Created on first use (a sensor, the read button, a request); see ensure_device_info_().
+  DeviceInfoTask &ensure_device_info_();
+  DeviceInfoTask *device_info_task_{nullptr};
   FactoryResetTask factory_reset_task_;
   LocateTask locate_task_;
   SwitchSettingTask beacon_task_{"beacon", "cb9e957e-952d-4761-a7e1-4416494a5bfa", 0x001F, false};
@@ -296,7 +324,7 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   // Pushes what was restored to the entities.
   virtual void publish_cached_settings_() {}
   // Called after every connect with no task running (the Button1 reads the firmware version here).
-  virtual void on_idle_connected_() {}
+  virtual void on_idle_connected_();
   // The part of a BTHome frame the base does not handle itself: button events, dedupe, callbacks.
   virtual void on_bthome_events_(const BtHomeData &data) {}
 

@@ -10,7 +10,7 @@ namespace shelly_blu_remote_control_zb {
 // (provisioning / device-info / beacon / factory-reset) and adds the
 // device-specific BTHome dispatch: 2 buttons (0x3A), wheel (0x3C), rotation
 // (0x3F), active channel (0x60).
-class ShellyBluRemoteControlZb : public shelly_blu_bridge::ShellyBluButton {
+class ShellyBluRemoteControlZb : public shelly_blu_bridge::ShellyBluBtHomeDevice {
  public:
   void on_bthome_data(const shelly_blu_bridge::BtHomeData &data) override;
 

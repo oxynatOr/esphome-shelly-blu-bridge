@@ -38,7 +38,7 @@ void ShellyBluRemoteControlZb::add_on_button_event_callback(uint8_t button_index
 
 void ShellyBluRemoteControlZb::on_bthome_data(const BtHomeData &data) {
   if (data.mic_failed) {
-    ShellyBluButton::on_bthome_data(data);  // reports the wrong key once
+    ShellyBluBtHomeDevice::on_bthome_data(data);  // reports the wrong key once
     return;
   }
   if (!data.valid)
@@ -51,7 +51,7 @@ void ShellyBluRemoteControlZb::on_bthome_data(const BtHomeData &data) {
     return;
 
   // Base handles battery publish + its own (button-1) callbacks.
-  ShellyBluButton::on_bthome_data(data);
+  ShellyBluBtHomeDevice::on_bthome_data(data);
 
   const bool press_consumed_by_gate =
       (read_wait_before && !this->is_waiting_for_button_press_()) ||

@@ -8,7 +8,7 @@ static const char *const TAG = "shelly_blu_btn";
 
 // The read chain itself is the DeviceInfoTask (shelly_blu_device_info_tasks.h).
 
-void ShellyBluButton::trigger_device_info_read() {
+void ShellyBluBtHomeDevice::trigger_device_info_read() {
   if (config_phase_ != ButtonConfigPhase::NONE) {
     ESP_LOGW(TAG, "config: already in progress phase=%s", config_phase_to_str((uint8_t) config_phase_));
     return;
