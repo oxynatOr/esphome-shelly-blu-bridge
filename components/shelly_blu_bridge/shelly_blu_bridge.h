@@ -7,6 +7,7 @@
 #include "esphome/components/button/button.h"
 #include "esphome/components/text_sensor/text_sensor.h"
 #include "shelly_blu_device.h"
+#include "pairing_coordinator.h"
 #include "shelly_blu_link.h"
 #include "thread_check.h"
 
@@ -71,14 +72,14 @@ class ShellyBluBridge : public Component, public ShellyBluLink {
   // provisioned, whichever one that is. Pressing this while a device is already in
   // pairing mode starts immediately, so both orders work: button first, or device first.
   void start_global_pairing();
-  void set_pair_status_sensor(text_sensor::TextSensor *s) { pair_status_sensor_ = s; }
+  void set_pair_status_sensor(text_sensor::TextSensor *s) { pairing_.set_status_sensor(s); }
 
   // Fires at the end of any provisioning run, from whichever device, plus for the outcomes
   // only the bridge can see — a pairing window that expired with nothing in pairing mode,
   // for instance, never reaches a device at all. With the global pair button there is no
   // way to know in advance which device's trigger to hook, so this is the one that works.
   template<typename F> void add_on_pairing_finished_callback(F &&cb) {
-    pairing_finished_cb_.add(std::forward<F>(cb));
+    pairing_.add_on_finished_callback(std::forward<F>(cb));
   }
   // Called by devices from their own terminal paths.
   void report_pairing_finished(bool success) override;
@@ -88,7 +89,7 @@ class ShellyBluBridge : public Component, public ShellyBluLink {
   // starts are ignored until the run has finished, so an indicator is not restarted when the
   // global window hands over to the device it picked.
   template<typename F> void add_on_pairing_started_callback(F &&cb) {
-    pairing_started_cb_.add(std::forward<F>(cb));
+    pairing_.add_on_started_callback(std::forward<F>(cb));
   }
   // Called by start_global_pairing() and by devices when they begin provisioning.
   void report_pairing_started() override;
@@ -226,7 +227,7 @@ class ShellyBluBridge : public Component, public ShellyBluLink {
   int on_gap_other_(struct ble_gap_event *event);
 
   // The steps of loop(), in the order it runs them.
-  void run_pairing_();
+  void run_pairing_() { pairing_.run(); }
   void drain_notify_queue_();
   void check_rpc_timeouts_(uint32_t now);
   void check_connection_health_(uint32_t now);
@@ -320,37 +321,8 @@ class ShellyBluBridge : public Component, public ShellyBluLink {
   uint32_t last_rx_poll_ms_ = 0;
   ShellyBluRpcTarget rpc_target_;
 
-  // --- Global pairing window ---
-  void publish_pair_status_(const char *status);
-  void close_pairing_window_(const char *status);
-  // Called from the NimBLE task for an advertisement whose MAC matches no configured
-  // device. Does nothing unless the pairing window is open.
-  void report_unknown_device_(const uint8_t *addr, uint16_t model_id);
-  void drain_unknown_queue_();
-  // Records the winner of the race. Called from the NimBLE task, so it only stores the
-  // pointer; loop() does the actual work on the ESPHome thread.
-  void claim_pairing_window_(ShellyBluDevice *device, uint16_t model_id);
-
-  ShellyBluDevice *pending_pair_device_ = nullptr;
-  uint16_t         pending_pair_model_  = 0;
-
-  text_sensor::TextSensor *pair_status_sensor_ = nullptr;
-  LazyCallbackManager<void()> pairing_started_cb_;
-  LazyCallbackManager<void(bool)> pairing_finished_cb_;
-  bool pairing_active_ = false;  // between report_pairing_started() and report_pairing_finished()
-  bool     pairing_window_open_     = false;
-  uint32_t pairing_window_until_ms_ = 0;
-
-  // Unknown devices seen in pairing mode during the current window. Reported once each,
-  // and handed to the ESPHome loop rather than logged from the NimBLE task so the lines
-  // do not carry the bold red task marker.
-  struct UnknownDevice {
-    uint8_t  addr[6];
-    uint16_t model_id;
-  };
-  portMUX_TYPE unknown_mux_ = portMUX_INITIALIZER_UNLOCKED;
-  std::deque<UnknownDevice> unknown_queue_;
-  std::vector<UnknownDevice> unknown_reported_;
+  // The global pairing window (pairing_coordinator.h).
+  PairingCoordinator pairing_;
 
   // Registered devices and connection management
   std::vector<ShellyBluDevice *> devices_;

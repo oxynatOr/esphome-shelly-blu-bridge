@@ -93,13 +93,13 @@ int ShellyBluBridge::on_gap_disc_(struct ble_gap_event *event) {
     // Unconfigured device. Normally nothing to do, and the early return keeps the scan
     // path cheap; while the global pair button is waiting we do look, so a device the
     // user has not declared yet can at least be named.
-    if (pairing_window_open_) {
+    if (pairing_.window_open()) {
       struct ble_hs_adv_fields unknown_fields;
       ShellyMfgInfo info;
       if (ble_hs_adv_parse_fields(&unknown_fields, desc.data, desc.length_data) == 0 &&
           shelly_mfg_parse(unknown_fields.mfg_data, unknown_fields.mfg_data_len, &info) &&
           info.has_flags && (info.flags & SHELLY_ADV_FLAG_PAIRING_MODE) != 0) {
-        this->report_unknown_device_(desc.addr.val, info.has_model ? info.model_id : 0);
+        pairing_.report_unknown_device(desc.addr.val, info.has_model ? info.model_id : 0);
       }
     }
     return 0;
@@ -153,8 +153,8 @@ int ShellyBluBridge::on_gap_disc_(struct ble_gap_event *event) {
         shelly_mfg_parse(fields.mfg_data, fields.mfg_data_len, &info) && info.has_flags) {
       ESP_LOGV(TAG, "shelly mfg flags=0x%04X pairing_mode=%s model=0x%04X", info.flags,
                (info.flags & SHELLY_ADV_FLAG_PAIRING_MODE) ? "yes" : "no", info.model_id);
-      if (pairing_window_open_ && (info.flags & SHELLY_ADV_FLAG_PAIRING_MODE) != 0)
-        this->claim_pairing_window_(found, info.model_id);
+      if (pairing_.window_open() && (info.flags & SHELLY_ADV_FLAG_PAIRING_MODE) != 0)
+        pairing_.claim(found, info.model_id);
       has_flags = true;
       flags = info.flags;
     }

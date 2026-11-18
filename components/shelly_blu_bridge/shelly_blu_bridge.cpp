@@ -152,37 +152,14 @@ void ShellyBluBridge::drain_adv_queue_() {
     ESP_LOGW(TAG, "advertisement queue overflowed, dropped %u entr%s", (unsigned) dropped, dropped == 1 ? "y" : "ies");
 }
 
-// Global pairing: hand a device that entered pairing mode to its provisioning, and close an expired window.
-void ShellyBluBridge::run_pairing_() {
-  // Global pairing runs here, not in the GAP callback that spotted the device: the match
-  // happens on the NimBLE task and start_provisioning() belongs on the ESPHome thread.
-  this->drain_unknown_queue_();
-  if (this->pending_pair_device_ != nullptr) {
-    ShellyBluDevice *device = this->pending_pair_device_;
-    const uint16_t model_id = this->pending_pair_model_;
-    this->pending_pair_device_ = nullptr;
-    const ShellyModel *model = shelly_model_by_id(model_id);
-    ESP_LOGI(TAG, "pair: %s is in pairing mode%s%s", format_mac(device->get_mac()).c_str(),
-             model != nullptr ? " — " : "", model != nullptr ? model->sku : "");
-    this->close_pairing_window_(model != nullptr ? model->sku : "Pairing");
-    device->start_provisioning();
-  }
-  if (this->pairing_window_open_ &&
-      (int32_t) (millis() - this->pairing_window_until_ms_) >= 0) {
-    ESP_LOGW(TAG, "%s", "==================================================");
-    ESP_LOGE(TAG, "   ***  NOTHING ENTERED PAIRING MODE  ***");
-    ESP_LOGW(TAG, "   no device advertised pairing mode within %us",
-             (unsigned) (GLOBAL_PAIR_WINDOW_MS / 1000));
-    // Not every model raises the flag: it is confirmed on the Button1, the Door/Window and
-    // the RC Button 4, never observed on the Remote Control ZB, and untested elsewhere.
-    ESP_LOGW(TAG, "   some models never advertise it — use that device's own");
-    ESP_LOGW(TAG, "   provisioning button instead");
-    ESP_LOGW(TAG, "%s", "==================================================");
-    this->close_pairing_window_("Nothing entered pairing mode");
-    // No device was ever involved, so nothing else can report this one.
-    this->report_pairing_finished(false);
-  }
+void ShellyBluBridge::start_global_pairing() {
+  if (pairing_.open_window())
+    this->report_pairing_started();
 }
+
+void ShellyBluBridge::report_pairing_started() { pairing_.report_started(); }
+
+void ShellyBluBridge::report_pairing_finished(bool success) { pairing_.report_finished(success); }
 
 // Work through the notifications the NimBLE task queued: RX_CTL lengths start a data read, data frames are RPC responses.
 void ShellyBluBridge::drain_notify_queue_() {
