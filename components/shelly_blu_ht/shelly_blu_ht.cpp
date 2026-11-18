@@ -82,9 +82,9 @@ void ShellyBluHt::add_on_button_event_callback(uint8_t event_code, std::function
 
 void ShellyBluHt::announce_provisioning_instructions_() {
   ESP_LOGD(TAG, "prov: requested passkey=%u", (unsigned) this->get_passkey_());
-  this->announce_action_("PUT THE H&T INTO PAIRING MODE NOW", "PRESS THE BUTTON 5 TIMES",
-                         "press its button 5 times in a row, until the device enters pairing mode",
-                         "the bridge notices by itself and carries on",
+  this->announce_action_("PUT THE H&T INTO PAIRING MODE NOW", "PRESS THE BUTTON 4 TIMES",
+                         "press the button 4 times, or hold it for 10 s",
+                         "the LED blinks once every 2 s; the bridge notices by itself and carries on",
                          shelly_blu_bridge::PROV_PAIRING_MODE_TIMEOUT_MS, /*step=*/1);
 }
 
