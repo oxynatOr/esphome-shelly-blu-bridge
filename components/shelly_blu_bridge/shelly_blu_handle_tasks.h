@@ -1,18 +1,10 @@
 #pragma once
 
-// Tasks that find their characteristic by handle range and write through the raw handle: the buzzer
-// and beacon switches and the time sync of the Button1 family. Transitional, like shelly_blu_ble_utils.h:
-// they move to UUID writes later (the discovery and the raw write then disappear from these classes).
-//
-// Connecting works in two steps for them: the first on_connected() exchanges the MTU, the second (the
-// bridge calls it again when that is done) runs the discovery and the write.
+// The buzzer and beacon switches and the time sync of the Button1 family: one write to one characteristic,
+// found by its UUID (ShellyBluLink::gatt_write_char does the discovery itself, as the locate, factory reset
+// and sample read do). The name of the file is from the time they wrote through handles they discovered.
 
-#include "shelly_blu_ble_utils.h"
 #include "shelly_blu_task.h"
-
-// NimBLE types, declared at global scope like the NimBLE headers do.
-struct ble_gatt_error;
-struct ble_gatt_attr;
 
 namespace esphome {
 namespace switch_ {
@@ -24,14 +16,21 @@ class RealTimeClock;
 
 namespace shelly_blu_bridge {
 
+// Characteristic UUIDs, 128 bit in NimBLE byte order (the full reverse of the text form).
+// Buzzer enable: dd78bf35-7680-484e-ad86-1bc1e7738e14, beacon mode: cb9e957e-952d-4761-a7e1-4416494a5bfa,
+// device time: d56a3410-115e-41d1-945b-3a7f189966a1.
+extern const uint8_t UUID_BUZZER_ENABLE_LE[16];
+extern const uint8_t UUID_BEACON_MODE_LE[16];
+extern const uint8_t UUID_DEVICE_TIME_LE[16];
+
 // One on/off setting of the device written to one characteristic (buzzer enable, beacon mode). The
 // device keeps no copy of the value: it asks the task, restores it from flash through restore() and
 // hears about a change through ShellyBluTaskHost::task_settings_changed().
 class SwitchSettingTask : public ShellyBluTask {
  public:
-  // what: "buzzer" or "beacon", used in the log lines. uuid: text form, as discovery compares it.
-  SwitchSettingTask(const char *what, const char *uuid, uint16_t initial_handle, bool initial_enabled)
-      : what_(what), uuid_(uuid), handle_(initial_handle), enabled_(initial_enabled), desired_(initial_enabled) {}
+  // what: "buzzer" or "beacon", used in the log lines. uuid: the characteristic, NimBLE byte order.
+  SwitchSettingTask(const char *what, const uint8_t *uuid_le, bool initial_enabled)
+      : what_(what), uuid_(uuid_le), enabled_(initial_enabled), desired_(initial_enabled) {}
 
   void set_entity(switch_::Switch *entity) { this->entity_ = entity; }
   bool enabled() const { return this->enabled_; }
@@ -53,23 +52,14 @@ class SwitchSettingTask : public ShellyBluTask {
   void on_disconnected(ShellyBluTaskHost &host, bool expected) override;
 
  protected:
-  static void discovery_trampoline_(void *user_data, bool found);
-  static int write_cb_(uint16_t conn_handle, const struct ble_gatt_error *error, struct ble_gatt_attr *attr,
-                       void *arg);
-  void on_discovery_complete_(bool found);
-  void write_();
-  void on_write_complete_(bool success);
+  void on_write_complete_(ShellyBluTaskHost &host, bool success);
 
   const char *what_;
-  const char *uuid_;
-  uint16_t handle_;
+  const uint8_t *uuid_;
   bool enabled_;
   bool desired_;
   bool pending_{false};
-  bool discovery_started_{false};
   switch_::Switch *entity_{nullptr};
-  ShellyBluTaskHost *host_{nullptr};
-  BleCharDiscoveryJob job_{};
 };
 
 // Writes the current time (Unix seconds, little endian) to the device-time characteristic.
@@ -83,18 +73,9 @@ class TimeSyncTask : public ShellyBluTask {
   void on_disconnected(ShellyBluTaskHost &host, bool expected) override;
 
  protected:
-  static void discovery_trampoline_(void *user_data, bool found);
-  static int write_cb_(uint16_t conn_handle, const struct ble_gatt_error *error, struct ble_gatt_attr *attr,
-                       void *arg);
-  void on_discovery_complete_(bool found);
-  void write_();
-  void on_write_complete_(bool success);
+  void on_write_complete_(ShellyBluTaskHost &host, bool success);
 
   time::RealTimeClock *time_{nullptr};
-  uint16_t handle_{0};
-  bool discovery_started_{false};
-  ShellyBluTaskHost *host_{nullptr};
-  BleCharDiscoveryJob job_{};
 };
 
 }  // namespace shelly_blu_bridge

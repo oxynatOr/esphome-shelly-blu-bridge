@@ -7,13 +7,6 @@ namespace shelly_blu_bridge {
 
 static const char *const TAG = "shelly_blu_btn";
 
-const uint8_t ShellyBluButton::UUID_BUZZER_ENABLE_LE[16] = {
-  0x35, 0xbf, 0x78, 0xdd,
-  0x80, 0x76,
-  0x4e, 0x48,
-  0xad, 0x86,
-  0x1b, 0xc1, 0xe7, 0x73, 0x8e, 0x14
-};
 // Created on first use, from to_code (registration) or from a request; the heap use is at setup.
 MulticlickTask &ShellyBluButton::ensure_multiclick_() {
   if (multiclick_task_ == nullptr) {
@@ -27,7 +20,7 @@ MulticlickTask &ShellyBluButton::ensure_multiclick_() {
 
 SwitchSettingTask &ShellyBluButton::ensure_buzzer_() {
   if (buzzer_task_ == nullptr)
-    buzzer_task_ = new SwitchSettingTask("buzzer", "dd78bf35-7680-484e-ad86-1bc1e7738e14", 0x002B, true);  // NOLINT
+    buzzer_task_ = new SwitchSettingTask("buzzer", UUID_BUZZER_ENABLE_LE, true);  // NOLINT
   ensure_device_info_().set_buzzer(buzzer_task_);
   return *buzzer_task_;
 }

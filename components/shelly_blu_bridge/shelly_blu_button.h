@@ -60,7 +60,6 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   // Multiclick:     35c8a5e2-1cac-4b03-8386-eb6846a1776e
   // Buzzer Enable:  dd78bf35-7680-484e-ad86-1bc1e7738e14
   // Firmware Ver:   00002a26-0000-1000-8000-00805f9b34fb (Standard BLE Device Info Service)
-  static const uint8_t UUID_BUZZER_ENABLE_LE[16];
 
  protected:
   void fill_state_cache_(ButtonStateCache &cache) const override;

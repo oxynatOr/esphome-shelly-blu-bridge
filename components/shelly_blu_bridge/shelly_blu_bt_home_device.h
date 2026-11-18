@@ -293,8 +293,7 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   // Beacon Mode:    cb9e957e-952d-4761-a7e1-4416494a5bfa
   // Locate Trigger: 5b026510-4088-c297-46d8-be6c736a087b
   // Device Time:    d56a3410-115e-41d1-945b-3a7f189966a1
-  static const uint8_t UUID_BEACON_MODE_LE[16];
-  static const uint8_t UUID_DEVICE_TIME_LE[16];
+  static constexpr const uint8_t (&UUID_DEVICE_TIME_LE)[16] = shelly_blu_bridge::UUID_DEVICE_TIME_LE;
 
   // Factory Reset:  b0a7e40f-2b87-49db-801c-eb3686a24bdb
   // BTHome Sample:  d52246df-98ac-4d21-be1b-70d5f66a5ddb
@@ -311,7 +310,7 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   DeviceInfoTask *device_info_task_{nullptr};
   FactoryResetTask factory_reset_task_;
   LocateTask locate_task_;
-  SwitchSettingTask beacon_task_{"beacon", "cb9e957e-952d-4761-a7e1-4416494a5bfa", 0x001F, false};
+  SwitchSettingTask beacon_task_{"beacon", UUID_BEACON_MODE_LE, false};
   SampleReadTask sample_read_task_;
   DeviceSettingsTask device_settings_task_{*this};
 
