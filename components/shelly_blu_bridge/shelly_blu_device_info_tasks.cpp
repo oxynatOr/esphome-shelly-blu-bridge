@@ -660,7 +660,7 @@ void DeviceInfoTask::read_multiclick_speed() {
       this->on_multiclick_speed_read_(speed_idx);
     } else {
       ESP_LOGW(TAG, "Failed to read multiclick speed via UUID 35c8... (ok=%d len=%u)", ok ? 1 : 0, len);
-      if (this->multiclick_->handle_read_failed(*this->host_))
+      if (this->multiclick_ != nullptr && this->multiclick_->handle_read_failed(*this->host_))
         return;
       this->read_mode_flags();
     }
@@ -668,7 +668,7 @@ void DeviceInfoTask::read_multiclick_speed() {
 }
 
 void DeviceInfoTask::on_multiclick_speed_read_(uint8_t speed_index) {
-  if (this->multiclick_->handle_read(speed_index, *this->host_))
+  if (this->multiclick_ == nullptr || this->multiclick_->handle_read(speed_index, *this->host_))
     this->read_mode_flags();
 }
 
@@ -710,12 +710,14 @@ void DeviceInfoTask::read_mode_flags() {
 }
 
 void DeviceInfoTask::on_mode_flags_read(uint8_t flags) {
-  this->buzzer_->restore((flags & 0x01) != 0);
+  if (this->buzzer_ != nullptr)
+    this->buzzer_->restore((flags & 0x01) != 0);
 
   ESP_LOGD(TAG, "device_info: mode_flags=0x%02X buzzer=%s beacon=%s", flags,
-           this->buzzer_->enabled() ? "ON" : "OFF", this->beacon_->enabled() ? "ON" : "OFF");
+           this->buzzer_ != nullptr && this->buzzer_->enabled() ? "ON" : "OFF", this->beacon_->enabled() ? "ON" : "OFF");
 
-  this->buzzer_->publish_state();
+  if (this->buzzer_ != nullptr)
+    this->buzzer_->publish_state();
   this->host_->task_settings_changed();
 
   this->read_max_clicks_();
@@ -796,8 +798,9 @@ void DeviceInfoTask::complete_() {
   this->step_ = DeviceInfoReadStep::COMPLETE;
 
   ESP_LOGI(TAG, "announce: device_info: success multiclick_ms=%u max_clicks=%u status=0x%02X buzzer=%s beacon=%s",
-           MULTICLICK_SPEEDS_MS[this->multiclick_->speed()], this->max_clicks_, this->status_byte_,
-           this->buzzer_->enabled() ? "ON" : "OFF", this->beacon_->enabled() ? "ON" : "OFF");
+           this->multiclick_ != nullptr ? MULTICLICK_SPEEDS_MS[this->multiclick_->speed()] : 0, this->max_clicks_,
+           this->status_byte_, this->buzzer_ != nullptr && this->buzzer_->enabled() ? "ON" : "OFF",
+           this->beacon_->enabled() ? "ON" : "OFF");
 
   ShellyBluTaskHost *h = this->host_;
   h->task_set_timeout("disconnect_after_device_info", 200, [h]() {

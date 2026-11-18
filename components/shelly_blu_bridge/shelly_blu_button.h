@@ -29,7 +29,6 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
     HOLD_LEGACY  = 0xFE,  // firmware <  1.0.20
   };
 
-  ShellyBluButton() { multiclick_task_.set_info_task(&device_info_task_); }
 
   // --- Multiclick Speed Configuration ---
   // Set multiclick speed (0-5): [800, 550, 300, 150, 90, 55] ms.
@@ -38,7 +37,7 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   // Cycle through speeds 0->1->2->3->4->5->0.
   void cycle_multiclick_speed();
   // Get current multiclick speed (0-5).
-  uint8_t get_multiclick_speed() const { return multiclick_task_.speed(); }
+  uint8_t get_multiclick_speed() const { return multiclick_task_ != nullptr ? multiclick_task_->speed() : 2; }
   // Get multiclick delay in milliseconds for current speed.
   uint16_t get_multiclick_delay_ms() const;
 
@@ -46,7 +45,7 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   // Enable/disable button buzzer (beep on press).
   // Triggers BLE connection to write the config. User must press button to confirm.
   void set_buzzer_enabled(bool enabled);
-  bool get_buzzer_enabled() const { return buzzer_task_.enabled(); }
+  bool get_buzzer_enabled() const { return buzzer_task_ != nullptr && buzzer_task_->enabled(); }
 
   // --- Time Synchronization ---
   // Synchronize button's internal clock with ESP32 time (via ESPHome time component).
@@ -62,15 +61,15 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   virtual void trigger_device_info_read();
 
   // --- Entity registration ---
-  void set_firmware_version_sensor(text_sensor::TextSensor *s) { device_info_task_.set_firmware_sensor(s); }
-  void set_model_number_sensor(text_sensor::TextSensor *s) { device_info_task_.set_model_sensor(s); }
-  void set_bootloader_mac_sensor(text_sensor::TextSensor *s) { device_info_task_.set_bootloader_mac_sensor(s); }
-  void set_multiclick_speed_sensor(text_sensor::TextSensor *s) { multiclick_task_.set_speed_sensor(s); }
-  void set_multiclick_select_entity(select::Select *s) { multiclick_task_.set_select_entity(s); }
-  void set_max_clicks_sensor(text_sensor::TextSensor *s) { device_info_task_.set_max_clicks_sensor(s); }
-  void set_status_sensor(text_sensor::TextSensor *s) { device_info_task_.set_status_sensor(s); }
-  void set_time_component(time::RealTimeClock *time_comp) { time_sync_task_.set_time_component(time_comp); }
-  void set_buzzer_switch_entity(switch_::Switch *s) { buzzer_task_.set_entity(s); }
+  void set_firmware_version_sensor(text_sensor::TextSensor *s) { ensure_device_info_().set_firmware_sensor(s); }
+  void set_model_number_sensor(text_sensor::TextSensor *s) { ensure_device_info_().set_model_sensor(s); }
+  void set_bootloader_mac_sensor(text_sensor::TextSensor *s) { ensure_device_info_().set_bootloader_mac_sensor(s); }
+  void set_multiclick_speed_sensor(text_sensor::TextSensor *s) { ensure_multiclick_().set_speed_sensor(s); }
+  void set_multiclick_select_entity(select::Select *s) { ensure_multiclick_().set_select_entity(s); }
+  void set_max_clicks_sensor(text_sensor::TextSensor *s) { ensure_device_info_().set_max_clicks_sensor(s); }
+  void set_status_sensor(text_sensor::TextSensor *s) { ensure_device_info_().set_status_sensor(s); }
+  void set_time_component(time::RealTimeClock *time_comp) { ensure_time_sync_().set_time_component(time_comp); }
+  void set_buzzer_switch_entity(switch_::Switch *s) { ensure_buzzer_().set_entity(s); }
 
   // --- Per-event callbacks (add multiple via YAML automations) ---
   void add_on_press_callback(std::function<void()> &&cb)         { press_cb_.add(std::move(cb)); }
@@ -97,10 +96,16 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
 
   // Locate runs as a task (shelly_blu_tasks.h); buzzer, beacon and time sync (shelly_blu_handle_tasks.h) keep
   // their own state; multiclick speed and the device info read are in shelly_blu_device_info_tasks.h.
-  SwitchSettingTask buzzer_task_{"buzzer", "dd78bf35-7680-484e-ad86-1bc1e7738e14", 0x002B, true};
-  TimeSyncTask time_sync_task_;
-  MulticlickTask multiclick_task_;
-  DeviceInfoTask device_info_task_{&multiclick_task_, &buzzer_task_, &beacon_task_};
+  // These tasks exist only when the YAML uses what they serve: the registration setters (and the first
+  // request) create them, so a model that has none of the entities carries none of the state.
+  MulticlickTask &ensure_multiclick_();
+  SwitchSettingTask &ensure_buzzer_();
+  TimeSyncTask &ensure_time_sync_();
+  DeviceInfoTask &ensure_device_info_();
+  MulticlickTask *multiclick_task_{nullptr};
+  SwitchSettingTask *buzzer_task_{nullptr};
+  TimeSyncTask *time_sync_task_{nullptr};
+  DeviceInfoTask *device_info_task_{nullptr};
 
   uint8_t last_packet_id_ = 0;
   bool    has_last_packet_id_ = false;  // a flag, not a sentinel: 0xFF is a valid packet id

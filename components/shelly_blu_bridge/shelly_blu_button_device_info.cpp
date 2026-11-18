@@ -18,15 +18,15 @@ void ShellyBluButton::trigger_device_info_read() {
     return;
   }
 
-  if (!device_info_task_.has_firmware_sensor()) {
+  if (!ensure_device_info_().has_firmware_sensor()) {
     ESP_LOGI(TAG, "Firmware sensor not configured - values will be logged only");
   }
 
   ESP_LOGD(TAG, "config: device_info requested");
-  this->start_task_(&device_info_task_, ButtonConfigPhase::READ_DEVICE_INFO);
+  this->start_task_(device_info_task_, ButtonConfigPhase::READ_DEVICE_INFO);
   request_config_press_("this wakes the device so it can be read");
 
-  device_info_task_.begin_session();
+  ensure_device_info_().begin_session();
 
   this->set_timeout("read_device_info_button_press_timeout", CONFIG_PRESS_TIMEOUT_MS, [this]() {
     if (!waiting_for_button_press_ || config_phase_ != ButtonConfigPhase::READ_DEVICE_INFO)

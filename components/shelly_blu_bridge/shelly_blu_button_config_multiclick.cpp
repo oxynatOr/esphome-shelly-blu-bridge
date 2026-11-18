@@ -22,14 +22,14 @@ void ShellyBluButton::set_multiclick_speed(uint8_t speed) {
     return;
   }
 
-  if (speed == multiclick_task_.speed()) {
+  if (speed == ensure_multiclick_().speed()) {
     ESP_LOGI(TAG, "announce: multiclick: already_set idx=%u delay_ms=%u", speed, MULTICLICK_SPEEDS_MS[speed]);
-    multiclick_task_.publish_entities();
+    ensure_multiclick_().publish_entities();
     return;
   }
 
-  multiclick_task_.request(speed);
-  this->start_task_(&multiclick_task_, ButtonConfigPhase::MULTICLICK);
+  ensure_multiclick_().request(speed);
+  this->start_task_(multiclick_task_, ButtonConfigPhase::MULTICLICK);
 
   ESP_LOGD(TAG, "config: multiclick requested target_idx=%u delay_ms=%u", speed,
            MULTICLICK_SPEEDS_MS[speed]);
@@ -39,15 +39,15 @@ void ShellyBluButton::set_multiclick_speed(uint8_t speed) {
   this->set_timeout("multiclick_button_press_timeout", CONFIG_PRESS_TIMEOUT_MS, [this]() {
     if (!waiting_for_button_press_ || config_phase_ != ButtonConfigPhase::MULTICLICK)
       return;
-    multiclick_task_.cancel_pending();
-    multiclick_task_.publish_entities();
+    ensure_multiclick_().cancel_pending();
+    ensure_multiclick_().publish_entities();
     abort_config_("no button press arrived in time",
                   "press the device button while the bridge asks for it");
   });
 }
 
 void ShellyBluButton::cycle_multiclick_speed() {
-  uint8_t base = multiclick_task_.pending() ? multiclick_task_.desired() : multiclick_task_.speed();
+  uint8_t base = ensure_multiclick_().pending() ? ensure_multiclick_().desired() : ensure_multiclick_().speed();
   set_multiclick_speed((base + 1) % 6);
 }
 

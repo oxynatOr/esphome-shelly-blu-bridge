@@ -11,13 +11,13 @@ namespace shelly_blu_bridge {
 static const char *const TAG = "shelly_blu_btn";
 
 void ShellyBluButton::trigger_time_sync() {
-  if (!time_sync_task_.time_component()) {
+  if (time_sync_task_ == nullptr || !time_sync_task_->time_component()) {
     ESP_LOGW(TAG, "announce: time_sync: failed reason=time_component_missing");
     ESP_LOGW(TAG, "hint: set time_id in shelly_blu_button1 YAML config");
     return;
   }
 
-  auto now = time_sync_task_.time_component()->now();
+  auto now = time_sync_task_->time_component()->now();
   if (!now.is_valid()) {
     ESP_LOGW(TAG, "announce: time_sync: failed reason=time_not_synced");
     ESP_LOGW(TAG, "hint: wait for SNTP sync and retry");
@@ -29,7 +29,7 @@ void ShellyBluButton::trigger_time_sync() {
   // the press, and nothing would have timed out if it never came.
   ESP_LOGI(TAG, "config: time_sync requested timestamp=%u", (unsigned) now.timestamp);
 
-  this->start_task_(&time_sync_task_, ButtonConfigPhase::SYNC_TIME);
+  this->start_task_(time_sync_task_, ButtonConfigPhase::SYNC_TIME);
   announce_notice_("SYNCING THE CLOCK", "the bridge connects to the device now, this can take a few seconds",
                    "the device clock is set to the current time");
   publish_prov_status_("Syncing time");

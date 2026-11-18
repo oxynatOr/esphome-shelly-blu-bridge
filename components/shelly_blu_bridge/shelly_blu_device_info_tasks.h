@@ -112,6 +112,8 @@ class DeviceInfoTask : public ShellyBluTask {
   DeviceInfoTask(MulticlickTask *multiclick, SwitchSettingTask *buzzer, SwitchSettingTask *beacon)
       : multiclick_(multiclick), buzzer_(buzzer), beacon_(beacon) {}
 
+  void set_multiclick(MulticlickTask *multiclick) { this->multiclick_ = multiclick; }
+  void set_buzzer(SwitchSettingTask *buzzer) { this->buzzer_ = buzzer; }
   void set_firmware_sensor(text_sensor::TextSensor *s) { this->firmware_sensor_ = s; }
   void set_model_sensor(text_sensor::TextSensor *s) { this->model_sensor_ = s; }
   void set_bootloader_mac_sensor(text_sensor::TextSensor *s) { this->bootloader_mac_sensor_ = s; }

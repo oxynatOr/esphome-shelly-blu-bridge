@@ -18,10 +18,10 @@ void ShellyBluButton::set_buzzer_enabled(bool enabled) {
     return;
   }
 
-  buzzer_task_.request(enabled);
+  ensure_buzzer_().request(enabled);
 
   ESP_LOGD(TAG, "config: buzzer requested target=%s", enabled ? "on" : "off");
-  this->start_task_(&buzzer_task_, ButtonConfigPhase::BUZZER);
+  this->start_task_(buzzer_task_, ButtonConfigPhase::BUZZER);
   request_config_press_("this confirms the buzzer change");
 }
 
