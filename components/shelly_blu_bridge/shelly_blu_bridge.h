@@ -8,6 +8,7 @@
 #include "esphome/components/text_sensor/text_sensor.h"
 #include "shelly_blu_device.h"
 #include "pairing_coordinator.h"
+#include "connection_manager.h"
 #include "gatt_client.h"
 #include "rpc_channel.h"
 #include "shelly_blu_link.h"
@@ -31,23 +32,13 @@ struct ble_gap_event;
 namespace esphome {
 namespace shelly_blu_bridge {
 
-enum class BridgeState {
-  IDLE,
-  SCANNING,
-  CONNECTING,
-  ENCRYPTING,
-  DISCOVERING,
-  SUBSCRIBING,
-  CONNECTED,
-  DISCONNECTING,
-  ERROR,
-};
-
-const char *bridge_state_to_str(BridgeState state);
+// The GAP event callback NimBLE gets for scans and connections (arg is the bridge).
+int bridge_gap_event_cb(struct ble_gap_event *event, void *arg);
 
 // ==================== ShellyBluBridge ====================
 
-class ShellyBluBridge : public Component, public ShellyBluLink, public RpcHost, public GattHost {
+class ShellyBluBridge : public Component, public ShellyBluLink, public RpcHost, public GattHost,
+                      public ConnectionHost {
  public:
   void setup() override;
   void loop() override;
@@ -107,13 +98,13 @@ class ShellyBluBridge : public Component, public ShellyBluLink, public RpcHost, 
   // --- Connection control ---
   void disconnect() override;
   void delete_bond(const uint8_t *mac) override;
-  void request_bond_delete_on_disconnect() { pending_delete_bond_ = true; }
+  void request_bond_delete_on_disconnect() { conn_.pending_delete_bond = true; }
 
   // --- State access ---
-  BridgeState get_state() const { return state_; }
-  uint16_t get_conn_handle() const override { return conn_handle_; }
+  BridgeState get_state() const { return conn_.state; }
+  uint16_t get_conn_handle() const override { return conn_.conn_handle; }
   void exchange_mtu() override { this->nimble_exchange_mtu_(); }
-  uint16_t get_negotiated_mtu() const { return negotiated_mtu_; }
+  uint16_t get_negotiated_mtu() const { return conn_.negotiated_mtu; }
 
   // --- Simple GATT char access (for non-RPC devices, e.g. button provisioning) ---
   // Discovers a characteristic by 128-bit UUID (little-endian NimBLE byte order),
@@ -132,7 +123,7 @@ class ShellyBluBridge : public Component, public ShellyBluLink, public RpcHost, 
   void gatt_read_uuid128(const uint8_t uuid128_le[16], GattReadCallback cb) override;
   // Returns false when the active device does not require RPC service setup.
   bool active_device_needs_rpc_channel() const {
-    return !active_device_ || active_device_->needs_rpc_channel();
+    return !conn_.active_device || conn_.active_device->needs_rpc_channel();
   }
 
   // --- NimBLE callbacks (public — called from static C callbacks) ---
@@ -148,9 +139,8 @@ class ShellyBluBridge : public Component, public ShellyBluLink, public RpcHost, 
   // The mOS RPC transport and the generic RPC jobs (rpc_channel.h).
   RpcChannel &rpc() { return rpc_; }
 
-  // Also needed by static callbacks
-  void set_state_(BridgeState new_state);
-  ShellyBluDevice *active_device_ = nullptr;
+  // The connection state machine, queue, scan and bonds (connection_manager.h).
+  ConnectionManager &conn() { return conn_; }
 
   // Runtime GATT handles (initialized from active device, updated by discovery)
   uint16_t current_handle_data_ = 38;
@@ -182,50 +172,40 @@ class ShellyBluBridge : public Component, public ShellyBluLink, public RpcHost, 
   // The steps of loop(), in the order it runs them.
   void run_pairing_() { pairing_.run(); }
   void drain_notify_queue_();
-  void check_connection_health_(uint32_t now);
-  void disconnect_();
-  void check_idle_timeout_();
-  void nimble_start_scan_();
-  void nimble_connect_(ShellyBluDevice *device);
-  void connect_next_in_queue_();
   void drain_adv_queue_();
 
   void check_rpc_timeouts_(uint32_t now) { rpc_.check_timeouts(now); }
 
   // --- GattHost (what the GATT client asks of the bridge) ---
-  uint16_t gatt_conn_handle() const override { return conn_handle_; }
+  uint16_t gatt_conn_handle() const override { return conn_.conn_handle; }
   void gatt_after(uint32_t ms, std::function<void()> &&fn) override { this->set_timeout(ms, std::move(fn)); }
   GattClient gatt_{*this};
 
   // --- RpcHost (what the RPC channel asks of the bridge) ---
-  uint16_t host_conn_handle() const override { return conn_handle_; }
-  bool host_is_connected() const override { return state_ == BridgeState::CONNECTED; }
-  bool host_is_idle() const override { return state_ == BridgeState::IDLE; }
-  ShellyBluDevice *host_active_device() const override { return active_device_; }
+  uint16_t host_conn_handle() const override { return conn_.conn_handle; }
+  bool host_is_connected() const override { return conn_.state == BridgeState::CONNECTED; }
+  bool host_is_idle() const override { return conn_.state == BridgeState::IDLE; }
+  ShellyBluDevice *host_active_device() const override { return conn_.active_device; }
   uint16_t host_handle_tx() const override { return current_handle_tx_; }
   uint16_t host_handle_data() const override { return current_handle_data_; }
   uint16_t host_handle_rx() const override { return current_handle_rx_; }
   void host_queue_notify(uint16_t handle, const std::string &data) override { queue_notify_(handle, data); }
-  void host_touch_activity() override { last_activity_ = millis(); }
+  void host_touch_activity() override { conn_.last_activity = millis(); }
   void host_set_timeout(const char *name, uint32_t ms, std::function<void()> &&fn) override {
     this->set_timeout(name, ms, std::move(fn));
   }
   void host_defer(std::function<void()> &&fn) override { this->defer(std::move(fn)); }
-  void host_disconnect() override { disconnect_(); }
+  void host_disconnect() override { conn_.disconnect(); }
   void host_request_connection(ShellyBluDevice *device) override { request_connection(device); }
-  void host_start_scan() override { nimble_start_scan_(); }
-  void host_drop_queued(ShellyBluDevice *device) override;
+  void host_start_scan() override { conn_.start_scan(); }
+  void host_drop_queued(ShellyBluDevice *device) override { conn_.drop_queued(device); }
 
-  // Bond management and diagnostics
-  bool check_bond_exists(const uint8_t *mac);
-  void log_all_bonds();
+  // --- ConnectionHost (what the connection manager asks of the bridge) ---
+  void conn_load_handles(ShellyBluDevice *device) override;
+  bool conn_has_pending_rpc() const override { return rpc_.has_pending(); }
 
   // NimBLE state
-  uint16_t conn_handle_ = 0xFFFF;
   volatile bool nimble_synced_ = false;
-  volatile bool scan_active_ = false;
-  uint16_t negotiated_mtu_ = 23;
-  bool pending_delete_bond_ = false;
 
   // Notification queue (NimBLE task → ESPHome loop). Both sides are tasks, never an ISR, so a
   // mutex is enough and lets the push allocate. loop() swaps the whole queue out under the lock
@@ -253,26 +233,14 @@ class ShellyBluBridge : public Component, public ShellyBluLink, public RpcHost, 
   std::deque<PendingBtHome> bthome_queue_;
   uint32_t bthome_dropped_ = 0;  // guarded by bthome_mutex_
 
-  // State machine
-  BridgeState state_ = BridgeState::IDLE;
-  uint32_t state_entered_at_ = 0;
-  uint32_t last_activity_ = 0;
-
+  ConnectionManager conn_{*this, &bridge_gap_event_cb, this};
   RpcChannel rpc_{*this, this};
 
   // The global pairing window (pairing_coordinator.h).
   PairingCoordinator pairing_;
 
-  // Registered devices and connection management
+  // Registered devices
   std::vector<ShellyBluDevice *> devices_;
-  // Touched by request_connection() (loop) and connect_next_in_queue_() (also the NimBLE task, on a
-  // disconnect). The lock covers the queue operations only, never a call out of the bridge.
-  Mutex connection_mutex_;
-  std::deque<ShellyBluDevice *> connection_queue_;
-  bool connection_queue_empty_() {
-    LockGuard guard(this->connection_mutex_);
-    return this->connection_queue_.empty();
-  }
 };
 
 // The bridge's first entity: one button for "pair whatever device is asking", instead of

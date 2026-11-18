@@ -34,23 +34,6 @@ static const char *const TAG = "shelly_blu_bridge";
 // One bridge instance per ESP (NimBLE has a single host stack)
 static ShellyBluBridge *g_instance = nullptr;
 
-// ==================== State Names ====================
-
-const char *bridge_state_to_str(BridgeState state) {
-  switch (state) {
-    case BridgeState::IDLE:         return "IDLE";
-    case BridgeState::SCANNING:     return "SCANNING";
-    case BridgeState::CONNECTING:   return "CONNECTING";
-    case BridgeState::ENCRYPTING:   return "ENCRYPTING";
-    case BridgeState::DISCOVERING:  return "DISCOVERING";
-    case BridgeState::SUBSCRIBING:  return "SUBSCRIBING";
-    case BridgeState::CONNECTED:    return "CONNECTED";
-    case BridgeState::DISCONNECTING:return "DISCONNECTING";
-    case BridgeState::ERROR:        return "ERROR";
-    default:                        return "UNKNOWN";
-  }
-}
-
 // ==================== NimBLE Host Task ====================
 
 static void nimble_host_task(void *param) {
@@ -141,7 +124,7 @@ void ShellyBluBridge::drain_adv_queue_() {
       device->on_shelly_adv_flags(item.flags);
     if (item.has_data)
       device->on_bthome_data(item.data);
-    if (this->state_ == BridgeState::IDLE || this->state_ == BridgeState::SCANNING) {
+    if (conn_.state == BridgeState::IDLE || conn_.state == BridgeState::SCANNING) {
       if (device->needs_connection()) {
         ESP_LOGD(TAG, "state: device_needs_connection=true connecting=true");
         this->request_connection(device);
@@ -190,32 +173,6 @@ void ShellyBluBridge::drain_notify_queue_() {
     ESP_LOGW(TAG, "notify queue overflowed, dropped %u notification(s)", (unsigned) notify_dropped);
 }
 
-// Idle, connect and error-state timeouts.
-void ShellyBluBridge::check_connection_health_(uint32_t now) {
-  // Connect timeout
-  if ((this->state_ == BridgeState::CONNECTING || this->state_ == BridgeState::ENCRYPTING ||
-       this->state_ == BridgeState::DISCOVERING || this->state_ == BridgeState::SUBSCRIBING) &&
-      now - this->state_entered_at_ > CONNECT_TIMEOUT_MS) {
-    ESP_LOGW(TAG, "state: timeout state=%s disconnecting=true", bridge_state_to_str(this->state_));
-    this->disconnect_();
-  }
-
-  // Error recovery
-  if (this->state_ == BridgeState::ERROR && now - this->state_entered_at_ > 5000) {
-    if (this->conn_handle_ != 0xFFFF) {
-      ESP_LOGW(TAG, "Error recovery: disconnecting stale connection (handle=%d)", this->conn_handle_);
-      this->disconnect_();
-    } else {
-      this->set_state_(BridgeState::IDLE);
-      this->nimble_start_scan_();
-      if (!this->connection_queue_empty_()) {
-        ESP_LOGI(TAG, "Error recovery: processing queued connection request(s)");
-        this->connect_next_in_queue_();
-      }
-    }
-  }
-}
-
 void ShellyBluBridge::loop() {
 #ifdef SHELLY_BLU_THREAD_CHECKS
   thread_check_tick();
@@ -243,10 +200,10 @@ void ShellyBluBridge::loop() {
   SHELLY_BLU_LOOP_MARK(3);
 
   // Idle timeout
-  this->check_idle_timeout_();
+  conn_.check_idle_timeout();
   SHELLY_BLU_LOOP_MARK(4);
 
-  this->check_connection_health_(now);
+  conn_.check_health(now);
 }
 
 void ShellyBluBridge::dump_config() {
@@ -269,9 +226,9 @@ void ShellyBluBridge::on_nimble_sync() {
   this->nimble_synced_ = true;
   
   // Log all stored bonds for diagnostics
-  this->log_all_bonds();
+  conn_.log_all_bonds();
   
-  this->nimble_start_scan_();
+  conn_.start_scan();
 }
 
 void ShellyBluBridge::on_nimble_reset(int reason) {
@@ -279,14 +236,20 @@ void ShellyBluBridge::on_nimble_reset(int reason) {
   this->nimble_synced_ = false;
 }
 
-void ShellyBluBridge::host_drop_queued(ShellyBluDevice *device) {
-  LockGuard guard(this->connection_mutex_);
-  for (auto it = this->connection_queue_.begin(); it != this->connection_queue_.end(); ++it) {
-    if (*it == device) {
-      this->connection_queue_.erase(it);
-      break;
-    }
-  }
+int bridge_gap_event_cb(struct ble_gap_event *event, void *arg) {
+  return static_cast<ShellyBluBridge *>(arg)->on_gap_event(event);
+}
+
+void ShellyBluBridge::request_connection(ShellyBluDevice *device) { conn_.request_connection(device); }
+void ShellyBluBridge::disconnect() { conn_.disconnect(); }
+void ShellyBluBridge::delete_bond(const uint8_t *mac) { conn_.delete_bond(mac); }
+
+// The GATT handles of the device that is about to connect (discovery may change them later).
+void ShellyBluBridge::conn_load_handles(ShellyBluDevice *device) {
+  this->current_handle_data_ = device->get_handle_data();
+  this->current_handle_rx_ = device->get_handle_rx();
+  this->current_handle_cccd_ = device->get_handle_cccd();
+  this->current_handle_tx_ = device->get_handle_tx();
 }
 
 void ShellyBluBridge::send_rpc(const std::string &method, const std::string &params, RpcCallback callback) {

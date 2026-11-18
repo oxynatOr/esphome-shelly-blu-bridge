@@ -188,7 +188,7 @@ int ShellyBluBridge::on_gap_disc_(struct ble_gap_event *event) {
 // Scan Complete
 int ShellyBluBridge::on_gap_disc_complete_(struct ble_gap_event *event) {
   ESP_LOGD(TAG, "Scan complete (reason=%d)", event->disc_complete.reason);
-  this->scan_active_ = false;
+  conn_.scan_active = false;
   return 0;
 }
 
@@ -199,13 +199,13 @@ int ShellyBluBridge::on_gap_connect_(struct ble_gap_event *event) {
            (unsigned) connect_event_time, event->connect.status);
   
   if (event->connect.status == 0) {
-    this->conn_handle_ = event->connect.conn_handle;
+    conn_.conn_handle = event->connect.conn_handle;
     ESP_LOGI(TAG, "announce: connect: success");
     
     // Check connection security state
     struct ble_gap_conn_desc desc;
-    if (ble_gap_conn_find(this->conn_handle_, &desc) == 0) {
-      if (rpc_.target_is(this->active_device_))
+    if (ble_gap_conn_find(conn_.conn_handle, &desc) == 0) {
+      if (rpc_.target_is(conn_.active_device))
         ESP_LOGI(TAG, "rpc: connected own_addr_type=%u own_addr=%s itvl=%u", (unsigned) desc.our_ota_addr.type,
                  format_mac(desc.our_ota_addr.val).c_str(), (unsigned) desc.conn_itvl);
       ESP_LOGD(TAG, "state: security encrypted=%d authenticated=%d bonded=%d",
@@ -213,27 +213,27 @@ int ShellyBluBridge::on_gap_connect_(struct ble_gap_event *event) {
     }
     
     // Check bond storage status
-    if (this->active_device_) {
-      bool has_bond = this->check_bond_exists(this->active_device_->get_mac());
+    if (conn_.active_device) {
+      bool has_bond = conn_.check_bond_exists(conn_.active_device->get_mac());
       ESP_LOGD(TAG, "state: bond_storage_after_connect=%s", has_bond ? "bonded" : "not_bonded");
     }
 
     // Skip encryption if device says it doesn't need it (e.g. button READ_KEY phase)
-    if (this->active_device_ && !this->active_device_->needs_encryption()) {
-      ESP_LOGD(TAG, "state: encryption skipped=true conn_handle=%d", this->conn_handle_);
-      if (this->active_device_->needs_rpc_channel()) {
+    if (conn_.active_device && !conn_.active_device->needs_encryption()) {
+      ESP_LOGD(TAG, "state: encryption skipped=true conn_handle=%d", conn_.conn_handle);
+      if (conn_.active_device->needs_rpc_channel()) {
         // Unencrypted RPC (generic rpc_call): the channel still has to be discovered.
         // The official app asks for the longest data length right after connecting.
-        int dl = ble_gap_set_data_len(this->conn_handle_, 251, 2120);
+        int dl = ble_gap_set_data_len(conn_.conn_handle, 251, 2120);
         ESP_LOGD(TAG, "rpc: set_data_len rc=%d", dl);
         // Let the device go first, as it does with the phone: there it asks for the MTU
         // about 25 ms after connecting and is only usable once that is answered. Look at
         // the MTU from the ESPHome thread after a pause (log lines from this task get lost).
-        this->set_state_(BridgeState::DISCOVERING);
+        conn_.set_state(BridgeState::DISCOVERING);
         this->set_timeout("rpc_mtu_check", 600, [this]() {
-          if (this->conn_handle_ == 0xFFFF)
+          if (conn_.conn_handle == 0xFFFF)
             return;
-          const uint16_t mtu = ble_att_mtu(this->conn_handle_);
+          const uint16_t mtu = ble_att_mtu(conn_.conn_handle);
           ESP_LOGI(TAG, "rpc: mtu after 600 ms = %u (%s)", (unsigned) mtu,
                    mtu > 23 ? "device asked for it" : "device did not ask");
           if (mtu > 23)
@@ -243,19 +243,19 @@ int ShellyBluBridge::on_gap_connect_(struct ble_gap_event *event) {
         });
         return 0;
       }
-      this->set_state_(BridgeState::CONNECTED);
-      this->active_device_->on_connected();
+      conn_.set_state(BridgeState::CONNECTED);
+      conn_.active_device->on_connected();
       return 0;
     }
 
-    ESP_LOGD(TAG, "state: encryption_init_start conn_handle=%d", this->conn_handle_);
-    this->set_state_(BridgeState::ENCRYPTING);
-    int rc = ble_gap_security_initiate(this->conn_handle_);
+    ESP_LOGD(TAG, "state: encryption_init_start conn_handle=%d", conn_.conn_handle);
+    conn_.set_state(BridgeState::ENCRYPTING);
+    int rc = ble_gap_security_initiate(conn_.conn_handle);
     if (rc == 0) {
       ESP_LOGD(TAG, "state: encryption_waiting_event=true");
     } else if (rc == 2) {  // BLE_HS_EALREADY
       struct ble_gap_conn_desc desc;
-      if (ble_gap_conn_find(this->conn_handle_, &desc) == 0 && desc.sec_state.encrypted) {
+      if (ble_gap_conn_find(conn_.conn_handle, &desc) == 0 && desc.sec_state.encrypted) {
         ESP_LOGD(TAG, "state: encryption_already_on=true reuse_bond=true");
         vTaskDelay(pdMS_TO_TICKS(200));
         this->nimble_exchange_mtu_();
@@ -264,25 +264,25 @@ int ShellyBluBridge::on_gap_connect_(struct ble_gap_event *event) {
         // Add 10-second timeout for encryption
         this->set_timeout("encryption_timeout", 10000, [this]() {
           ESP_LOGE(TAG, "announce: connect: failed reason=encryption_timeout_s=10");
-          this->set_state_(BridgeState::ERROR);
-          ble_gap_terminate(this->conn_handle_, BLE_ERR_REM_USER_CONN_TERM);
+          conn_.set_state(BridgeState::ERROR);
+          ble_gap_terminate(conn_.conn_handle, BLE_ERR_REM_USER_CONN_TERM);
         });
       }
     } else {
       ESP_LOGE(TAG, "ble_gap_security_initiate failed: %d", rc);
-      this->set_state_(BridgeState::ERROR);
-      ble_gap_terminate(this->conn_handle_, BLE_ERR_REM_USER_CONN_TERM);
+      conn_.set_state(BridgeState::ERROR);
+      ble_gap_terminate(conn_.conn_handle, BLE_ERR_REM_USER_CONN_TERM);
     }
   } else {
     ESP_LOGW(TAG, "Connect failed (status=%d)", event->connect.status);
-    if (this->active_device_) {
-      const uint8_t *m = this->active_device_->get_mac();
+    if (conn_.active_device) {
+      const uint8_t *m = conn_.active_device->get_mac();
       ESP_LOGW(TAG, "Connect fail target MAC: %s", format_mac(m).c_str());
     }
-    this->conn_handle_ = 0xFFFF;
-    this->set_state_(BridgeState::ERROR);
-    this->nimble_start_scan_();
-    if (rpc_.target_is(this->active_device_))
+    conn_.conn_handle = 0xFFFF;
+    conn_.set_state(BridgeState::ERROR);
+    conn_.start_scan();
+    if (rpc_.target_is(conn_.active_device))
       rpc_.on_connect_failed();
   }
   return 0;
@@ -297,31 +297,31 @@ int ShellyBluBridge::on_gap_disconnect_(struct ble_gap_event *event) {
   ESP_LOGI(TAG, "announce: disconnect: reason=%d", disconnect_reason);
 
   bool expected_disconnect = false;
-  if (disconnect_reason == 0x13 && this->active_device_ != nullptr) {
-    expected_disconnect = this->active_device_->on_status_19_disconnect();
+  if (disconnect_reason == 0x13 && conn_.active_device != nullptr) {
+    expected_disconnect = conn_.active_device->on_status_19_disconnect();
   }
-  this->conn_handle_ = 0xFFFF;
+  conn_.conn_handle = 0xFFFF;
   gatt_.on_link_down();
   rpc_.on_disconnect();
 
   // Delete bond if requested (e.g. after start_pairing() while connected)
-  if (this->pending_delete_bond_ && this->active_device_) {
-    this->pending_delete_bond_ = false;
-    this->delete_bond(this->active_device_->get_mac());
+  if (conn_.pending_delete_bond && conn_.active_device) {
+    conn_.pending_delete_bond = false;
+    this->delete_bond(conn_.active_device->get_mac());
   }
 
   // Notify active device
-  if (this->active_device_) {
-    this->active_device_->on_disconnected();
-    this->active_device_ = nullptr;
+  if (conn_.active_device) {
+    conn_.active_device->on_disconnected();
+    conn_.active_device = nullptr;
   }
 
-  if (!expected_disconnect && this->state_ != BridgeState::DISCONNECTING) {
-    this->set_state_(BridgeState::ERROR);
-    this->nimble_start_scan_();
+  if (!expected_disconnect && conn_.state != BridgeState::DISCONNECTING) {
+    conn_.set_state(BridgeState::ERROR);
+    conn_.start_scan();
   } else {
     // Clean disconnect — connect next queued device or go idle
-    this->connect_next_in_queue_();
+    conn_.connect_next();
   }
   return 0;
 }
@@ -334,7 +334,7 @@ int ShellyBluBridge::on_gap_enc_change_(struct ble_gap_event *event) {
   if (event->enc_change.status == 0) {
     // Check actual encryption state (status==0 just means "change succeeded", not "encrypted")
     struct ble_gap_conn_desc desc;
-    bool encrypted = (ble_gap_conn_find(this->conn_handle_, &desc) == 0) && desc.sec_state.encrypted;
+    bool encrypted = (ble_gap_conn_find(conn_.conn_handle, &desc) == 0) && desc.sec_state.encrypted;
     
      ESP_LOGD(TAG, "state: enc_change encrypted=%s authenticated=%s bonded=%s",
              encrypted ? "YES" : "NO",
@@ -346,12 +346,12 @@ int ShellyBluBridge::on_gap_enc_change_(struct ble_gap_event *event) {
        ESP_LOGI(TAG, "announce: connect: encryption_established");
       
       // Active encryption (state = ENCRYPTING) - used by TRV
-      if (this->state_ == BridgeState::ENCRYPTING) {
+      if (conn_.state == BridgeState::ENCRYPTING) {
         vTaskDelay(pdMS_TO_TICKS(200));
         this->nimble_exchange_mtu_();
       } else {
         ESP_LOGD(TAG, "Encryption detected in state=%s (no action needed)", 
-                 bridge_state_to_str(this->state_));
+                 bridge_state_to_str(conn_.state));
       }
     } else {
       // Encryption starting but not complete yet
@@ -359,10 +359,10 @@ int ShellyBluBridge::on_gap_enc_change_(struct ble_gap_event *event) {
     }
   } else {
     // Only treat encryption failure as error if we were actually trying to encrypt
-    if (this->state_ == BridgeState::ENCRYPTING) {
+    if (conn_.state == BridgeState::ENCRYPTING) {
       ESP_LOGW(TAG, "Encryption failed (status=%u)", (unsigned) event->enc_change.status);
-      this->set_state_(BridgeState::ERROR);
-      ble_gap_terminate(this->conn_handle_, BLE_ERR_REM_USER_CONN_TERM);
+      conn_.set_state(BridgeState::ERROR);
+      ble_gap_terminate(conn_.conn_handle, BLE_ERR_REM_USER_CONN_TERM);
     } else {
       // We skipped encryption intentionally, ignore peripheral-initiated encryption attempts
       ESP_LOGD(TAG, "Encryption failed (status=%u), but encryption was skipped - ignoring", 
@@ -387,7 +387,7 @@ int ShellyBluBridge::on_gap_notify_rx_(struct ble_gap_event *event) {
 // Repeat Pairing
 int ShellyBluBridge::on_gap_repeat_pairing_(struct ble_gap_event *event) {
   // If device doesn't need encryption (e.g. multiclick config), ignore the repeat pairing request
-  if (this->active_device_ && !this->active_device_->needs_encryption()) {
+  if (conn_.active_device && !conn_.active_device->needs_encryption()) {
       ESP_LOGD(TAG, "state: repeat_pairing ignored encryption_not_needed=true");
     return BLE_GAP_REPEAT_PAIRING_IGNORE;
   }
@@ -402,7 +402,7 @@ int ShellyBluBridge::on_gap_repeat_pairing_(struct ble_gap_event *event) {
 
 // MTU Exchange
 int ShellyBluBridge::on_gap_mtu_(struct ble_gap_event *event) {
-  this->negotiated_mtu_ = event->mtu.value;
+  conn_.negotiated_mtu = event->mtu.value;
   ESP_LOGI(TAG, "MTU updated: %d", event->mtu.value);
   return 0;
 }
@@ -414,7 +414,7 @@ int ShellyBluBridge::on_gap_passkey_action_(struct ble_gap_event *event) {
   switch (event->passkey.params.action) {
     case BLE_SM_IOACT_INPUT: {
       SHELLY_BLU_THREAD_CHECK("device get_ble_passkey() asked from the SMP callback");
-      uint32_t passkey = this->active_device_ ? this->active_device_->get_ble_passkey() : 0;
+      uint32_t passkey = conn_.active_device ? conn_.active_device->get_ble_passkey() : 0;
       pkey.action  = BLE_SM_IOACT_INPUT;
       pkey.passkey = passkey;
       // The peer asked for Passkey Entry, so the value actually matters here — name
@@ -422,7 +422,7 @@ int ShellyBluBridge::on_gap_passkey_action_(struct ble_gap_event *event) {
       // go on.
       ESP_LOGI(TAG, "announce: pairing: passkey_entry inject=%06u source=%s",
                (unsigned) passkey,
-               this->active_device_ ? this->active_device_->ble_passkey_source() : "none");
+               conn_.active_device ? conn_.active_device->ble_passkey_source() : "none");
       break;
     }
     case BLE_SM_IOACT_NUMCMP:
@@ -441,9 +441,9 @@ int ShellyBluBridge::on_gap_passkey_action_(struct ble_gap_event *event) {
 
 // any other event
 int ShellyBluBridge::on_gap_other_(struct ble_gap_event *event) {
-  if (this->conn_handle_ != 0xFFFF) {
+  if (conn_.conn_handle != 0xFFFF) {
     struct ble_gap_conn_desc desc;
-    bool enc = (ble_gap_conn_find(this->conn_handle_, &desc) == 0) && desc.sec_state.encrypted;
+    bool enc = (ble_gap_conn_find(conn_.conn_handle, &desc) == 0) && desc.sec_state.encrypted;
     
     // Better event identification
     const char* event_name = "UNKNOWN";
@@ -451,12 +451,12 @@ int ShellyBluBridge::on_gap_other_(struct ble_gap_event *event) {
     
     ESP_LOGD(TAG, "GAP event type=%d (%s), state=%s, encrypted=%s, bonded=%s",
              event->type, event_name,
-             bridge_state_to_str(this->state_),
+             bridge_state_to_str(conn_.state),
              enc ? "yes" : "no",
              desc.sec_state.bonded ? "yes" : "no");
     
     // Handle encryption completion for active encryption (TRV)
-    if (enc && this->state_ == BridgeState::ENCRYPTING) {
+    if (enc && conn_.state == BridgeState::ENCRYPTING) {
       ESP_LOGD(TAG, "state: encryption_detected event=%d proceeding=true", event->type);
       this->cancel_timeout("encryption_timeout");
       this->nimble_exchange_mtu_();

@@ -63,8 +63,8 @@ static int gattc_svc_disc_cb(uint16_t conn_handle, const struct ble_gatt_error *
       if (!bridge->active_device_needs_rpc_channel()) {
         // Button / non-RPC device: skip service setup, go directly to CONNECTED.
         ESP_LOGD(TAG, "state: non_rpc service_discovery_done connected=true");
-        bridge->set_state_(BridgeState::CONNECTED);
-        if (bridge->active_device_) bridge->active_device_->on_connected();
+        bridge->conn().set_state(BridgeState::CONNECTED);
+        if (bridge->conn().active_device) bridge->conn().active_device->on_connected();
       } else {
         ESP_LOGE(TAG, "mOS RPC service NOT found!");
       }
@@ -115,8 +115,8 @@ static int gattc_chr_disc_cb(uint16_t conn_handle, const struct ble_gatt_error *
 
 void ShellyBluBridge::nimble_exchange_mtu_() {
   ESP_LOGD(TAG, "ble: mtu_exchange_start");
-  this->set_state_(BridgeState::DISCOVERING);
-  int rc = ble_gattc_exchange_mtu(this->conn_handle_, gattc_mtu_cb, this);
+  conn_.set_state(BridgeState::DISCOVERING);
+  int rc = ble_gattc_exchange_mtu(conn_.conn_handle, gattc_mtu_cb, this);
   if (rc != 0) {
     ESP_LOGD(TAG, "MTU exchange start failed: %d, proceeding with discovery", rc);
     this->nimble_discover_services_();
@@ -127,7 +127,7 @@ void ShellyBluBridge::nimble_discover_services_() {
   ESP_LOGD(TAG, "ble: service_discovery_start");
   // Reset service handles before new discovery
   rpc_.reset_service();
-  int rc = ble_gattc_disc_all_svcs(this->conn_handle_, gattc_svc_disc_cb, this);
+  int rc = ble_gattc_disc_all_svcs(conn_.conn_handle, gattc_svc_disc_cb, this);
   if (rc != 0) {
     ESP_LOGW(TAG, "Service discovery start failed: %d, subscribing directly", rc);
     this->nimble_subscribe_notifications_();
@@ -135,20 +135,20 @@ void ShellyBluBridge::nimble_discover_services_() {
 }
 
 void ShellyBluBridge::nimble_subscribe_notifications_() {
-  if (this->active_device_ != nullptr && this->active_device_->rpc_poll_response()) {
+  if (conn_.active_device != nullptr && conn_.active_device->rpc_poll_response()) {
     ESP_LOGD(TAG, "ble: subscribe_notifications skipped poll_rx_ctl=true");
     this->on_cccd_subscribed_();
     return;
   }
   ESP_LOGD(TAG, "ble: subscribe_notifications cccd_handle=%d", this->current_handle_cccd_);
-  this->set_state_(BridgeState::SUBSCRIBING);
+  conn_.set_state(BridgeState::SUBSCRIBING);
 
   uint8_t val[2] = {0x03, 0x00};
-  int rc = ble_gattc_write_flat(this->conn_handle_, this->current_handle_cccd_,
+  int rc = ble_gattc_write_flat(conn_.conn_handle, this->current_handle_cccd_,
                                  val, sizeof(val), gattc_subscribe_cb, this);
   if (rc != 0) {
     ESP_LOGW(TAG, "CCCD write failed: %d", rc);
-    this->set_state_(BridgeState::ERROR);
+    conn_.set_state(BridgeState::ERROR);
   }
 }
 
@@ -168,9 +168,9 @@ void ShellyBluBridge::gatt_read_uuid128(const uint8_t uuid128_le[16], GattReadCa
 }
 
 void ShellyBluBridge::on_cccd_subscribed_() {
-  this->set_state_(BridgeState::CONNECTED);
-  if (active_device_)
-    active_device_->on_connected();
+  conn_.set_state(BridgeState::CONNECTED);
+  if (conn_.active_device)
+    conn_.active_device->on_connected();
 }
 
 void ShellyBluBridge::queue_notify_(uint16_t handle, const std::string &data) {
