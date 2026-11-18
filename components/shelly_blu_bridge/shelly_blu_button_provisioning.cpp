@@ -1,4 +1,4 @@
-#include "shelly_blu_button.h"
+#include "shelly_blu_bt_home_device.h"
 #include "common_format.h"
 #include "esphome/core/log.h"
 
@@ -7,14 +7,14 @@ namespace shelly_blu_bridge {
 
 static const char *const TAG = "shelly_blu_btn";
 
-void ShellyBluButton::start_provisioning() { prov_task_.start(); }
+void ShellyBluBtHomeDevice::start_provisioning() { prov_task_.start(); }
 
-void ShellyBluButton::on_shelly_adv_flags(uint16_t flags) {
-  SHELLY_BLU_THREAD_CHECK("ShellyBluButton::on_shelly_adv_flags");
+void ShellyBluBtHomeDevice::on_shelly_adv_flags(uint16_t flags) {
+  SHELLY_BLU_THREAD_CHECK("ShellyBluBtHomeDevice::on_shelly_adv_flags");
   prov_task_.on_shelly_adv_flags(flags);
 }
 
-void ShellyBluButton::announce_provisioning_instructions_() {
+void ShellyBluBtHomeDevice::announce_provisioning_instructions_() {
   // The button family enters pairing mode on a long hold. Models that differ (the Door/
   // Window holds for less, the RC ZB wants four presses) override this.
   announce_action_("HOLD THE BUTTON ON THE DEVICE NOW", "HOLD THE BUTTON",
@@ -23,14 +23,14 @@ void ShellyBluButton::announce_provisioning_instructions_() {
                    /*step=*/1);
 }
 
-void ShellyBluButton::save_key_to_flash_() {
+void ShellyBluBtHomeDevice::save_key_to_flash_() {
   pref_.save(&encryption_key_);
   ESP_LOGD(TAG, "state: encryption_key_saved_to_flash=true");
 }
 
 // The one place that writes a stored key to the log on request, without a connection to the device.
 // The key is printed in full, so it lands in every log sink: the block says so.
-void ShellyBluButton::log_encryption_key() {
+void ShellyBluBtHomeDevice::log_encryption_key() {
   const std::string mac = format_mac(peer_addr_);
   if (!has_encryption_key_) {
     ESP_LOGW(TAG, "bindkey: %s has no encryption key stored (it runs unencrypted, or was not paired by this bridge)",

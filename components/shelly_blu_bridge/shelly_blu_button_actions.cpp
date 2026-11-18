@@ -36,22 +36,22 @@ void ShellyBluButton::trigger_time_sync() {
   this->bridge_->request_connection(this);
 }
 
-bool ShellyBluButton::start_task_(ShellyBluTask *task, ButtonConfigPhase phase) {
+bool ShellyBluBtHomeDevice::start_task_(ShellyBluTask *task, ButtonConfigPhase phase) {
   if (!runner_.start(task))
     return false;
   config_phase_ = phase;
   return true;
 }
 
-void ShellyBluButton::task_done(ShellyBluTask *task, bool ok) {
+void ShellyBluBtHomeDevice::task_done(ShellyBluTask *task, bool ok) {
   runner_.finish(task);
   config_phase_ = ButtonConfigPhase::NONE;
   publish_prov_status_("Idle");
 }
 
-void ShellyBluButton::task_settings_changed() { save_state_cache_(); }
+void ShellyBluBtHomeDevice::task_settings_changed() { save_state_cache_(); }
 
-void ShellyBluButton::task_finish(ShellyBluTask *task, const char *result) {
+void ShellyBluBtHomeDevice::task_finish(ShellyBluTask *task, const char *result) {
   runner_.finish(task);
   finish_config_(result);
 }
@@ -79,7 +79,7 @@ void ShellyBluButton::trigger_locate() {
 
 // ==================== Factory Reset ====================
 
-void ShellyBluButton::trigger_factory_reset() {
+void ShellyBluBtHomeDevice::trigger_factory_reset() {
   if (config_phase_ != ButtonConfigPhase::NONE || prov_task_.active()) {
     ESP_LOGW(TAG, "announce: factory_reset: busy reason=other_operation_in_progress");
     return;
@@ -96,7 +96,7 @@ void ShellyBluButton::trigger_factory_reset() {
 
 // ==================== BTHome Sample Read ====================
 
-void ShellyBluButton::trigger_bthome_sample_read() {
+void ShellyBluBtHomeDevice::trigger_bthome_sample_read() {
   if (config_phase_ != ButtonConfigPhase::NONE || prov_task_.active()) {
     ESP_LOGW(TAG, "announce: bthome_sample: busy reason=other_operation_in_progress");
     return;

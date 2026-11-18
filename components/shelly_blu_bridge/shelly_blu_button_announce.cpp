@@ -16,7 +16,7 @@
 // Diagnostics (state:, timing:, ble:, prov:) deliberately do NOT come through here — for
 // those, knowing which task produced the line is useful.
 
-#include "shelly_blu_button.h"
+#include "shelly_blu_bt_home_device.h"
 #include "esphome/core/log.h"
 
 namespace esphome {
@@ -56,14 +56,14 @@ const char *config_phase_to_str(uint8_t phase) {
   }
 }
 
-uint8_t ShellyBluButton::prov_step_total_() const {
+uint8_t ShellyBluBtHomeDevice::prov_step_total_() const {
   // bond, write_passkey, read_key — plus the pairing-mode wait where a model needs one.
   return prov_requires_pairing_mode_() ? 4 : 3;
 }
 
 // ==================== Queue ====================
 
-void ShellyBluButton::queue_announce_(const AnnounceMsg &msg) {
+void ShellyBluBtHomeDevice::queue_announce_(const AnnounceMsg &msg) {
   {
     LockGuard guard(announce_mutex_);
     if (announce_count_ >= ANNOUNCE_QUEUE_LEN) {
@@ -78,7 +78,7 @@ void ShellyBluButton::queue_announce_(const AnnounceMsg &msg) {
   this->defer("announce", [this]() { this->flush_announcements_(); });
 }
 
-void ShellyBluButton::flush_announcements_() {
+void ShellyBluBtHomeDevice::flush_announcements_() {
   while (true) {
     AnnounceMsg m;
     {
@@ -183,7 +183,7 @@ void ShellyBluButton::flush_announcements_() {
 
 // ==================== Narration ====================
 
-void ShellyBluButton::announce_prov_step_(uint8_t step, const char *detail) {
+void ShellyBluBtHomeDevice::announce_prov_step_(uint8_t step, const char *detail) {
   AnnounceMsg m;
   m.kind = AnnounceKind::STEP;
   m.a = prov_phase_to_str((uint8_t) prov_task_.phase());
@@ -192,7 +192,7 @@ void ShellyBluButton::announce_prov_step_(uint8_t step, const char *detail) {
   queue_announce_(m);
 }
 
-void ShellyBluButton::announce_action_(const char *headline, const char *short_headline,
+void ShellyBluBtHomeDevice::announce_action_(const char *headline, const char *short_headline,
                                        const char *line1, const char *line2,
                                        uint32_t timeout_ms, uint8_t step) {
   pending_action_short_ = short_headline;
@@ -229,7 +229,7 @@ void ShellyBluButton::announce_action_(const char *headline, const char *short_h
   });
 }
 
-void ShellyBluButton::announce_notice_(const char *headline, const char *line1, const char *line2) {
+void ShellyBluBtHomeDevice::announce_notice_(const char *headline, const char *line1, const char *line2) {
   AnnounceMsg m;
   m.kind = AnnounceKind::NOTICE;
   m.a = headline;
@@ -238,14 +238,14 @@ void ShellyBluButton::announce_notice_(const char *headline, const char *line1, 
   queue_announce_(m);
 }
 
-void ShellyBluButton::cancel_action_reminder_() {
+void ShellyBluBtHomeDevice::cancel_action_reminder_() {
   pending_action_short_ = nullptr;
   pending_action_until_ms_ = 0;
   pending_action_step_ = 0;
   this->cancel_interval("action_reminder");
 }
 
-void ShellyBluButton::action_done_(const char *what) {
+void ShellyBluBtHomeDevice::action_done_(const char *what) {
   cancel_action_reminder_();
   AnnounceMsg m;
   m.kind = AnnounceKind::HINT;
@@ -253,7 +253,7 @@ void ShellyBluButton::action_done_(const char *what) {
   queue_announce_(m);
 }
 
-void ShellyBluButton::publish_prov_status_(const char *status) {
+void ShellyBluBtHomeDevice::publish_prov_status_(const char *status) {
   if (prov_status_sensor_ == nullptr)
     return;
   // Called from the BLE callbacks as well as from loop(), and publish_state() is not thread-safe, so the
@@ -264,7 +264,7 @@ void ShellyBluButton::publish_prov_status_(const char *status) {
 // ==================== Terminal paths ====================
 
 // a = the phase it stopped in (captured before the run was cleared), b = why, c = what to do about it.
-void ShellyBluButton::announce_abort(const char *phase, uint8_t step, const char *reason, const char *hint) {
+void ShellyBluBtHomeDevice::announce_abort(const char *phase, uint8_t step, const char *reason, const char *hint) {
   AnnounceMsg m;
   m.kind = AnnounceKind::ABORT;
   m.a = phase;
@@ -274,13 +274,13 @@ void ShellyBluButton::announce_abort(const char *phase, uint8_t step, const char
   queue_announce_(m);
 }
 
-void ShellyBluButton::announce_done() {
+void ShellyBluBtHomeDevice::announce_done() {
   AnnounceMsg m;
   m.kind = AnnounceKind::DONE;
   queue_announce_(m);
 }
 
-void ShellyBluButton::request_config_press_(const char *what_for) {
+void ShellyBluBtHomeDevice::request_config_press_(const char *what_for) {
   waiting_for_button_press_ = true;
   announce_action_("PRESS THE BUTTON ONCE", "PRESS THE BUTTON",
                    "a short press — a long hold does not count", what_for,
@@ -294,7 +294,7 @@ void ShellyBluButton::request_config_press_(const char *what_for) {
   });
 }
 
-void ShellyBluButton::abort_config_(const char *reason, const char *hint) {
+void ShellyBluBtHomeDevice::abort_config_(const char *reason, const char *hint) {
   const char *phase = config_phase_to_str((uint8_t) config_phase_);
   if (config_phase_ == ButtonConfigPhase::DEVICE_SETTINGS)
     on_device_settings_ended_(/*connected=*/false);
@@ -316,7 +316,7 @@ void ShellyBluButton::abort_config_(const char *reason, const char *hint) {
   publish_prov_status_("Idle");
 }
 
-void ShellyBluButton::finish_config_(const char *result) {
+void ShellyBluBtHomeDevice::finish_config_(const char *result) {
   const char *phase = config_phase_to_str((uint8_t) config_phase_);
   waiting_for_button_press_ = false;
   cancel_action_reminder_();

@@ -1,55 +1,21 @@
 #pragma once
 
-#include "esphome/core/component.h"
-#include "esphome/core/helpers.h"
-#include "esphome/core/automation.h"
-#include "esphome/core/preferences.h"
-#include "esphome/components/sensor/sensor.h"
+// The Button1 features on top of ShellyBluBtHomeDevice: button events (press, double, triple, long, hold),
+// multiclick speed, buzzer, beacon, locate, time sync and the device info read. The models that have some
+// of these derive from it for now.
+
 #include "esphome/components/button/button.h"
 #include "esphome/components/select/select.h"
 #include "esphome/components/switch/switch.h"
-#include "esphome/components/text_sensor/text_sensor.h"
 #include "esphome/components/time/real_time_clock.h"
-#include "shelly_blu_bridge.h"
 #include "shelly_blu_bt_home_device.h"
 #include "shelly_blu_device_info_tasks.h"
 #include "shelly_blu_handle_tasks.h"
-#include "shelly_blu_provisioning_task.h"
-#include "shelly_blu_tasks.h"
-
-#include <cmath>
-#include <cstring>
 
 namespace esphome {
 namespace shelly_blu_bridge {
 
-// How long the config flows (buzzer, beacon, multiclick, device info) wait for the
-// confirming press. The announcements derive their seconds from this constant instead of
-// spelling out "timeout_s=30", which used to drift from the timer it describes.
-inline constexpr uint32_t CONFIG_PRESS_TIMEOUT_MS = 30000;
-// How often a pending user action is repeated while the bridge waits for it. Without this,
-// a 30 s wait is indistinguishable from a hang.
-inline constexpr uint32_t ACTION_REMINDER_MS = 10000;
-
-// Human-readable names for the phase enums below. Used by the narration and by the
-// diagnostics that used to print raw integers.
-const char *prov_phase_to_str(uint8_t phase);
-const char *config_phase_to_str(uint8_t phase);
-
-// ==================== ShellyBluButton ====================
-//
-// Passive BLE device — receives button events via BTHome advertisements.
-// No active BLE connection is needed for normal operation.
-//
-// Base of every Shelly BLU device that advertises BTHome and can be provisioned (Button1 itself
-// is this class; the other models derive from it).
-//
-// BTHome advertisement objects:
-//   0x00 packet_id  — rolling counter (used for deduplication)
-//   0x01 battery    — battery level in percent
-//   0x3A button     — event type (see ButtonEvent enum)
-
-class ShellyBluButton : public ShellyBluBtHomeDevice, public DeviceSettingsSession, public ProvisioningHost {
+class ShellyBluButton : public ShellyBluBtHomeDevice {
  public:
   enum class ButtonEvent : uint8_t {
     NONE         = 0x00,
@@ -63,137 +29,18 @@ class ShellyBluButton : public ShellyBluBtHomeDevice, public DeviceSettingsSessi
     HOLD_LEGACY  = 0xFE,  // firmware <  1.0.20
   };
 
-  // The provisioning phases live with the task (shelly_blu_provisioning_task.h); the models name them here.
-  using ProvPhase = shelly_blu_bridge::ProvPhase;
-
-  // Configuration phases (runtime config flow):
-  //  MULTICLICK:    Connect, write multiclick speed (0-5), verify/readback (best effort), disconnect.
-  //  BUZZER:        Connect (no bond/enc), write buzzer enable (0x00/0x01), disconnect.
-  //  BEACON:        Connect (no bond/enc), write beacon mode (0x00/0x01), disconnect.
-  //  LOCATE:        Connect immediately (no button press), write locate trigger (0x01), disconnect.
-  //                 REQUIRES: Beacon Mode must be enabled first!
-  //  SYNC_TIME:     Connect immediately (no button press), write device time (Unix timestamp), disconnect.
-  //  READ_DEVICE_INFO: Connect immediately, read firmware + JWT + config states, update sensors, disconnect.
-  //  DEVICE_SETTINGS: Model-specific settings session (SBHT-203C offsets). The device class
-  //                 does the work in on_device_settings_connected_() on an encrypted link.
-  enum class ButtonConfigPhase : uint8_t { NONE, MULTICLICK, BUZZER, BEACON, LOCATE, SYNC_TIME, READ_DEVICE_INFO, FACTORY_RESET, BTHOME_SAMPLE, DEVICE_SETTINGS };
-
   ShellyBluButton() { multiclick_task_.set_info_task(&device_info_task_); }
-
-  void setup()       override;
-  void loop()        override {}
-  // Prints where this device's key and bond PIN come from, so a pairing problem can be told apart from a
-  // lost key at the first look at the log. Never prints a key or a PIN.
-  void dump_config() override;
-
-  // Passive during normal operation; active only while provisioning or configuring.
-  // While waiting for the physical press between bond and passkey write, stay passive —
-  // otherwise the bridge reconnects on the very next advertisement and the gate below
-  // never has a chance to hold.
-  bool needs_connection()  const override {
-    if (prov_task_.waiting_for_press()) return false;
-    // Parked before the bond until the device shows a sign of life (see ProvisioningGate).
-    if (prov_task_.waiting_for_gate()) return false;
-    // A config request waits for its press (see ProvisioningProfile::press_gate_blocks_connect).
-    if (waiting_for_button_press_ && profile().press_gate_blocks_connect) return false;
-    // Outside pairing mode the device accepts the connection and drops it again within
-    // ~100 ms (status 19), so connecting before the flag shows up only burns the bond.
-    if (prov_task_.waiting_for_pairing_mode()) return false;
-    // Hold off the key read until the device has had time to reboot and generate it.
-    if (prov_task_.key_read_held_back())
-      return false;
-    return prov_task_.active() || config_phase_ != ButtonConfigPhase::NONE;
-  }
-  bool needs_rpc_channel() const override { return false; }
-  // Phase 1 needs encryption (MITM bond). Phases 2-3 don't (we already authenticated via passkey write).
-  // Config phases (multiclick): Per Shelly API docs, multiclick config may require "Write bonded".
-  // IMPORTANT: We return false here to let the BUTTON initiate encryption instead of ESP32.
-  // Why: When ESP32 calls ble_gap_security_initiate(), we get rc=2 (already in progress) race condition.
-  //      Button automatically initiates encryption when it detects a bonded MAC address.
-  //      By waiting passively, Event 27 arrives and encryption succeeds.
-  bool needs_encryption() const override {
-    if (prov_task_.waiting_for_gate()) return false;
-    // Multiclick config & Device info read: Let button initiate encryption (passive mode)
-    // This avoids rc=2 race condition and allows encryption to complete naturally
-    // We wait 1-2s in on_connected() to let button start encryption, then check status
-    if (config_phase_ == ButtonConfigPhase::MULTICLICK) return false;
-    // device_info uses PASSIVE encryption (device initiates it, we just wait + verify in
-    // device_info_wait). Active ble_gap_security_initiate races (rc=2) and times out on
-    // Shelly BLU. require_encryption_for_device_info_() still gates the read.
-    if (config_phase_ == ButtonConfigPhase::READ_DEVICE_INFO) return false;
-
-    return prov_task_.phase() == ProvPhase::BOND;
-  }
-
-  bool is_bonding() const override { return prov_task_.phase() == ProvPhase::BOND; }
-
-  void on_bthome_data(const BtHomeData &data)  override;
-  void on_shelly_adv_flags(uint16_t flags)      override;
-  void on_connected()                           override;
-  void on_disconnected()                        override;
-  bool on_status_19_disconnect()                override;
-
-  // --- Provisioning ---
-  // set_passkey(): 0-999999, written to the device to activate BTHome encryption.
-  // The device then generates a new AES key which is read back automatically.
-  void set_passkey(uint32_t p) { passkey_ = p; }
-  // set_ble_passkey(): override the BLE SMP passkey used during the BOND phase.
-  // Normally you do NOT need this — the BLE passkey equals the BTHome passkey on Shelly
-  // devices (526527 factory default, or whatever bthome_passkey is set to after provisioning).
-  // Only set this if your device uses a different passkey for BLE bonding.
-  void set_ble_passkey(uint32_t p) { ble_passkey_ = p; }
-  // BLE passkey = bthome_passkey unless overridden via set_ble_passkey().
-  // Which PIN the device expects for a new bond, most specific source first:
-  //   1. ble_passkey spelled out in the YAML — the escape hatch when the remembered value
-  //      has gone stale (device reset by hand, passkey re-issued through the Shelly app)
-  //   2. the passkey provisioning last wrote, restored from flash
-  //   3. the model's factory default
-  // Only reached when the peer actually asks for Passkey Entry; a factory-fresh device
-  // bonds Just Works and never gets here.
-  uint32_t get_ble_passkey() const override {
-    if (ble_passkey_pinned_ && ble_passkey_ != 0)
-      return ble_passkey_;
-    if (remembered_passkey_ != 0)
-      return remembered_passkey_;
-    return ble_passkey_ != 0 ? ble_passkey_ : passkey_;
-  }
-  // Names the source for the log, so a failed bond says which value was tried and why.
-  const char *ble_passkey_source() const override {
-    if (ble_passkey_pinned_ && ble_passkey_ != 0)
-      return "yaml";
-    if (remembered_passkey_ != 0)
-      return "last provisioning";
-    return "factory default";
-  }
-  // Set from to_code only when the YAML really names ble_passkey; the schema default alone
-  // is indistinguishable from an explicit setting at runtime.
-  void set_ble_passkey_pinned(bool pinned) { ble_passkey_pinned_ = pinned; }
-  // Trigger provisioning (call once while device is in pairing mode: hold button >10s).
-  void start_provisioning() override;
-
-  // --- Encryption ---
-  // Optional: provide the 16-byte AES-128 key (as 32-char hex string) from the
-  // Shelly app to receive encrypted BTHome advertisements.
-  void set_encryption_key(const std::string &hex_key);
-  const uint8_t *get_encryption_key() const override {
-    return has_encryption_key_ ? encryption_key_ : nullptr;
-  }
 
   // --- Multiclick Speed Configuration ---
   // Set multiclick speed (0-5): [800, 550, 300, 150, 90, 55] ms.
   // Triggers BLE connection to write the speed. User must press button to confirm.
   void set_multiclick_speed(uint8_t speed);
-  // Cycle through speeds 0→1→2→3→4→5→0.
+  // Cycle through speeds 0->1->2->3->4->5->0.
   void cycle_multiclick_speed();
   // Get current multiclick speed (0-5).
   uint8_t get_multiclick_speed() const { return multiclick_task_.speed(); }
   // Get multiclick delay in milliseconds for current speed.
   uint16_t get_multiclick_delay_ms() const;
-
-  // --- Bindkey ---
-  // Writes the key this device is decoded with (from flash or the YAML) to the log, in full. No
-  // connection to the device is made, so it works for every model that has a key.
-  void log_encryption_key();
 
   // --- Buzzer Configuration ---
   // Enable/disable button buzzer (beep on press).
@@ -226,18 +73,7 @@ class ShellyBluButton : public ShellyBluBtHomeDevice, public DeviceSettingsSessi
   // Wall Switch 4) replaces it with a session that reads by UUID.
   virtual void trigger_device_info_read();
 
-  // --- Factory Reset ---
-  // Write the factory-reset characteristic. Device resets and disconnects with an
-  // expected Status 19. Connects immediately (no button press required). DESTRUCTIVE.
-  void trigger_factory_reset();
-
-  // --- BTHome Sample Read ---
-  // Read the latest raw BTHome advertisement payload from the device and publish it
-  // (hex) to the bthome_sample text sensor. Connects immediately.
-  void trigger_bthome_sample_read();
-
   // --- Entity registration ---
-  void set_battery_sensor(sensor::Sensor *s) { battery_sensor_ = s; }
   void set_firmware_version_sensor(text_sensor::TextSensor *s) { device_info_task_.set_firmware_sensor(s); }
   void set_model_number_sensor(text_sensor::TextSensor *s) { device_info_task_.set_model_sensor(s); }
   void set_bootloader_mac_sensor(text_sensor::TextSensor *s) { device_info_task_.set_bootloader_mac_sensor(s); }
@@ -245,14 +81,9 @@ class ShellyBluButton : public ShellyBluBtHomeDevice, public DeviceSettingsSessi
   void set_multiclick_select_entity(select::Select *s) { multiclick_task_.set_select_entity(s); }
   void set_max_clicks_sensor(text_sensor::TextSensor *s) { device_info_task_.set_max_clicks_sensor(s); }
   void set_status_sensor(text_sensor::TextSensor *s) { device_info_task_.set_status_sensor(s); }
-  // Mirrors the provisioning/config flow so it can be followed in Home Assistant instead
-  // of in the log. Distinct from status_sensor_, which carries the device's own BLE status
-  // byte and is only written at the end of a device-info read.
-  void set_provisioning_status_sensor(text_sensor::TextSensor *s) { prov_status_sensor_ = s; }
   void set_time_component(time::RealTimeClock *time_comp) { time_sync_task_.set_time_component(time_comp); }
   void set_buzzer_switch_entity(switch_::Switch *s) { buzzer_task_.set_entity(s); }
   void set_beacon_switch_entity(switch_::Switch *s) { beacon_task_.set_entity(s); }
-  void set_bthome_sample_sensor(text_sensor::TextSensor *s) { sample_read_task_.set_sensor(s); }
 
   // --- Per-event callbacks (add multiple via YAML automations) ---
   void add_on_press_callback(std::function<void()> &&cb)         { press_cb_.add(std::move(cb)); }
@@ -261,262 +92,44 @@ class ShellyBluButton : public ShellyBluBtHomeDevice, public DeviceSettingsSessi
   void add_on_long_press_callback(std::function<void()> &&cb)    { long_press_cb_.add(std::move(cb)); }
   void add_on_hold_callback(std::function<void()> &&cb)          { hold_cb_.add(std::move(cb)); }
 
-  // Fires once at the end of every provisioning run, true for success and false for any
-  // abort. finish_provisioning_() and abort_provisioning_() are the only two places a run
-  // can end, so this cannot miss a path.
-  //
-  // Templated on purpose: build_callback_automation hands in a pointer-sized forwarder
-  // struct, and an std::function parameter would push it onto the heap (AGENTS.md).
-  template<typename F> void add_on_pairing_finished_callback(F &&cb) {
-    pairing_finished_cb_.add(std::forward<F>(cb));
-  }
-
-// --- State ---
-  float   get_battery()        const { return battery_; }
   uint8_t get_last_event_raw() const { return last_event_; }
   static const char *event_to_str(uint8_t event);
 
   // Characteristic UUIDs in NimBLE little-endian byte order (public for callback access)
-  // Passkey:        0ffb7104-860c-49ae-8989-1f946d5f6c03
-  // Encryption Key: eb0fb41b-af4b-4724-a6f9-974f55aba81a
   // Multiclick:     35c8a5e2-1cac-4b03-8386-eb6846a1776e
   // Buzzer Enable:  dd78bf35-7680-484e-ad86-1bc1e7738e14
   // Beacon Mode:    cb9e957e-952d-4761-a7e1-4416494a5bfa
   // Locate Trigger: 5b026510-4088-c297-46d8-be6c736a087b
   // Device Time:    d56a3410-115e-41d1-945b-3a7f189966a1
   // Firmware Ver:   00002a26-0000-1000-8000-00805f9b34fb (Standard BLE Device Info Service)
-  // (moved to namespace level with the provisioning task; the references keep the old spelling working)
-  static constexpr const uint8_t (&UUID_PASSKEY_LE)[16] = shelly_blu_bridge::UUID_PASSKEY_LE;
-  static constexpr const uint8_t (&UUID_ENC_KEY_LE)[16] = shelly_blu_bridge::UUID_ENC_KEY_LE;
   static const uint8_t UUID_BUZZER_ENABLE_LE[16];
   static const uint8_t UUID_BEACON_MODE_LE[16];
   static const uint8_t UUID_DEVICE_TIME_LE[16];
 
-  // Factory Reset:  b0a7e40f-2b87-49db-801c-eb3686a24bdb
-  // BTHome Sample:  d52246df-98ac-4d21-be1b-70d5f66a5ddb
+ protected:
+  void fill_state_cache_(ButtonStateCache &cache) const override;
+  void apply_state_cache_(const ButtonStateCache &cache) override;
+  void publish_cached_settings_() override;
+  void on_idle_connected_() override;
+  void on_bthome_events_(const BtHomeData &data) override;
 
- private:
-  void save_key_to_flash_();
-
-  // Locate, factory reset and BTHome sample run as tasks (shelly_blu_tasks.h). config_phase_ still
-  // carries their old phase while they run, so the checks that look at it keep working until every
-  // flow has moved.
-  bool start_task_(ShellyBluTask *task, ButtonConfigPhase phase);
-  FactoryResetTask factory_reset_task_;
-  SampleReadTask sample_read_task_;
+  // Locate runs as a task (shelly_blu_tasks.h); buzzer, beacon and time sync (shelly_blu_handle_tasks.h) keep
+  // their own state; multiclick speed and the device info read are in shelly_blu_device_info_tasks.h.
   LocateTask locate_task_;
-  // Buzzer, beacon and time sync (shelly_blu_handle_tasks.h): they keep their own state.
   SwitchSettingTask buzzer_task_{"buzzer", "dd78bf35-7680-484e-ad86-1bc1e7738e14", 0x002B, true};
   SwitchSettingTask beacon_task_{"beacon", "cb9e957e-952d-4761-a7e1-4416494a5bfa", 0x001F, false};
   TimeSyncTask time_sync_task_;
-  // Multiclick speed and the device info read (shelly_blu_device_info_tasks.h).
   MulticlickTask multiclick_task_;
   DeviceInfoTask device_info_task_{&multiclick_task_, &buzzer_task_, &beacon_task_};
-  DeviceSettingsTask device_settings_task_{*this};
 
-  void save_state_cache_();
-  void load_state_cache_();
-  void publish_cached_settings_();
-  void restore_switch_entities_();
-
-  float   battery_        = NAN;
   uint8_t last_packet_id_ = 0;
-  uint32_t mic_failure_count_ = 0;  // frames that failed verification; the models with a counter sensor keep their own
   bool    has_last_packet_id_ = false;  // a flag, not a sentinel: 0xFF is a valid packet id
   uint8_t last_event_     = 0x00;
-
-  // --- Encryption ---
-  bool    has_encryption_key_ = false;
-  bool    key_from_flash_     = false;  // loaded from NVS or read during pairing, as opposed to the YAML
-  uint8_t encryption_key_[16] = {};
-
-  // --- Provisioning ---
-  // The provisioning run: phase, gates, timers (shelly_blu_provisioning_task.h).
-  ProvisioningTask    prov_task_{*this, *this};
-  uint32_t            passkey_     = 123456;
-  uint32_t            ble_passkey_ = 0;
-  bool                ble_passkey_pinned_ = false;
-  // Restored from flash in load_state_cache_(); 0 means "never provisioned by us".
-  uint32_t            remembered_passkey_ = 0;
-  // --- Narration state ---
-  // The pending user action, repeated by the reminder interval until it arrives.
-  const char *        pending_action_short_   = nullptr;
-  uint32_t            pending_action_until_ms_ = 0;
-  uint8_t             pending_action_step_    = 0;
-  ESPPreferenceObject pref_;
-  ESPPreferenceObject state_pref_;
-
-  // --- Configuration ---
-  ButtonConfigPhase   config_phase_     = ButtonConfigPhase::NONE;
-  bool                waiting_for_button_press_ = false;  // Waiting for physical button press to trigger config
-  
-  sensor::Sensor *battery_sensor_ = nullptr;
-  text_sensor::TextSensor *prov_status_sensor_ = nullptr;    // Provisioning/config flow
-
-
   CallbackManager<void()> press_cb_;
   CallbackManager<void()> double_press_cb_;
-  // Lazy: most devices never define the trigger, and this costs 4 bytes instead of 12
-  // while nothing is registered.
-  LazyCallbackManager<void(bool)> pairing_finished_cb_;
   CallbackManager<void()> triple_press_cb_;
   CallbackManager<void()> long_press_cb_;
   CallbackManager<void()> hold_cb_;
-
- protected:
-  // ShellyBluTaskHost: ending a task also clears the phase the task ran under.
-  void task_done(ShellyBluTask *task, bool ok) override;
-  void task_finish(ShellyBluTask *task, const char *result) override;
-  void task_settings_changed() override;
-  // DeviceSettingsSession: hand the task's connect and disconnect to the model's hooks.
-  void settings_connected() override { on_device_settings_connected_(); }
-  void settings_ended(bool connected) override { on_device_settings_ended_(connected); }
-  bool task_requires_encryption() const override { return require_encryption_for_device_info_(); }
-  // True on the models that log and dispatch every button event themselves (one line per button), so the
-  // base does not log the same event a second time.
-  virtual bool dispatches_per_button_events_() const { return false; }
-  // The model's provisioning differences (see ProvisioningProfile). The default is the plain run.
-  bool require_encryption_for_device_info_() const { return profile().info_requires_encryption; }
-  bool passkey_write_without_response_() const { return profile().passkey_write_without_response; }
-  bool prov_requires_button_press_() const { return profile().requires_button_press; }
-  bool read_key_kick_connect_() const { return profile().kick_read_key_connect; }
-  bool prov_requires_pairing_mode_() const { return profile().requires_pairing_mode; }
-  bool supports_encrypted_bthome_() const { return profile().supports_encrypted_bthome; }
-  bool is_waiting_for_prov_press_() const { return prov_task_.waiting_for_press(); }
-  bool prov_gate_active_() const { return prov_task_.gate_active(); }
-  // The gate of a model with a ProvisioningGate.
-  bool is_waiting_for_prov_gate_() const { return prov_task_.waiting_for_gate(); }
-  // For a model's on_bthome_data(): when the device shows activity while the gate waits, connect. Returns
-  // true when the advertisement was used up by that and needs no further handling.
-  bool consume_prov_gate_(const BtHomeData &data) { return prov_task_.consume_gate(data); }
-  // The press a config request waited for has arrived (or the device showed it is awake): connect.
-  void release_config_gate_();
-  // The model-specific wording of the very first step. Returns the headline shown in the
-  // banner (e.g. "HOLD THE BUTTON ON THE DEVICE NOW") plus up to two explanatory lines.
-  // Models override this instead of the whole start_provisioning().
-  virtual void announce_provisioning_instructions_();
-
-  // ---- User-facing narration -------------------------------------------------------
-  //
-  // Everything here is addressed at a human and goes through announce_*, which hands the
-  // line to the main loop. That matters for more than tidiness: ESPHome tags every log
-  // line emitted from a non-main FreeRTOS task with the task name in bold red, and these
-  // messages are produced inside NimBLE GAP callbacks. Deferring them drops the
-  // "[nimble_host]" marker, so red is left to mean "act now" or "aborted".
-  //
-  // Diagnostics (state:, timing:, ble:) are deliberately NOT routed through here — for
-  // those the originating task is useful information.
-
-  // How many steps this model's provisioning has. Base: bond, passkey, key read, plus the
-  // pairing-mode wait when the model needs one. Tough adds its key-rotation phases.
-  virtual uint8_t prov_step_total_() const;
-
-  // One INFO line: "prov: step=2/4 bond    <detail>". detail may be nullptr.
-  void announce_prov_step_(uint8_t step, const char *detail);
-
-  // The banner. headline goes out at ERROR so it is red and unmissable; the frame and the
-  // explanation stay at WARN so a single pending action does not flood error filters.
-  // line1/line2 may be nullptr. Arms the reminder interval until the action arrives.
-  // The same frame as a banner, for a flow that needs nothing from the user (time sync, locate, ...): no
-  // countdown, no reminder. It says what the bridge is about to do, because connecting can take seconds.
-  void announce_notice_(const char *headline, const char *line1, const char *line2);
-  void announce_action_(const char *headline, const char *short_headline, const char *line1,
-                        const char *line2, uint32_t timeout_ms, uint8_t step);
-  // Called by the reminder interval and when the action arrives.
-  void action_done_(const char *what);
-  void cancel_action_reminder_();
-
-  // Terminal paths. Each cancels every timer, clears every waiting flag, resets the phase
-  // and emits exactly one verdict, so "did it stop?" is never a guess.
-  void abort_provisioning_(const char *reason, const char *hint) { prov_task_.abort(reason, hint); }
-  void finish_provisioning_() { prov_task_.finish(); }
-  // Announces the confirming press AND arms the timeout. Buzzer and beacon used to
-  // announce one without ever arming the other, so ignoring the prompt hung the component
-  // in a "busy" state that nothing ever cleared.
-  void request_config_press_(const char *what_for);
-  void abort_config_(const char *reason, const char *hint);
-  void finish_config_(const char *result);
-  void publish_prov_status_(const char *status);
-
-  // The deferred-announcement queue. Every record holds only static string literals plus
-  // small integers, so moving a message to the main loop costs no allocation; anything
-  // variable (the key, the attempt count) is read from members when the line is printed.
-  // A ring rather than a single slot because a step and its banner are queued back to
-  // back and would otherwise overwrite each other before the loop runs.
-  enum class AnnounceKind : uint8_t { STEP, BANNER, NOTICE, REMINDER, ABORT, CONFIG_ABORT, DONE, CONFIG_DONE, HINT };
-  struct AnnounceMsg {
-    const char  *a    = nullptr;  // step label / headline / reason
-    const char  *b    = nullptr;  // detail / first explanation line / hint
-    const char  *c    = nullptr;  // second explanation line
-    uint16_t     num  = 0;        // seconds remaining, or an attempt count
-    uint8_t      step = 0;
-    AnnounceKind kind = AnnounceKind::STEP;
-  };
-  static constexpr uint8_t ANNOUNCE_QUEUE_LEN = 8;
-  // Written by the BLE callbacks as well as by loop(), read by flush_announcements_() in loop().
-  Mutex       announce_mutex_;
-  AnnounceMsg announce_queue_[ANNOUNCE_QUEUE_LEN];
-  uint8_t     announce_head_  = 0;
-  uint8_t     announce_count_ = 0;
-  void queue_announce_(const AnnounceMsg &msg);
-  void flush_announcements_();
-  ProvPhase get_prov_phase_() const { return prov_task_.phase(); }
-  ButtonConfigPhase get_config_phase_() const { return config_phase_; }
-  // A model starts its settings session with this (then asks for the press with request_config_press_).
-  void begin_device_settings_() { start_task_(&device_settings_task_, ButtonConfigPhase::DEVICE_SETTINGS); }
-  // DEVICE_SETTINGS hooks. on_connected: the link is up and encrypted (if the model asks for it);
-  // a model that starts such a session must override it, do the work and disconnect when done.
-  // ended: called once per session, on the disconnect that closes it (connected=true) or when the
-  // press wait times out without any connection (connected=false); the place to roll back
-  // optimistic entity state.
-  virtual void on_device_settings_connected_() {}
-  virtual void on_device_settings_ended_(bool connected) {}
-  void set_prov_phase_(ProvPhase p) { prov_task_.set_phase(p); }
-  uint32_t get_passkey_() const { return passkey_; }
-  uint32_t get_ble_passkey_override_() const {
-    return (ble_passkey_pinned_ && ble_passkey_ != 0) ? ble_passkey_ : 0;
-  }
-  uint32_t get_remembered_passkey_() const { return remembered_passkey_; }
-  void remember_passkey_(uint32_t passkey);
-  // For a model that replaces start_provisioning(): sets the end of the whole-run window that the banners
-  // count down to. Without it the reminder interval sees 0 s left and stops at once.
-  void arm_prov_deadline_() { prov_task_.arm_deadline(); }
-  bool is_waiting_for_button_press_() const { return waiting_for_button_press_; }
-  void save_key_to_flash_protected_() { save_key_to_flash_(); }
-  void set_encryption_key_raw_(const uint8_t *key16) {
-    memcpy(encryption_key_, key16, 16);
-    has_encryption_key_ = true;
-  }
-
-  // --- ProvisioningHost (what the provisioning task asks of this device) ---
- public:
-  // The model's provisioning differences (see ProvisioningProfile). The default is the plain run.
-  const ProvisioningProfile &profile() const override {
-    static const ProvisioningProfile plain{};
-    return plain;
-  }
-  ShellyBluDevice *device() override { return this; }
-  const uint8_t *mac() const override { return peer_addr_; }
-  uint32_t last_adv_seen_ms() const override { return last_adv_seen_ms_; }
-  uint8_t addr_type() const override { return peer_addr_type_; }
-  uint32_t passkey() const override { return passkey_; }
-  uint32_t ble_passkey() const override { return ble_passkey_; }
-  void store_key(const uint8_t *key16) override;
-  void remember_passkey(uint32_t passkey) override { remember_passkey_(passkey); }
-  void announce_step(uint8_t step, const char *detail) override { announce_prov_step_(step, detail); }
-  void announce_action(const char *headline, const char *short_headline, const char *line1, const char *line2,
-                       uint32_t timeout_ms, uint8_t step) override {
-    announce_action_(headline, short_headline, line1, line2, timeout_ms, step);
-  }
-  void announce_instructions() override { announce_provisioning_instructions_(); }
-  void action_done(const char *what) override { action_done_(what); }
-  void cancel_action_reminder() override { cancel_action_reminder_(); }
-  uint8_t pending_action_step() const override { return pending_action_step_; }
-  void announce_abort(const char *phase, uint8_t step, const char *reason, const char *hint) override;
-  void announce_done() override;
-  void publish_status(const char *status) override { publish_prov_status_(status); }
-  void clear_config_press_wait() override { waiting_for_button_press_ = false; }
-  void notify_pairing_finished(bool success) override;
 };
 
 // ==================== UI-Wrapper Macros ====================

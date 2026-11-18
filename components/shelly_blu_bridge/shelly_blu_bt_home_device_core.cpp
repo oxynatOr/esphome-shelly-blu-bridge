@@ -1,4 +1,4 @@
-#include "shelly_blu_button.h"
+#include "shelly_blu_bt_home_device.h"
 #include "common_format.h"
 #include "esphome/core/log.h"
 #include "esphome/core/preferences.h"
@@ -13,28 +13,7 @@ namespace shelly_blu_bridge {
 
 static const char *const TAG = "shelly_blu_btn";
 
-static const uint32_t BUTTON_STATE_CACHE_MAGIC = 0x53424231UL;
-// v2 added remembered_passkey. load_state_cache_() drops any other version, so a device
-// coming from v1 simply re-reads its settings on the next device-info read.
-static const uint8_t BUTTON_STATE_CACHE_VERSION = 2;
-
-struct ButtonStateCache {
-  uint32_t magic;
-  uint8_t version;
-  uint8_t multiclick_speed;
-  uint8_t flags;
-  uint8_t max_clicks;
-  uint8_t status_byte;
-  uint8_t reserved[2];
-  // The passkey provisioning last wrote, which is the PIN the device expects from then on.
-  // Without this the user has to copy it into ble_passkey by hand or the next bond fails.
-  uint32_t remembered_passkey;
-};
-
-static const uint8_t CACHE_FLAG_BUZZER_ENABLED = 0x01;
-static const uint8_t CACHE_FLAG_BEACON_ENABLED = 0x02;
-
-void ShellyBluButton::setup() {
+void ShellyBluBtHomeDevice::setup() {
   uint32_t hash = 0xBB7E0001UL;
   for (int i = 0; i < 6; i++)
     hash = hash * 31u + peer_addr_[i];
@@ -67,12 +46,12 @@ void ShellyBluButton::setup() {
                 has_encryption_key_ ? "yes" : "no");
 
   load_state_cache_();
-  publish_cached_settings_();
+  this->publish_cached_settings_();
   // The status sensor otherwise stays "unknown" in Home Assistant until the first pairing or config run.
   publish_prov_status_("Idle");
 }
 
-void ShellyBluButton::dump_config() {
+void ShellyBluBtHomeDevice::dump_config() {
   ESP_LOGCONFIG(TAG, "Shelly BLU device %s", format_mac(peer_addr_).c_str());
   ESP_LOGCONFIG(TAG, "  Encryption key: %s",
                 !has_encryption_key_ ? "none (only unencrypted advertisements are accepted)"
@@ -83,7 +62,7 @@ void ShellyBluButton::dump_config() {
   ESP_LOGCONFIG(TAG, "  Pairing: %s", prov_phase_to_str((uint8_t) prov_task_.phase()));
 }
 
-void ShellyBluButton::set_encryption_key(const std::string &hex_key) {
+void ShellyBluBtHomeDevice::set_encryption_key(const std::string &hex_key) {
   if (hex_key.size() != 32) {
     ESP_LOGE(TAG, "set_encryption_key: expected 32 hex chars, got %d", (int) hex_key.size());
     return;
@@ -104,27 +83,21 @@ void ShellyBluButton::set_encryption_key(const std::string &hex_key) {
   ESP_LOGD(TAG, "BTHome encryption key configured");
 }
 
-uint16_t ShellyBluButton::get_multiclick_delay_ms() const {
-  if (multiclick_task_.speed() > 5)
-    return 300;
-  return MULTICLICK_SPEEDS_MS[multiclick_task_.speed()];
-}
-
-void ShellyBluButton::store_key(const uint8_t *key16) {
+void ShellyBluBtHomeDevice::store_key(const uint8_t *key16) {
   memcpy(encryption_key_, key16, 16);
   has_encryption_key_ = true;
   key_from_flash_ = true;
   save_key_to_flash_();
 }
 
-void ShellyBluButton::notify_pairing_finished(bool success) {
+void ShellyBluBtHomeDevice::notify_pairing_finished(bool success) {
   pairing_finished_cb_.call(success);
   if (bridge_ != nullptr)
     bridge_->report_pairing_finished(success);
 }
 
-void ShellyBluButton::on_connected() {
-  SHELLY_BLU_THREAD_CHECK("ShellyBluButton::on_connected");
+void ShellyBluBtHomeDevice::on_connected() {
+  SHELLY_BLU_THREAD_CHECK("ShellyBluBtHomeDevice::on_connected");
   if (prov_task_.active()) {
     prov_task_.on_connected(*this);
 
@@ -156,16 +129,12 @@ void ShellyBluButton::on_connected() {
     runner_.on_connected();
   }
 
-  if (!prov_task_.active() && config_phase_ == ButtonConfigPhase::NONE) {
-    if (device_info_task_.has_firmware_sensor() && !device_info_task_.firmware_read()) {
-      ESP_LOGD(TAG, "device_info: auto_read_firmware start");
-      device_info_task_.auto_read_firmware(*this);
-    }
-  }
+  if (!prov_task_.active() && config_phase_ == ButtonConfigPhase::NONE)
+    this->on_idle_connected_();
 }
 
-void ShellyBluButton::on_disconnected() {
-  SHELLY_BLU_THREAD_CHECK("ShellyBluButton::on_disconnected");
+void ShellyBluBtHomeDevice::on_disconnected() {
+  SHELLY_BLU_THREAD_CHECK("ShellyBluBtHomeDevice::on_disconnected");
   waiting_for_button_press_ = false;
   this->cancel_timeout("config_button_press_timeout");
   this->cancel_timeout("multiclick_button_press_timeout");
@@ -207,15 +176,15 @@ void ShellyBluButton::on_disconnected() {
   prov_task_.end_gate_after_disconnect();
 }
 
-bool ShellyBluButton::on_status_19_disconnect() {
-  SHELLY_BLU_THREAD_CHECK("ShellyBluButton::on_status_19_disconnect");
+bool ShellyBluBtHomeDevice::on_status_19_disconnect() {
+  SHELLY_BLU_THREAD_CHECK("ShellyBluBtHomeDevice::on_status_19_disconnect");
   // Factory reset makes the device reset and drop the link with Status 19 — expected.
   if (runner_.on_status_19())
     return true;
   return prov_task_.on_status_19(*this);
 }
 
-void ShellyBluButton::release_config_gate_() {
+void ShellyBluBtHomeDevice::release_config_gate_() {
   action_done_("button press received, applying the change");
   waiting_for_button_press_ = false;
   this->cancel_timeout("config_button_press_timeout");
@@ -231,7 +200,7 @@ void ShellyBluButton::release_config_gate_() {
   ESP_LOGD(TAG, "state: request_connection_ms=%u", (unsigned) (after_request - before_request));
 }
 
-void ShellyBluButton::on_bthome_data(const BtHomeData &data) {
+void ShellyBluBtHomeDevice::on_bthome_data(const BtHomeData &data) {
   if (data.mic_failed) {
     // The frame did not verify: almost always a key that does not belong to this device. Say so once,
     // instead of going quiet.
@@ -256,7 +225,7 @@ void ShellyBluButton::on_bthome_data(const BtHomeData &data) {
   if (prov_task_.on_bthome_data(data))
     return;
 
-  if (waiting_for_button_press_ && data.has_button_event && data.button_event == static_cast<uint8_t>(ButtonEvent::PRESS)) {
+  if (waiting_for_button_press_ && data.has_button_event && data.button_event == BUTTON_EVENT_PRESS) {
     if (config_phase_ == ButtonConfigPhase::NONE) {
       ESP_LOGW(TAG, "config: ignoring stale waiting-for-press flag (no active phase)");
       cancel_action_reminder_();
@@ -279,101 +248,26 @@ void ShellyBluButton::on_bthome_data(const BtHomeData &data) {
     ESP_LOGD(TAG, "Battery: %.0f%%", battery_);
   }
 
-  if (!data.has_button_event)
-    return;
-
-  if (!bthome_is_new_packet_id(has_last_packet_id_, last_packet_id_, data.packet_id))
-    return;
-  last_packet_id_ = data.packet_id;
-  has_last_packet_id_ = true;
-  last_event_ = data.button_event;
-
-  if (data.button_event == static_cast<uint8_t>(ButtonEvent::NONE))
-    return;
-
-  if (!dispatches_per_button_events_()) {
-    const uint8_t *m = this->peer_addr_;
-    ESP_LOGD(TAG, "Button [%s] event: %s (0x%02X)",
-             format_mac(m).c_str(),
-             event_to_str(data.button_event), data.button_event);
-  }
-
-  switch (static_cast<ButtonEvent>(data.button_event)) {
-    case ButtonEvent::PRESS:
-      press_cb_.call();
-      break;
-    case ButtonEvent::DOUBLE_PRESS:
-      double_press_cb_.call();
-      break;
-    case ButtonEvent::TRIPLE_PRESS:
-      triple_press_cb_.call();
-      break;
-    case ButtonEvent::LONG_PRESS:
-      long_press_cb_.call();
-      break;
-    case ButtonEvent::HOLD:
-    case ButtonEvent::HOLD_LEGACY:
-      hold_cb_.call();
-      break;
-    case ButtonEvent::LONG_DOUBLE_PRESS:
-    case ButtonEvent::LONG_TRIPLE_PRESS:
-      // Known events with no single-button callback; the multi-button models dispatch them per button.
-      break;
-    default:
-      ESP_LOGW(TAG, "Unknown button event: 0x%02X", data.button_event);
-      break;
-  }
+  this->on_bthome_events_(data);
 }
 
-const char *ShellyBluButton::event_to_str(uint8_t event) {
-  switch (event) {
-    case 0x00:
-      return "none";
-    case 0x01:
-      return "press";
-    case 0x02:
-      return "double_press";
-    case 0x03:
-      return "triple_press";
-    case 0x04:
-      return "long_press";
-    case 0x05:
-      return "long_double_press";
-    case 0x06:
-      return "long_triple_press";
-    case 0x80:
-      return "hold";
-    case 0xFE:
-      return "hold (legacy)";
-    default:
-      return "unknown";
-  }
-}
-
-void ShellyBluButton::remember_passkey_(uint32_t passkey) {
+void ShellyBluBtHomeDevice::remember_passkey_(uint32_t passkey) {
   if (remembered_passkey_ == passkey)
     return;
   remembered_passkey_ = passkey;
   save_state_cache_();
 }
 
-void ShellyBluButton::save_state_cache_() {
+void ShellyBluBtHomeDevice::save_state_cache_() {
   ButtonStateCache cache{};
   cache.magic = BUTTON_STATE_CACHE_MAGIC;
   cache.version = BUTTON_STATE_CACHE_VERSION;
-  cache.multiclick_speed = multiclick_task_.speed();
-  cache.flags = 0;
-  if (buzzer_task_.enabled())
-    cache.flags |= CACHE_FLAG_BUZZER_ENABLED;
-  if (beacon_task_.enabled())
-    cache.flags |= CACHE_FLAG_BEACON_ENABLED;
-  cache.max_clicks = device_info_task_.max_clicks();
-  cache.status_byte = device_info_task_.status_byte();
   cache.remembered_passkey = remembered_passkey_;
+  this->fill_state_cache_(cache);
   state_pref_.save(&cache);
 }
 
-void ShellyBluButton::load_state_cache_() {
+void ShellyBluBtHomeDevice::load_state_cache_() {
   ButtonStateCache cache{};
   if (!state_pref_.load(&cache))
     return;
@@ -382,37 +276,9 @@ void ShellyBluButton::load_state_cache_() {
 
   remembered_passkey_ = cache.remembered_passkey;
   if (remembered_passkey_ != 0) {
-    ESP_LOGI(TAG, "state: using the passkey from the last provisioning (%u)",
-             (unsigned) remembered_passkey_);
+    ESP_LOGI(TAG, "state: using the passkey from the last provisioning (%u)", (unsigned) remembered_passkey_);
   }
-  if (cache.multiclick_speed <= 5)
-    multiclick_task_.restore_speed(cache.multiclick_speed);
-  buzzer_task_.restore((cache.flags & CACHE_FLAG_BUZZER_ENABLED) != 0);
-  beacon_task_.restore((cache.flags & CACHE_FLAG_BEACON_ENABLED) != 0);
-  device_info_task_.restore(cache.max_clicks, cache.status_byte);
-}
-
-void ShellyBluButton::restore_switch_entities_() {
-  buzzer_task_.publish_state();
-  beacon_task_.publish_state();
-}
-
-void ShellyBluButton::publish_cached_settings_() {
-  multiclick_task_.publish_entities();
-  device_info_task_.publish_max_clicks();
-  restore_switch_entities_();
-}
-
-void ShellyBluButtonMulticlickSelect::control(const std::string &value) {
-  if (!device_)
-    return;
-
-  for (uint8_t i = 0; i < 6; i++) {
-    if (value == MULTICLICK_OPTIONS[i]) {
-      device_->set_multiclick_speed(i);
-      return;
-    }
-  }
+  this->apply_state_cache_(cache);
 }
 
 }  // namespace shelly_blu_bridge
