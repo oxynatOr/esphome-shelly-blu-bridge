@@ -14,20 +14,6 @@ const uint8_t ShellyBluButton::UUID_BUZZER_ENABLE_LE[16] = {
   0xad, 0x86,
   0x1b, 0xc1, 0xe7, 0x73, 0x8e, 0x14
 };
-const uint8_t ShellyBluButton::UUID_BEACON_MODE_LE[16] = {
-  0x7e, 0x95, 0x9e, 0xcb,
-  0x2d, 0x95,
-  0x61, 0x47,
-  0xa7, 0xe1,
-  0x44, 0x16, 0x49, 0x4a, 0x5b, 0xfa
-};
-// d56a3410-115e-41d1-945b-3a7f189966a1 (little-endian). The bytes used to be in GUID order (first three
-// groups swapped, rest not), which NimBLE never matches; nothing used the constant until the H&T info read.
-const uint8_t ShellyBluButton::UUID_DEVICE_TIME_LE[16] = {
-  0xa1, 0x66, 0x99, 0x18, 0x7f, 0x3a, 0x5b, 0x94,
-  0xd1, 0x41, 0x5e, 0x11, 0x10, 0x34, 0x6a, 0xd5
-};
-
 uint16_t ShellyBluButton::get_multiclick_delay_ms() const {
   if (multiclick_task_.speed() > 5)
     return 300;
@@ -115,11 +101,8 @@ void ShellyBluButton::on_idle_connected_() {
 
 void ShellyBluButton::fill_state_cache_(ButtonStateCache &cache) const {
   cache.multiclick_speed = multiclick_task_.speed();
-  cache.flags = 0;
   if (buzzer_task_.enabled())
     cache.flags |= CACHE_FLAG_BUZZER_ENABLED;
-  if (beacon_task_.enabled())
-    cache.flags |= CACHE_FLAG_BEACON_ENABLED;
   cache.max_clicks = device_info_task_.max_clicks();
   cache.status_byte = device_info_task_.status_byte();
 }
@@ -128,7 +111,6 @@ void ShellyBluButton::apply_state_cache_(const ButtonStateCache &cache) {
   if (cache.multiclick_speed <= 5)
     multiclick_task_.restore_speed(cache.multiclick_speed);
   buzzer_task_.restore((cache.flags & CACHE_FLAG_BUZZER_ENABLED) != 0);
-  beacon_task_.restore((cache.flags & CACHE_FLAG_BEACON_ENABLED) != 0);
   device_info_task_.restore(cache.max_clicks, cache.status_byte);
 }
 
@@ -136,7 +118,6 @@ void ShellyBluButton::publish_cached_settings_() {
   multiclick_task_.publish_entities();
   device_info_task_.publish_max_clicks();
   buzzer_task_.publish_state();
-  beacon_task_.publish_state();
 }
 
 void ShellyBluButtonMulticlickSelect::control(const std::string &value) {

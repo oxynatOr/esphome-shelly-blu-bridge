@@ -25,7 +25,7 @@ void ShellyBluButton::set_buzzer_enabled(bool enabled) {
   request_config_press_("this confirms the buzzer change");
 }
 
-void ShellyBluButton::set_beacon_enabled(bool enabled) {
+void ShellyBluBtHomeDevice::set_beacon_enabled(bool enabled) {
   if (config_phase_ != ButtonConfigPhase::NONE) {
     ESP_LOGW(TAG, "config: already in progress phase=%s", config_phase_to_str((uint8_t) config_phase_));
     return;

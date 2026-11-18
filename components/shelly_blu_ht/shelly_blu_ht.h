@@ -12,13 +12,13 @@ namespace shelly_blu_ht {
 
 // Shelly BLU H&T ZB (SBHT-203C): temperature and humidity sensor with one button.
 //
-// Shares the ShellyBluButton base for the Shelly BLU GATT profile (bonding, provisioning,
+// Shares the ShellyBluBtHomeDevice base for the Shelly BLU GATT profile (bonding, provisioning,
 // bindkey read-back, factory reset) and adds the device-specific BTHome dispatch:
 // temperature (0x45, 0.1 degC), humidity (0x2E, whole percent), button (0x3A), battery
 // (0x01) and the device-id frame (0xF0 / 0xF2, firmware as three bytes).
 //
 // Capture and findings: local/_logs/Shelly HT/
-class ShellyBluHt : public shelly_blu_bridge::ShellyBluButton {
+class ShellyBluHt : public shelly_blu_bridge::ShellyBluBtHomeDevice {
  public:
   // BTHome device type id advertised in object 0xF0 (and as the model id in the Allterco
   // manufacturer data).
@@ -39,7 +39,7 @@ class ShellyBluHt : public shelly_blu_bridge::ShellyBluButton {
       return true;  // BOND, WRITE_PASSKEY, READ_KEY, ...
     if (this->get_config_phase_() != ButtonConfigPhase::NONE)
       return true;
-    return ShellyBluButton::needs_encryption();
+    return ShellyBluBtHomeDevice::needs_encryption();
   }
 
   void set_temperature_sensor(sensor::Sensor *s) { temperature_sensor_ = s; }
@@ -52,7 +52,7 @@ class ShellyBluHt : public shelly_blu_bridge::ShellyBluButton {
   // Hides the base setter on purpose: the stale check needs the pointer too, to blank the value.
   void set_battery_sensor(sensor::Sensor *s) {
     this->battery_sensor_out_ = s;
-    ShellyBluButton::set_battery_sensor(s);
+    ShellyBluBtHomeDevice::set_battery_sensor(s);
   }
 
   // --- Stale detection ---

@@ -28,7 +28,7 @@ const uint8_t ShellyBluHt::UUID_MODE_FLAG_LE[16] = {
   0xcc, 0x49, 0xf0, 0xb9, 0x54, 0xcc, 0x75, 0xb0, 0x5d, 0x43, 0x2c, 0xf6, 0x04, 0x8d, 0x34, 0x68};
 
 void ShellyBluHt::setup() {
-  ShellyBluButton::setup();
+  ShellyBluBtHomeDevice::setup();
   // Only published on a failed verification, which a correct key never causes. Without a first
   // value Home Assistant shows "unknown" for as long as everything is fine.
   if (mic_failures_sensor_ != nullptr)
@@ -387,7 +387,7 @@ void ShellyBluHt::on_bthome_data(const BtHomeData &data) {
 
   const bool read_wait_before = this->is_waiting_for_button_press_();
   const bool prov_wait_before = this->is_waiting_for_prov_press_();
-  ShellyBluButton::on_bthome_data(data);
+  ShellyBluBtHomeDevice::on_bthome_data(data);
   // A press that confirmed a config or provisioning step is not a user event.
   const bool press_consumed_by_gate =
       (read_wait_before && !this->is_waiting_for_button_press_()) ||

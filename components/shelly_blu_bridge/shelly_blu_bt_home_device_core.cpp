@@ -263,6 +263,8 @@ void ShellyBluBtHomeDevice::save_state_cache_() {
   cache.magic = BUTTON_STATE_CACHE_MAGIC;
   cache.version = BUTTON_STATE_CACHE_VERSION;
   cache.remembered_passkey = remembered_passkey_;
+  if (beacon_task_.enabled())
+    cache.flags |= CACHE_FLAG_BEACON_ENABLED;
   this->fill_state_cache_(cache);
   state_pref_.save(&cache);
 }
@@ -278,6 +280,7 @@ void ShellyBluBtHomeDevice::load_state_cache_() {
   if (remembered_passkey_ != 0) {
     ESP_LOGI(TAG, "state: using the passkey from the last provisioning (%u)", (unsigned) remembered_passkey_);
   }
+  beacon_task_.restore((cache.flags & CACHE_FLAG_BEACON_ENABLED) != 0);
   this->apply_state_cache_(cache);
 }
 

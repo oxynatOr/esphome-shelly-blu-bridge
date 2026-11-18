@@ -11,7 +11,9 @@
 #include "esphome/core/preferences.h"
 #include "esphome/components/sensor/sensor.h"
 #include "esphome/components/text_sensor/text_sensor.h"
+#include "esphome/components/switch/switch.h"
 #include "shelly_blu_bridge.h"
+#include "shelly_blu_handle_tasks.h"
 #include "shelly_blu_device.h"
 #include "shelly_blu_provisioning_task.h"
 #include "shelly_blu_task.h"
@@ -207,6 +209,19 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   // connection to the device is made, so it works for every model that has a key.
   void log_encryption_key();
 
+  // --- Beacon Mode Configuration ---
+  // Enable/disable beacon mode (required for locate/find function).
+  // Triggers BLE connection to write the config. User must press button to confirm.
+  void set_beacon_enabled(bool enabled);
+  bool get_beacon_enabled() const { return beacon_task_.enabled(); }
+  void set_beacon_switch_entity(switch_::Switch *s) { beacon_task_.set_entity(s); }
+
+  // --- Locate/Find Button ---
+  // Trigger locate: button will beep + LED blink for ~30 seconds.
+  // Connects immediately (no button press required).
+  // PREREQUISITE: Beacon Mode must be enabled first!
+  void trigger_locate();
+
   // --- Factory Reset ---
   // Write the factory-reset characteristic. Device resets and disconnects with an
   // expected Status 19. Connects immediately (no button press required). DESTRUCTIVE.
@@ -250,6 +265,11 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   // (moved to namespace level with the provisioning task; the references keep the old spelling working)
   static constexpr const uint8_t (&UUID_PASSKEY_LE)[16] = shelly_blu_bridge::UUID_PASSKEY_LE;
   static constexpr const uint8_t (&UUID_ENC_KEY_LE)[16] = shelly_blu_bridge::UUID_ENC_KEY_LE;
+  // Beacon Mode:    cb9e957e-952d-4761-a7e1-4416494a5bfa
+  // Locate Trigger: 5b026510-4088-c297-46d8-be6c736a087b
+  // Device Time:    d56a3410-115e-41d1-945b-3a7f189966a1
+  static const uint8_t UUID_BEACON_MODE_LE[16];
+  static const uint8_t UUID_DEVICE_TIME_LE[16];
 
   // Factory Reset:  b0a7e40f-2b87-49db-801c-eb3686a24bdb
   // BTHome Sample:  d52246df-98ac-4d21-be1b-70d5f66a5ddb
@@ -262,6 +282,8 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   // flow has moved.
   bool start_task_(ShellyBluTask *task, ButtonConfigPhase phase);
   FactoryResetTask factory_reset_task_;
+  LocateTask locate_task_;
+  SwitchSettingTask beacon_task_{"beacon", "cb9e957e-952d-4761-a7e1-4416494a5bfa", 0x001F, false};
   SampleReadTask sample_read_task_;
   DeviceSettingsTask device_settings_task_{*this};
 

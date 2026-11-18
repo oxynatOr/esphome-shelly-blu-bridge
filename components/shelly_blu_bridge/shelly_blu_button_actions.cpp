@@ -56,7 +56,7 @@ void ShellyBluBtHomeDevice::task_finish(ShellyBluTask *task, const char *result)
   finish_config_(result);
 }
 
-void ShellyBluButton::trigger_locate() {
+void ShellyBluBtHomeDevice::trigger_locate() {
   if (!beacon_task_.enabled()) {
     ESP_LOGW(TAG, "announce: locate: failed reason=beacon_disabled");
     ESP_LOGW(TAG, "hint: enable beacon mode and confirm with button press");

@@ -48,18 +48,6 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   void set_buzzer_enabled(bool enabled);
   bool get_buzzer_enabled() const { return buzzer_task_.enabled(); }
 
-  // --- Beacon Mode Configuration ---
-  // Enable/disable beacon mode (required for locate/find function).
-  // Triggers BLE connection to write the config. User must press button to confirm.
-  void set_beacon_enabled(bool enabled);
-  bool get_beacon_enabled() const { return beacon_task_.enabled(); }
-
-  // --- Locate/Find Button ---
-  // Trigger locate: button will beep + LED blink for ~30 seconds.
-  // Connects immediately (no button press required).
-  // PREREQUISITE: Beacon Mode must be enabled first!
-  void trigger_locate();
-
   // --- Time Synchronization ---
   // Synchronize button's internal clock with ESP32 time (via ESPHome time component).
   // Connects immediately (no button press required).
@@ -83,7 +71,6 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   void set_status_sensor(text_sensor::TextSensor *s) { device_info_task_.set_status_sensor(s); }
   void set_time_component(time::RealTimeClock *time_comp) { time_sync_task_.set_time_component(time_comp); }
   void set_buzzer_switch_entity(switch_::Switch *s) { buzzer_task_.set_entity(s); }
-  void set_beacon_switch_entity(switch_::Switch *s) { beacon_task_.set_entity(s); }
 
   // --- Per-event callbacks (add multiple via YAML automations) ---
   void add_on_press_callback(std::function<void()> &&cb)         { press_cb_.add(std::move(cb)); }
@@ -98,13 +85,8 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   // Characteristic UUIDs in NimBLE little-endian byte order (public for callback access)
   // Multiclick:     35c8a5e2-1cac-4b03-8386-eb6846a1776e
   // Buzzer Enable:  dd78bf35-7680-484e-ad86-1bc1e7738e14
-  // Beacon Mode:    cb9e957e-952d-4761-a7e1-4416494a5bfa
-  // Locate Trigger: 5b026510-4088-c297-46d8-be6c736a087b
-  // Device Time:    d56a3410-115e-41d1-945b-3a7f189966a1
   // Firmware Ver:   00002a26-0000-1000-8000-00805f9b34fb (Standard BLE Device Info Service)
   static const uint8_t UUID_BUZZER_ENABLE_LE[16];
-  static const uint8_t UUID_BEACON_MODE_LE[16];
-  static const uint8_t UUID_DEVICE_TIME_LE[16];
 
  protected:
   void fill_state_cache_(ButtonStateCache &cache) const override;
@@ -115,9 +97,7 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
 
   // Locate runs as a task (shelly_blu_tasks.h); buzzer, beacon and time sync (shelly_blu_handle_tasks.h) keep
   // their own state; multiclick speed and the device info read are in shelly_blu_device_info_tasks.h.
-  LocateTask locate_task_;
   SwitchSettingTask buzzer_task_{"buzzer", "dd78bf35-7680-484e-ad86-1bc1e7738e14", 0x002B, true};
-  SwitchSettingTask beacon_task_{"beacon", "cb9e957e-952d-4761-a7e1-4416494a5bfa", 0x001F, false};
   TimeSyncTask time_sync_task_;
   MulticlickTask multiclick_task_;
   DeviceInfoTask device_info_task_{&multiclick_task_, &buzzer_task_, &beacon_task_};
@@ -142,24 +122,24 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
 #define SHELLY_BLU_ACTION_BUTTON(NAME, METHOD) \
   SHELLY_BLU_DEVICE_ACTION_BUTTON(NAME, ShellyBluButton, METHOD)
 
-#define SHELLY_BLU_ACTION_SWITCH(NAME, METHOD)                              \
+#define SHELLY_BLU_ACTION_SWITCH(NAME, DEVICE_TYPE, METHOD)                 \
   class NAME : public switch_::Switch, public Component {                   \
    public:                                                                  \
     void dump_config() override {}                                          \
-    void set_button_device(ShellyBluButton *device) { device_ = device; }   \
+    void set_button_device(DEVICE_TYPE *device) { device_ = device; }       \
    protected:                                                               \
     void write_state(bool state) override { if (device_) device_->METHOD(state); } \
-    ShellyBluButton *device_ = nullptr;                                     \
+    DEVICE_TYPE *device_ = nullptr;                                         \
   };
 
 // ==================== Provisioning Button ====================
 // Press in Home Assistant to start the one-time BLE provisioning sequence
 // (button must be in pairing mode: hold physical button > 10 s).
-SHELLY_BLU_ACTION_BUTTON(ShellyBluButtonProvisioningButton, start_provisioning)
+SHELLY_BLU_DEVICE_ACTION_BUTTON(ShellyBluButtonProvisioningButton, ShellyBluBtHomeDevice, start_provisioning)
 
 // ==================== Bindkey Log Button ====================
 // Press to write the stored encryption key to the log (see ShellyBluButton::log_encryption_key).
-SHELLY_BLU_ACTION_BUTTON(ShellyBluButtonLogKeyButton, log_encryption_key)
+SHELLY_BLU_DEVICE_ACTION_BUTTON(ShellyBluButtonLogKeyButton, ShellyBluBtHomeDevice, log_encryption_key)
 
 // ==================== Multiclick Speed Button ====================
 // Press in Home Assistant to cycle through multiclick speeds (0→1→2→3→4→5→0).
@@ -180,19 +160,19 @@ class ShellyBluButtonMulticlickSelect : public select::Select, public Component 
 // ==================== Buzzer Switch ====================
 // Toggle in Home Assistant to enable/disable button buzzer (beep on press).
 // User must press physical button to confirm after write.
-SHELLY_BLU_ACTION_SWITCH(ShellyBluButtonBuzzerSwitch, set_buzzer_enabled)
+SHELLY_BLU_ACTION_SWITCH(ShellyBluButtonBuzzerSwitch, ShellyBluButton, set_buzzer_enabled)
 
 // ==================== Beacon Mode Switch ====================
 // Toggle in Home Assistant to enable/disable beacon mode.
 // Beacon Mode must be ON for the locate/find function to work!
 // User must press physical button to confirm after write.
-SHELLY_BLU_ACTION_SWITCH(ShellyBluButtonBeaconSwitch, set_beacon_enabled)
+SHELLY_BLU_ACTION_SWITCH(ShellyBluButtonBeaconSwitch, ShellyBluBtHomeDevice, set_beacon_enabled)
 
 // ==================== Locate Button ====================
 // Press in Home Assistant to trigger locate: button beeps + LED blinks for ~30 seconds.
 // PREREQUISITE: Beacon Mode must be enabled first!
 // Connects immediately (no physical button press required).
-SHELLY_BLU_ACTION_BUTTON(ShellyBluButtonLocateButton, trigger_locate)
+SHELLY_BLU_DEVICE_ACTION_BUTTON(ShellyBluButtonLocateButton, ShellyBluBtHomeDevice, trigger_locate)
 
 // ==================== Time Sync Button ====================
 // Press in Home Assistant to synchronize button's internal clock with ESP32 time.
@@ -209,12 +189,12 @@ SHELLY_BLU_ACTION_BUTTON(ShellyBluButtonDeviceInfoButton, trigger_device_info_re
 // ==================== Factory Reset Button ====================
 // Press in Home Assistant to factory-reset the device (DESTRUCTIVE).
 // Device resets and disconnects with an expected Status 19.
-SHELLY_BLU_ACTION_BUTTON(ShellyBluButtonFactoryResetButton, trigger_factory_reset)
+SHELLY_BLU_DEVICE_ACTION_BUTTON(ShellyBluButtonFactoryResetButton, ShellyBluBtHomeDevice, trigger_factory_reset)
 
 // ==================== BTHome Sample Read Button ====================
 // Press in Home Assistant to read the latest raw BTHome payload and publish it
 // (hex) to the bthome_sample text sensor.
-SHELLY_BLU_ACTION_BUTTON(ShellyBluButtonBTHomeSampleButton, trigger_bthome_sample_read)
+SHELLY_BLU_DEVICE_ACTION_BUTTON(ShellyBluButtonBTHomeSampleButton, ShellyBluBtHomeDevice, trigger_bthome_sample_read)
 
 // ==================== Automation Trigger classes ====================
 // Each trigger subscribes to the corresponding callback in its constructor.
