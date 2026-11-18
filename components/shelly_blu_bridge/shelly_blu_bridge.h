@@ -8,6 +8,7 @@
 #include "esphome/components/text_sensor/text_sensor.h"
 #include "shelly_blu_device.h"
 #include "pairing_coordinator.h"
+#include "gatt_client.h"
 #include "rpc_channel.h"
 #include "shelly_blu_link.h"
 #include "thread_check.h"
@@ -46,7 +47,7 @@ const char *bridge_state_to_str(BridgeState state);
 
 // ==================== ShellyBluBridge ====================
 
-class ShellyBluBridge : public Component, public ShellyBluLink, public RpcHost {
+class ShellyBluBridge : public Component, public ShellyBluLink, public RpcHost, public GattHost {
  public:
   void setup() override;
   void loop() override;
@@ -129,38 +130,10 @@ class ShellyBluBridge : public Component, public ShellyBluLink, public RpcHost {
   // At most 255 bytes of the first match are returned.
   void gatt_read_uuid16(uint16_t uuid16, GattReadCallback cb) override;
   void gatt_read_uuid128(const uint8_t uuid128_le[16], GattReadCallback cb) override;
-  struct PendingReadUuid {
-    bool active = false;
-    bool got = false;
-    uint16_t len = 0;
-    uint8_t buf[255] = {};
-    GattReadCallback cb;
-  } pending_read_uuid_;
-  // A second operation started while the discovery of the previous one is still finishing used to
-  // get that discovery's end-of-procedure event as its own "characteristic not found". The next
-  // operation therefore waits (in 25 ms steps, at most ~2.5 s) until the previous discovery has ended.
-  void gatt_write_char_(const uint8_t uuid128_le[16], const uint8_t *data, uint16_t len, GattWriteCallback cb,
-                        bool prefer_no_rsp, uint8_t attempt);
-  void gatt_read_char_(const uint8_t uuid128_le[16], GattReadCallback cb, uint8_t attempt);
-  // True from the start of a characteristic discovery until its end-of-procedure event arrives.
-  volatile bool gatt_disc_pending_ = false;
-
   // Returns false when the active device does not require RPC service setup.
   bool active_device_needs_rpc_channel() const {
     return !active_device_ || active_device_->needs_rpc_channel();
   }
-
-  // State for the currently pending simple GATT operation (public so static callbacks can access it).
-  struct PendingGattOp {
-    bool active     = false;
-    bool disc_found = false;   // characteristic handle was found; op issued
-    bool disc_in_progress = false;
-    bool is_write   = false;
-    bool prefer_no_rsp = false;  // write via Write-Without-Response when char supports it
-    GattWriteCallback          write_cb;
-    GattReadCallback           read_cb;
-    std::vector<uint8_t>       write_data;
-  } pending_gatt_op_;
 
   // --- NimBLE callbacks (public — called from static C callbacks) ---
   int on_gap_event(struct ble_gap_event *event);
@@ -218,6 +191,11 @@ class ShellyBluBridge : public Component, public ShellyBluLink, public RpcHost {
   void drain_adv_queue_();
 
   void check_rpc_timeouts_(uint32_t now) { rpc_.check_timeouts(now); }
+
+  // --- GattHost (what the GATT client asks of the bridge) ---
+  uint16_t gatt_conn_handle() const override { return conn_handle_; }
+  void gatt_after(uint32_t ms, std::function<void()> &&fn) override { this->set_timeout(ms, std::move(fn)); }
+  GattClient gatt_{*this};
 
   // --- RpcHost (what the RPC channel asks of the bridge) ---
   uint16_t host_conn_handle() const override { return conn_handle_; }
