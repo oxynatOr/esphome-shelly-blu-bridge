@@ -174,6 +174,7 @@ class DeviceInfoTask : public ShellyBluTask {
   DeviceInfoReadStep step_{DeviceInfoReadStep::IDLE};
   bool full_session_{false};  // a device info read, as opposed to the firmware read on its own
   bool discovery_started_{false};
+  bool connected_{false};  // the link came up during this run (otherwise the device refused us)
   bool firmware_read_{false};
   std::string jwt_part1_;
   std::string jwt_part2_;

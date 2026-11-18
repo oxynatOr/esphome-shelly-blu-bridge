@@ -79,6 +79,11 @@ void ShellyBluBtHomeDevice::trigger_locate() {
 
 // ==================== Factory Reset ====================
 
+void ShellyBluBtHomeDevice::task_fail(ShellyBluTask *task, const char *reason, const char *hint) {
+  runner_.finish(task);
+  abort_config_(reason, hint);
+}
+
 void ShellyBluBtHomeDevice::trigger_factory_reset() {
   if (config_phase_ != ButtonConfigPhase::NONE || prov_task_.active()) {
     ESP_LOGW(TAG, "announce: factory_reset: busy reason=other_operation_in_progress");

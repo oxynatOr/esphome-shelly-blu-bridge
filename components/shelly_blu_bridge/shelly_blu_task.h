@@ -40,6 +40,9 @@ class ShellyBluTaskHost {
   // Ends `task` and has the device announce the result to the user (the "done" line and the status
   // sensor going back to idle).
   virtual void task_finish(ShellyBluTask *task, const char *result) = 0;
+  // Ends `task` because it could not do its job (no connection came up, the device refused): the user
+  // hears "NOT APPLIED" with the reason and a hint instead of "done".
+  virtual void task_fail(ShellyBluTask *task, const char *reason, const char *hint) { this->task_finish(task, "failed"); }
 };
 
 class ShellyBluTask {

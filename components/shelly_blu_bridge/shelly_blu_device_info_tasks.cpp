@@ -267,6 +267,7 @@ void DeviceInfoTask::auto_read_firmware(ShellyBluTaskHost &host) {
 
 void DeviceInfoTask::on_connected(ShellyBluTaskHost &host) {
   this->host_ = &host;
+  this->connected_ = true;
   if (this->discovery_started_) {
     bool require_encryption = host.task_requires_encryption();
     ESP_LOGD(TAG, "device_info: connected waiting_encryption=%s", require_encryption ? "required" : "best_effort");
@@ -301,9 +302,17 @@ void DeviceInfoTask::on_connected(ShellyBluTaskHost &host) {
 }
 
 void DeviceInfoTask::on_disconnected(ShellyBluTaskHost &host, bool expected) {
+  const bool had_link = this->connected_;
+  this->connected_ = false;
   this->discovery_started_ = false;
   this->step_ = DeviceInfoReadStep::IDLE;
   this->full_session_ = false;
+  if (!had_link) {
+    // The link never came up: the device dropped us (a reset device is not bonded any more and refuses).
+    host.task_fail(this, "the device refused the connection",
+                   "if it was factory reset it has to be paired again first");
+    return;
+  }
   host.task_finish(this, "done");
 }
 

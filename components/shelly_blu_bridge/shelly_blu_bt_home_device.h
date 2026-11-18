@@ -368,6 +368,7 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   // ShellyBluTaskHost: ending a task also clears the phase the task ran under.
   void task_done(ShellyBluTask *task, bool ok) override;
   void task_finish(ShellyBluTask *task, const char *result) override;
+  void task_fail(ShellyBluTask *task, const char *reason, const char *hint) override;
   void task_settings_changed() override;
   // DeviceSettingsSession: hand the task's connect and disconnect to the model's hooks.
   void settings_connected() override { on_device_settings_connected_(); }
