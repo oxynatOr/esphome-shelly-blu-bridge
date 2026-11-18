@@ -126,7 +126,7 @@ class ShellyBluHt : public shelly_blu_bridge::ShellyBluBtHomeDevice {
   // One hold puts the device into pairing mode; in the capture the passkey write followed
   // without a second button press.
   void announce_provisioning_instructions_() override;
-  const char *pairing_mode_hint_() const override { return "press its button 5 times in a row until pairing mode starts"; }
+  const char *pairing_mode_hint_() const override { return "press its button 5 times in a row until pairing mode starts, then try again"; }
 
   void publish_mic_failure_();
   void mark_alive_();

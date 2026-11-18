@@ -181,7 +181,7 @@ void ProvisioningTask::start() {
     // Distinguishing these two matters: one means "hold it longer", the other means the
     // device never reached us at all and holding will not help.
     if (this->saw_mfg_data_) {
-      this->abort("the device never entered pairing mode", (std::string(this->host_.pairing_mode_hint()) + ", then try again").c_str());
+      this->abort("the device never entered pairing mode", this->host_.pairing_mode_hint());
     } else {
       this->abort("no advertisement from this device was received at all",
                   "check the MAC address and move the device closer to the bridge");
@@ -386,7 +386,7 @@ void ProvisioningTask::on_disconnected(ShellyBluTaskHost &host, bool expected) {
                   "check the MAC address and move the device closer");
     } else if (!this->saw_pairing_mode_) {
       this->abort("the device refused the connection — it was not in pairing mode",
-                  (std::string(this->host_.pairing_mode_hint()) + ", then try again").c_str());
+                  this->host_.pairing_mode_hint());
     } else {
       this->abort("the device refused to bond", "factory reset the device, then try again");
     }
