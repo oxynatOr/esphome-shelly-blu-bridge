@@ -10,15 +10,6 @@ namespace shelly_blu_bridge {
 // Same tag as the button family: these lines used to be logged by it.
 static const char *const TAG = "shelly_blu_btn";
 
-// The full byte reversal of the text form. (The buzzer and beacon constants used to be in GUID order, which
-// NimBLE never matches; nothing used them until they became UUID writes.)
-const uint8_t UUID_BUZZER_ENABLE_LE[16] = {0x14, 0x8e, 0x73, 0xe7, 0xc1, 0x1b, 0x86, 0xad,
-                                           0x4e, 0x48, 0x80, 0x76, 0x35, 0xbf, 0x78, 0xdd};
-const uint8_t UUID_BEACON_MODE_LE[16] = {0xfa, 0x5b, 0x4a, 0x49, 0x16, 0x44, 0xe1, 0xa7,
-                                         0x61, 0x47, 0x2d, 0x95, 0x7e, 0x95, 0x9e, 0xcb};
-const uint8_t UUID_DEVICE_TIME_LE[16] = {0xa1, 0x66, 0x99, 0x18, 0x7f, 0x3a, 0x5b, 0x94,
-                                         0xd1, 0x41, 0x5e, 0x11, 0x10, 0x34, 0x6a, 0xd5};
-
 // ==================== Buzzer / beacon ====================
 
 void SwitchSettingTask::publish_state() const {

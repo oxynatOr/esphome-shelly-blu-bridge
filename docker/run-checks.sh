@@ -114,6 +114,11 @@ if [ "$STAGE" = test ] || [ "$STAGE" = all ]; then
   run_step "host-test-ht" sh tests/bthome/run_tests_ht.sh
 fi
 
+# The pure parts of the bridge (UUID tables, base64url, RPC frame, NVS record layout, text helpers).
+if [ "$STAGE" = test ] || [ "$STAGE" = all ]; then
+  run_step "host-test-pure" sh tests/host/run_tests.sh
+fi
+
 if [ "$STAGE" = config ] || [ "$STAGE" = all ]; then
   for n in $(example_list); do
     run_step "config:$n" sh -c "cd examples && esphome config $n.yaml"

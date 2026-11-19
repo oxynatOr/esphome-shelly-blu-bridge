@@ -11,6 +11,8 @@
 
 #include "mbedtls/base64.h"
 #include "cJSON.h"
+#include "base64url.h"
+#include "shelly_blu_uuids.h"
 
 namespace esphome {
 namespace shelly_blu_bridge {
@@ -25,15 +27,6 @@ const char *const MULTICLICK_OPTIONS[6] = {
   "150 ms",
   "90 ms",
   "55 ms",
-};
-
-// 35c8a5e2-1cac-4b03-8386-eb6846a1776e (little-endian)
-static const uint8_t UUID_MULTICLICK_SPEED_LE[16] = {
-  0x6E, 0x77, 0xA1, 0x46,
-  0x68, 0xEB,
-  0x86, 0x83,
-  0x03, 0x4B,
-  0xAC, 0x1C, 0xE2, 0xA5, 0xC8, 0x35
 };
 
 static std::string format_multiclick_speed(uint8_t speed_index) {
@@ -208,40 +201,6 @@ void MulticlickTask::on_disconnected(ShellyBluTaskHost &host, bool expected) {
 }
 
 // ==================== Device info ====================
-
-static bool base64url_decode(const std::string &input, std::string &output) {
-  std::string base64 = input;
-  for (char &c : base64) {
-    if (c == '-')
-      c = '+';
-    else if (c == '_')
-      c = '/';
-  }
-
-  while (base64.length() % 4 != 0) {
-    base64 += '=';
-  }
-
-  size_t olen = 0;
-  int ret = mbedtls_base64_decode(nullptr, 0, &olen,
-                                  (const unsigned char *) base64.c_str(), base64.length());
-  if (ret != MBEDTLS_ERR_BASE64_BUFFER_TOO_SMALL && ret != 0) {
-    ESP_LOGE(TAG, "Base64url decode size check failed: %d", ret);
-    return false;
-  }
-
-  output.resize(olen);
-  ret = mbedtls_base64_decode((unsigned char *) &output[0], olen, &olen,
-                              (const unsigned char *) base64.c_str(), base64.length());
-
-  if (ret != 0) {
-    ESP_LOGE(TAG, "Base64url decode failed: %d", ret);
-    return false;
-  }
-
-  output.resize(olen);
-  return true;
-}
 
 void DeviceInfoTask::publish_max_clicks() const {
   if (this->max_clicks_sensor_ != nullptr) {

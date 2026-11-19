@@ -2,7 +2,7 @@
 #
 #   docker\check.ps1 [test|config|compile|all] [--all-examples] [--pull] [--clean-cache]
 #
-# test      host test of the BTHome parser (no ESPHome needed)
+# test      host tests: BTHome parser, and the pure helpers (UUIDs, base64url, RPC frame, NVS record)
 # config    esphome config for every example
 # compile   esphome compile for door_window (ESP32) and c5_case (RISC-V); --all-examples builds all
 # all       the three above (default)

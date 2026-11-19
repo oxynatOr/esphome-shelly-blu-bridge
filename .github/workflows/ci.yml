@@ -1,0 +1,28 @@
+name: CI
+
+# The same stages as docker/check.sh, run in the same ESPHome image (pinned in docker/compose.yml).
+#   test     host tests: BTHome parser, pure helpers (the private Door/Window capture is skipped here)
+#   config   esphome config for every example
+#   compile  door_window (ESP32) and c5_case (RISC-V)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-and-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Host tests
+        run: docker compose -f docker/compose.yml run --rm esphome test
+      - name: Config of every example
+        run: docker compose -f docker/compose.yml run --rm esphome config
+
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile door_window and c5_case
+        run: docker compose -f docker/compose.yml run --rm esphome compile

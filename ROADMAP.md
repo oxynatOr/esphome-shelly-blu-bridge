@@ -19,8 +19,8 @@ Shelly BLU Bridge is a hobby project; this list shows direction, not promises or
 
 - [ ] Thread safety: run all device logic and entity updates in `loop()`, leaving only NimBLE calls and a small event queue in the BLE callbacks
 - [ ] Port `shelly_blu_trv` to the current ESPHome climate and string APIs
-- [ ] CI: `esphome config` for every example, compile for at least one board
-- [ ] Host-side unit tests for the BTHome parser that run in CI
+- [x] CI: `esphome config` for every example, compile for door_window and c5_case (`.github/workflows/ci.yml`; not yet run on GitHub, nothing is pushed)
+- [x] Host-side unit tests (BTHome parser, UUID tables, base64url, RPC frame, NVS record) that run in CI
 - [ ] A board file for a purpose-built case with status/pair LEDs and buttons
 
 ## Later

@@ -3,6 +3,7 @@
 #include "bridge_internal.h"
 #include "const.h"
 #include "common_format.h"
+#include "rpc_frame.h"
 #include "esphome/core/log.h"
 #include "esphome/core/hal.h"
 
@@ -214,11 +215,7 @@ void RpcChannel::on_tx_ctl_failed(int status) {
 }
 
 std::string RpcChannel::build_frame_(const std::string &method, const std::string &params) {
-  uint32_t id = this->next_id_++;
-  if (params.empty())
-    return str_sprintf("{\"id\":%u,\"method\":\"%s\",\"src\":\"shelly-app\"}", id, method.c_str());
-  return str_sprintf("{\"id\":%u,\"method\":\"%s\",\"params\":%s,\"src\":\"shelly-app\"}", id, method.c_str(),
-                     params.c_str());
+  return rpc_build_frame(this->next_id_++, method, params);
 }
 
 void RpcChannel::dispatch_response_(const std::string &json) {

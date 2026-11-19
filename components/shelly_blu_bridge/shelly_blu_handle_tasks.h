@@ -5,6 +5,7 @@
 // and sample read do). The name of the file is from the time they wrote through handles they discovered.
 
 #include "shelly_blu_task.h"
+#include "shelly_blu_uuids.h"
 
 namespace esphome {
 namespace switch_ {
@@ -19,9 +20,6 @@ namespace shelly_blu_bridge {
 // Characteristic UUIDs, 128 bit in NimBLE byte order (the full reverse of the text form).
 // Buzzer enable: dd78bf35-7680-484e-ad86-1bc1e7738e14, beacon mode: cb9e957e-952d-4761-a7e1-4416494a5bfa,
 // device time: d56a3410-115e-41d1-945b-3a7f189966a1.
-extern const uint8_t UUID_BUZZER_ENABLE_LE[16];
-extern const uint8_t UUID_BEACON_MODE_LE[16];
-extern const uint8_t UUID_DEVICE_TIME_LE[16];
 
 // One on/off setting of the device written to one characteristic (buzzer enable, beacon mode). The
 // device keeps no copy of the value: it asks the task, restores it from flash through restore() and

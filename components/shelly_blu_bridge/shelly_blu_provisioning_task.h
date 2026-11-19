@@ -13,6 +13,7 @@
 #include "esphome/core/hal.h"
 #include "shelly_blu_device.h"
 #include "shelly_blu_task.h"
+#include "shelly_blu_uuids.h"
 
 #include <cstdint>
 
@@ -96,10 +97,6 @@ struct ProvisioningProfile {
 
 // Human-readable phase name, for the narration and the diagnostics.
 const char *prov_phase_to_str(uint8_t phase);
-
-// Characteristics of the provisioning run (128 bit, little-endian NimBLE byte order).
-extern const uint8_t UUID_PASSKEY_LE[16];
-extern const uint8_t UUID_ENC_KEY_LE[16];
 
 // What the task needs from the device it belongs to.
 class ProvisioningHost {

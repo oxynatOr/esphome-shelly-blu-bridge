@@ -8,12 +8,6 @@ namespace shelly_blu_bridge {
 
 static const char *const TAG = "shelly_blu_btn";
 
-// 0ffb7104-860c-49ae-8989-1f946d5f6c03 and eb0fb41b-af4b-4724-a6f9-974f55aba81a, little-endian.
-const uint8_t UUID_PASSKEY_LE[16] = {0x03, 0x6c, 0x5f, 0x6d, 0x94, 0x1f, 0x89, 0x89,
-                                     0xae, 0x49, 0x0c, 0x86, 0x04, 0x71, 0xfb, 0x0f};
-const uint8_t UUID_ENC_KEY_LE[16] = {0x1a, 0xa8, 0xab, 0x55, 0x4f, 0x97, 0xf9, 0xa6,
-                                     0x24, 0x47, 0x4b, 0xaf, 0x1b, 0xb4, 0x0f, 0xeb};
-
 bool ProvisioningTask::has_any_button_activity_(const BtHomeData &data) {
   if (data.button_event_count == 0)
     return false;

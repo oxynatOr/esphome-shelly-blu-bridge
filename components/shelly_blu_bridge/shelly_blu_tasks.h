@@ -8,6 +8,7 @@
 // the connection). The task owns what happens once the link is up and when it goes down.
 
 #include "shelly_blu_task.h"
+#include "shelly_blu_uuids.h"
 
 namespace esphome {
 namespace text_sensor {

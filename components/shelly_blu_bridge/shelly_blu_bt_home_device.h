@@ -12,6 +12,7 @@
 #include "esphome/components/sensor/sensor.h"
 #include "esphome/components/text_sensor/text_sensor.h"
 #include "esphome/components/switch/switch.h"
+#include "button_state_cache.h"
 #include "shelly_blu_bridge.h"
 #include "shelly_blu_device_info_tasks.h"
 #include "shelly_blu_handle_tasks.h"
@@ -38,26 +39,6 @@ inline constexpr uint32_t ACTION_REMINDER_MS = 10000;
 // diagnostics that used to print raw integers.
 const char *prov_phase_to_str(uint8_t phase);
 const char *config_phase_to_str(uint8_t phase);
-
-// The NVS record of a device. v2 added remembered_passkey; load_state_cache_() drops any other version, so a
-// device coming from v1 simply re-reads its settings on the next device-info read.
-inline constexpr uint32_t BUTTON_STATE_CACHE_MAGIC = 0x53424231UL;
-inline constexpr uint8_t BUTTON_STATE_CACHE_VERSION = 2;
-inline constexpr uint8_t CACHE_FLAG_BUZZER_ENABLED = 0x01;
-inline constexpr uint8_t CACHE_FLAG_BEACON_ENABLED = 0x02;
-
-struct ButtonStateCache {
-  uint32_t magic;
-  uint8_t version;
-  uint8_t multiclick_speed;
-  uint8_t flags;
-  uint8_t max_clicks;
-  uint8_t status_byte;
-  uint8_t reserved[2];
-  // The passkey provisioning last wrote, which is the PIN the device expects from then on.
-  // Without this the user has to copy it into ble_passkey by hand or the next bond fails.
-  uint32_t remembered_passkey;
-};
 
 // BTHome button event 0x01: a single press. The base only needs this one (the press that releases a gate).
 inline constexpr uint8_t BUTTON_EVENT_PRESS = 0x01;
