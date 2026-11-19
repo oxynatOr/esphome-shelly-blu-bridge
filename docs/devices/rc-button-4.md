@@ -36,7 +36,7 @@ shelly_blu_rc_button_4:
 
     provisioning_button:
       name: "RC4 Start Provisioning"
-    read_button:
+    device_info_button:
       name: "RC4 Read Device Info"
 
     on_button_1_press:

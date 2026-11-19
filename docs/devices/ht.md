@@ -42,7 +42,7 @@ shelly_blu_ht:
       name: "Living Room Humidity Offset"
     read_offsets_button:
       name: "Living Room Read Offsets"
-    on_button_press:
+    on_press:
       then:
         - logger.log: "H&T button press"
 ```
@@ -88,7 +88,7 @@ both read/write, default 0, from the Shelly BLU API documentation).
 - A change needs a connection. The H&T is reachable after a press on its button and at each of its 60 s beacons, so the bridge
   asks for a press and connects on whichever comes first. It writes the value, reads **both** offsets back and publishes what
   the device reports. A rejected or missed change therefore shows up as the old value.
-- `read_offsets_button` reads both offsets without changing anything. `read_button` (Read Device Info) does that too and in
+- `read_offsets_button` reads both offsets without changing anything. `device_info_button` (Read Device Info) does that too and in
   addition logs firmware, bootloader MAC, device time and whether the key on the device is the one the bridge holds, and updates
   `firmware_version`. Both buttons only need a press on the device or its next beacon.
 - Until the first read or write both numbers are *unknown*.

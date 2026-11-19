@@ -2,7 +2,7 @@
 
 [← Back to the README](../../README.md) · [All devices](../../README.md#supported-devices)
 
-> **Status:** ✅ pairing, provisioning, key read-back, `read_button` and the encrypted events `press`, `double_press`, `triple_press`, `long_press` and `hold` on all four buttons confirmed on hardware (2026-11-15). `long_double_press` is confirmed on button 1; `long_double_press` on the other buttons and `long_triple_press` are not yet seen · Global pair button: yes (the device advertises the pairing-mode flag).
+> **Status:** ✅ pairing, provisioning, key read-back, `device_info_button` and the encrypted events `press`, `double_press`, `triple_press`, `long_press` and `hold` on all four buttons confirmed on hardware (2026-11-15). `long_double_press` is confirmed on button 1; `long_double_press` on the other buttons and `long_triple_press` are not yet seen · Global pair button: yes (the device advertises the pairing-mode flag).
 
 ## Features
 
@@ -39,7 +39,7 @@ shelly_blu_wall_switch_4:
 
     provisioning_button:
       name: "WS4 Start Provisioning"
-    read_button:
+    device_info_button:
       name: "WS4 Read Device Info"
     # Experimental, see above: the device may not have the characteristic.
     # locate_button:
@@ -74,4 +74,4 @@ no button events (what it queued is sent in one frame afterwards), and its LED b
 
 So a long triple press (`long_triple_press`) collides with Find & Bind and is hard to trigger on purpose; it was not seen on hardware. Wait a minute and the device is back to normal.
 
-Buttons 1 and 3 are the top row, 2 and 4 the bottom row. `read_button` reads by UUID (the button family's fixed handles return other characteristics on this model): after a short press it logs firmware, bootloader MAC, device time, the beacon flag and whether the key on the device matches the stored one (the key itself is never printed).
+Buttons 1 and 3 are the top row, 2 and 4 the bottom row. `device_info_button` reads by UUID (the button family's fixed handles return other characteristics on this model): after a short press it logs firmware, bootloader MAC, device time, the beacon flag and whether the key on the device matches the stored one (the key itself is never printed).

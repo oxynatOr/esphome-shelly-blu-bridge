@@ -42,11 +42,6 @@ shelly_blu_button1:
       name: "Firmware"
       device_id: ${slug}_device
 
-    # Cycles through 800 -> 550 -> 300 -> 150 -> 90 -> 55 ms. Press the device button
-    # within a few seconds afterwards to write the new setting.
-    multiclick_button:
-      name: "Cycle Multiclick Speed"
-      device_id: ${slug}_device
     buzzer_switch:
       name: "Buzzer"
       device_id: ${slug}_device

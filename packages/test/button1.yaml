@@ -38,9 +38,6 @@ shelly_blu_button1:
     device_info_button:
       name: "Read Info"
       device_id: ${slug}_device
-    multiclick_button:
-      name: "Cycle Multiclick Speed"
-      device_id: ${slug}_device
     multiclick_select:
       name: "Multiclick Speed"
       device_id: ${slug}_device

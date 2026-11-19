@@ -37,11 +37,8 @@ shelly_blu_button_tough_1:
     bindkey_log_button:
       name: "Bindkey to log"
       device_id: ${slug}_device
-    read_button:
+    device_info_button:
       name: "Read Info"
-      device_id: ${slug}_device
-    multiclick_button:
-      name: "Cycle Multiclick Speed"
       device_id: ${slug}_device
     multiclick_select:
       name: "Multiclick Speed"

@@ -126,6 +126,11 @@ if [ "$STAGE" = config ] || [ "$STAGE" = all ]; then
   done
 fi
 
+# Options of earlier versions still validate, and each one says what replaced it.
+if [ "$STAGE" = config ] || [ "$STAGE" = all ]; then
+  run_step "config:legacy_keys" sh tests/legacy/check.sh
+fi
+
 if [ "$STAGE" = compile ] || [ "$STAGE" = all ]; then
   if [ "$ALL_EXAMPLES" = 1 ]; then
     targets=$(example_list)

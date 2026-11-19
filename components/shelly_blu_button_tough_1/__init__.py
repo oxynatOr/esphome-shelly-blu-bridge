@@ -70,13 +70,11 @@ CONF_FIRMWARE_VERSION = "firmware_version"
 CONF_MODEL_NUMBER = "model_number"
 CONF_BOOTLOADER_MAC = "bootloader_mac"
 CONF_MULTICLICK_SPEED = "multiclick_speed"
-CONF_MULTICLICK_SPEED_SENSOR = "multiclick_speed_sensor"
 CONF_MAX_CLICKS = "max_clicks"
 CONF_STATUS = "status"
 CONF_FACTORY_RESET_BUTTON = "factory_reset_button"
 CONF_BTHOME_SAMPLE_BUTTON = "bthome_sample_button"
 CONF_BUZZER_LEVEL_BUTTON = "buzzer_level_button"
-CONF_READ_BUTTON = "read_button"
 CONF_DEVICE_INFO_BUTTON = "device_info_button"
 CONF_DYNAMIC_KEY_ROTATION = "dynamic_key_rotation"
 CONF_MULTICLICK_BUTTON = "multiclick_button"
@@ -100,6 +98,7 @@ CONFIG_SCHEMA = cv.Schema(
         cv.Required(CONF_MAC_ADDRESS): cv.mac_address,
         cv.Optional(CONF_ENCRYPTION_KEY): validate_encryption_key,
         cv.Optional(CONF_PASSKEY): cv.int_range(min=0, max=999999),
+        cv.Optional(common.CONF_BLE_PASSKEY): cv.int_range(min=0, max=999999),
         cv.Optional(CONF_DYNAMIC_KEY_ROTATION, default=False): cv.boolean,
         cv.Optional(CONF_MULTICLICK_BUTTON): button.button_schema(
             ShellyBluButtonMulticlickButton,
@@ -165,10 +164,6 @@ CONFIG_SCHEMA = cv.Schema(
             entity_category="diagnostic",
             icon="mdi:timer-outline",
         ),
-        cv.Optional(CONF_MULTICLICK_SPEED_SENSOR): text_sensor.text_sensor_schema(
-            entity_category="diagnostic",
-            icon="mdi:timer-outline",
-        ),
         cv.Optional(CONF_MAX_CLICKS): text_sensor.text_sensor_schema(
             entity_category="diagnostic",
             icon="mdi:gesture-tap",
@@ -188,10 +183,6 @@ CONFIG_SCHEMA = cv.Schema(
         cv.Optional(CONF_BUZZER_LEVEL_BUTTON): button.button_schema(
             ShellyBluButtonToughBuzzerLevelButton,
             icon="mdi:volume-medium",
-        ).extend(cv.COMPONENT_SCHEMA),
-        cv.Optional(CONF_READ_BUTTON): button.button_schema(
-            ShellyBluButtonToughReadButton,
-            icon="mdi:information-outline",
         ).extend(cv.COMPONENT_SCHEMA),
         cv.Optional(CONF_DEVICE_INFO_BUTTON): button.button_schema(
             ShellyBluButtonToughReadButton,
@@ -215,12 +206,10 @@ CONFIG_SCHEMA = cv.Schema(
     }
 ).extend(cv.COMPONENT_SCHEMA)
 CONFIG_SCHEMA = CONFIG_SCHEMA.extend(shared.PAIRING_TRIGGER_SCHEMA)
-# read_button/device_info_button and multiclick_speed/multiclick_speed_sensor are aliases of each other; to_code
-# took one and silently dropped the other when both were set.
 CONFIG_SCHEMA = cv.All(
+    common.migrate_legacy_options(),
     CONFIG_SCHEMA,
-    cv.has_at_most_one_key(CONF_READ_BUTTON, CONF_DEVICE_INFO_BUTTON),
-    cv.has_at_most_one_key(CONF_MULTICLICK_SPEED, CONF_MULTICLICK_SPEED_SENSOR),
+    common.warn_deprecated_multiclick_button,
     shared.validate_distinct_passkeys,
 )
 
@@ -229,7 +218,7 @@ async def to_code(config):
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
 
-    await common.configure_device(config, var)
+    await common.configure_device(config, var, shared.FACTORY_BLE_PASSKEY["SBBT-002C"])
     cg.add(var.set_dynamic_key_rotation(config[CONF_DYNAMIC_KEY_ROTATION]))
 
     await shared.register_optional_button(config, CONF_MULTICLICK_BUTTON, var)
@@ -271,12 +260,9 @@ async def to_code(config):
         config, CONF_BOOTLOADER_MAC, var.set_bootloader_mac_sensor
     )
 
-    if CONF_MULTICLICK_SPEED in config:
-        s = await text_sensor.new_text_sensor(config[CONF_MULTICLICK_SPEED])
-        cg.add(var.set_multiclick_speed_sensor(s))
-    elif CONF_MULTICLICK_SPEED_SENSOR in config:
-        s = await text_sensor.new_text_sensor(config[CONF_MULTICLICK_SPEED_SENSOR])
-        cg.add(var.set_multiclick_speed_sensor(s))
+    await shared.register_optional_text_sensor(
+        config, CONF_MULTICLICK_SPEED, var.set_multiclick_speed_sensor
+    )
 
     await shared.register_optional_text_sensor(
         config, CONF_MAX_CLICKS, var.set_max_clicks_sensor
@@ -289,8 +275,7 @@ async def to_code(config):
     await shared.register_optional_button(config, CONF_BTHOME_SAMPLE_BUTTON, var)
     await shared.register_optional_button(config, CONF_BUZZER_LEVEL_BUTTON, var)
 
-    read_cfg_key = CONF_READ_BUTTON if CONF_READ_BUTTON in config else CONF_DEVICE_INFO_BUTTON
-    await shared.register_optional_button(config, read_cfg_key, var)
+    await shared.register_optional_button(config, CONF_DEVICE_INFO_BUTTON, var)
 
     for conf_key, trigger_class in [
         (CONF_ON_PRESS, ShellyBluButtonToughPressTrigger),

@@ -106,8 +106,6 @@ shelly_blu_button1:
     provisioning_button: { name: "B1 Start provisioning" }
     bindkey_log_button: { name: "B1 Bindkey to log" }
     provisioning_status: { name: "B1 Provisioning status" }
-    # Settings of the device
-    multiclick_button: { name: "B1 Cycle multiclick speed" }
     multiclick_select: { name: "B1 Multiclick speed" }
     multiclick_speed: { name: "B1 Multiclick speed text" }
     buzzer_switch: { name: "B1 Buzzer" }
@@ -157,14 +155,12 @@ shelly_blu_button_tough_1:
     provisioning_button: { name: "Tough Start provisioning" }
     bindkey_log_button: { name: "Tough Bindkey to log" }
     provisioning_status: { name: "Tough Provisioning status" }
-    multiclick_button: { name: "Tough Cycle multiclick speed" }
     multiclick_select: { name: "Tough Multiclick speed" }
     buzzer_switch: { name: "Tough Buzzer" }
     beacon_switch: { name: "Tough Beacon mode" }
     locate_button: { name: "Tough Locate" }
     time_sync_button: { name: "Tough Sync time" }
-    # read_button and device_info_button are the same thing: set only one of them.
-    read_button: { name: "Tough Read info" }
+    device_info_button: { name: "Tough Read info" }
     factory_reset_button: { name: "Tough Factory reset" }
     bthome_sample_button: { name: "Tough BTHome sample button" }
     buzzer_level_button: { name: "Tough Buzzer level" }
@@ -173,7 +169,6 @@ shelly_blu_button_tough_1:
     firmware_version: { name: "Tough Firmware" }
     model_number: { name: "Tough Model" }
     bootloader_mac: { name: "Tough Bootloader MAC" }
-    # multiclick_speed and multiclick_speed_sensor are the same thing as well: set only one.
     multiclick_speed: { name: "Tough Multiclick speed text" }
     max_clicks: { name: "Tough Max clicks" }
     status: { name: "Tough Status byte" }
@@ -208,14 +203,14 @@ shelly_blu_door_window:
     provisioning_button: { name: "DW Start provisioning" }
     bindkey_log_button: { name: "DW Bindkey to log" }
     provisioning_status: { name: "DW Provisioning status" }
-    read_button: { name: "DW Read info" }
+    device_info_button: { name: "DW Read info" }
     beacon_switch: { name: "DW Beacon mode" }
     factory_reset_button: { name: "DW Factory reset" }
     bthome_sample_button: { name: "DW BTHome sample button" }
     bthome_sample: { name: "DW BTHome sample" }
-    on_button_press:
+    on_press:
       - logger.log: "DW press"
-    on_button_hold:
+    on_hold:
       - logger.log: "DW hold"
 
 # ============================================================================================
@@ -231,7 +226,7 @@ shelly_blu_ht:
     humidity: { name: "HT Humidity" }
     temperature_offset: { name: "HT Temperature offset" }   # written to the device (-10 .. 10 degC)
     humidity_offset: { name: "HT Humidity offset" }         # written to the device (-20 .. 20 %)
-    read_button: { name: "HT Read info" }
+    device_info_button: { name: "HT Read info" }
     read_offsets_button: { name: "HT Read offsets" }
     timeout: 5min                       # no frame for this long: values unknown, connectivity off (0 = never)
     connectivity: { name: "HT Online" }
@@ -245,9 +240,9 @@ shelly_blu_ht:
     factory_reset_button: { name: "HT Factory reset" }
     bthome_sample_button: { name: "HT BTHome sample button" }
     bthome_sample: { name: "HT BTHome sample" }
-    on_button_press:
+    on_press:
       - logger.log: "HT press"
-    on_button_hold:
+    on_hold:
       - logger.log: "HT hold"
 
 # ============================================================================================
@@ -262,7 +257,7 @@ shelly_blu_rc_button_4:
     provisioning_button: { name: "RC4 Start provisioning" }
     bindkey_log_button: { name: "RC4 Bindkey to log" }
     provisioning_status: { name: "RC4 Provisioning status" }
-    read_button: { name: "RC4 Read info" }
+    device_info_button: { name: "RC4 Read info" }
     locate_button: { name: "RC4 Locate" }
     beacon_switch: { name: "RC4 Beacon mode" }
     factory_reset_button: { name: "RC4 Factory reset" }
@@ -296,7 +291,7 @@ shelly_blu_remote_control_zb:
     ble_passkey: 526527
     provisioning_button: { name: "ZB Start provisioning" }
     provisioning_status: { name: "ZB Provisioning status" }
-    read_button: { name: "ZB Read info" }
+    device_info_button: { name: "ZB Read info" }
     locate_button: { name: "ZB Locate" }
     beacon_switch: { name: "ZB Beacon mode" }
     factory_reset_button: { name: "ZB Factory reset" }
@@ -329,7 +324,7 @@ shelly_blu_wall_switch_4:
     provisioning_button: { name: "WS4 Start provisioning" }
     bindkey_log_button: { name: "WS4 Bindkey to log" }
     provisioning_status: { name: "WS4 Provisioning status" }
-    read_button: { name: "WS4 Read info" }
+    device_info_button: { name: "WS4 Read info" }
     beacon_switch: { name: "WS4 Beacon mode" }
     factory_reset_button: { name: "WS4 Factory reset" }
     bthome_sample_button: { name: "WS4 BTHome sample button" }

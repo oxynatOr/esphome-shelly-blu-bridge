@@ -32,7 +32,7 @@ shelly_blu_remote_control_zb:
     provisioning_button:
       name: "Start Provisioning"
       device_id: ${slug}_device
-    read_button:
+    device_info_button:
       name: "Read Info"
       device_id: ${slug}_device
     locate_button:

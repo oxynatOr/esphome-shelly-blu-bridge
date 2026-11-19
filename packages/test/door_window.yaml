@@ -35,7 +35,7 @@ shelly_blu_door_window:
     bindkey_log_button:
       name: "Bindkey to log"
       device_id: ${slug}_device
-    read_button:
+    device_info_button:
       name: "Read Info"
       device_id: ${slug}_device
     beacon_switch:
@@ -78,9 +78,9 @@ shelly_blu_door_window:
       device_id: ${slug}_device
 
     # --- Events (log lines, so a press shows up in the log) ---
-    on_button_press:
+    on_press:
       then:
         - logger.log: "press"
-    on_button_hold:
+    on_hold:
       then:
         - logger.log: "hold"

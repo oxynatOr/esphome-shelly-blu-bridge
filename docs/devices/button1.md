@@ -36,26 +36,17 @@ shelly_blu_button1:
     battery:
       name: "Button Battery"
     
-    # Optional: Cycle button to change multiclick speed (0→1→2→3→4→5→0)
-    multiclick_button:
-      name: "Cycle Multiclick Speed"
+    # Optional: pick the multiclick speed directly (800 ms ... 55 ms)
+    multiclick_select:
+      name: "Multiclick Speed"
     
     # Optional: Button press events
     on_press:
       then:
         - logger.log: "Button pressed!"
-
-# Optional: Direct speed selection buttons
-button:
-  - platform: template
-    name: "Set Speed 0 (800ms)"
-    on_press:
-      - lambda: "id(my_button)->set_multiclick_speed(0);"
-  - platform: template
-    name: "Set Speed 3 (150ms)"
-    on_press:
-      - lambda: "id(my_button)->set_multiclick_speed(3);"
 ```
+
+`ble_passkey` is only needed when the PIN the device bonds with is neither the factory one nor the one the bridge remembers from the last provisioning (a device reset by hand, a passkey set through the Shelly app).
 
 See [`examples/`](../../examples/) for complete configurations.
 

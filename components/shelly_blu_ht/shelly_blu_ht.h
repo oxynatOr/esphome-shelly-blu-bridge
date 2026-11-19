@@ -27,7 +27,6 @@ class ShellyBluHt : public shelly_blu_bridge::ShellyBluBtHomeDevice {
   void setup() override;
   void on_bthome_data(const shelly_blu_bridge::BtHomeData &data) override;
 
-  void set_ble_pairing_passkey(uint32_t p) { this->set_ble_passkey(p); }
 
   // The official app does every step after the bond on an ENCRYPTED link: it sends LE Start
   // Encryption 30-70 ms after connecting, and writes the passkey only after that (capture,

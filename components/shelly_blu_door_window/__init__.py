@@ -22,14 +22,14 @@ ShellyBluDoorWindowEventTrigger = shelly_blu_door_window_ns.class_(
 CONF_WINDOW = "window"
 CONF_ILLUMINANCE = "illuminance"
 CONF_ROTATION = "rotation"
-CONF_ON_BUTTON_PRESS = "on_button_press"
-CONF_ON_BUTTON_HOLD = "on_button_hold"
+CONF_ON_PRESS = "on_press"
+CONF_ON_HOLD = "on_hold"
 
 # BTHome 0x3A event codes. Hold is 0x80 from FW 1.0.20 on and 0xFE before that; the
 # component maps both onto the hold trigger (SPEC section 4).
 EVENT_CODE_BY_KEY = {
-    CONF_ON_BUTTON_PRESS: 0x01,
-    CONF_ON_BUTTON_HOLD: 0x80,
+    CONF_ON_PRESS: 0x01,
+    CONF_ON_HOLD: 0x80,
 }
 
 # The PIN this model expects for bonding while it is still unencrypted. Taken from
@@ -61,7 +61,11 @@ schema = {
 }
 common.add_event_schema(schema, EVENT_CODE_BY_KEY, ShellyBluDoorWindowEventTrigger)
 
-CONFIG_SCHEMA = common.finish_schema(schema)
+# The single-button models name their events like the Button1 (on_press, on_hold); the multi-button ones keep
+# on_button_<n>_<event>.
+CONFIG_SCHEMA = common.finish_schema(
+    schema, renames={"on_button_press": CONF_ON_PRESS, "on_button_hold": CONF_ON_HOLD}
+)
 
 
 async def to_code(config):

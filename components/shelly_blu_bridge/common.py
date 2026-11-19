@@ -9,11 +9,13 @@ register things in the order the device components always did. A change of order
 diff of the generated main.cpp (docker/check.sh gen / compare).
 """
 
+import logging
+
 import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome import automation
 from esphome.components import button, sensor, switch, text_sensor
-from esphome.const import CONF_ID, CONF_NAME, CONF_TRIGGER_ID, ICON_BLUETOOTH
+from esphome.const import CONF_ID, CONF_TRIGGER_ID, ICON_BLUETOOTH
 
 from . import get_global_passkey, shared
 
@@ -29,7 +31,7 @@ CONF_MIC_FAILURES = "mic_failures"
 CONF_COUNTER = "counter"
 CONF_PROVISIONING_STATUS = "provisioning_status"
 CONF_PROVISIONING_BUTTON = "provisioning_button"
-CONF_READ_BUTTON = "read_button"
+CONF_DEVICE_INFO_BUTTON = "device_info_button"
 CONF_LOCATE_BUTTON = "locate_button"
 CONF_BEACON_SWITCH = "beacon_switch"
 CONF_FACTORY_RESET_BUTTON = "factory_reset_button"
@@ -46,13 +48,55 @@ DEFAULT_PASSKEY = 123456
 shelly_blu_ns = shared.shelly_blu_ns
 ShellyBluBridge = shelly_blu_ns.class_("ShellyBluBridge", cg.Component)
 
+_LOGGER = logging.getLogger(__name__)
+
+# Options of earlier versions, and what they are called now. Every device component migrates these before it
+# validates, so an old YAML keeps working and says what to change. Remove this table (and the validator below)
+# once the deprecation window has passed.
+LEGACY_RENAMES = {
+    "read_button": CONF_DEVICE_INFO_BUTTON,
+    "multiclick_speed_sensor": "multiclick_speed",
+}
+# Accepted by the schemas of earlier versions and never used by anything.
+LEGACY_DEAD_OPTIONS = ("name",)
+
+
+def migrate_legacy_options(renames=None):
+    """Validator, run before the schema: renames old option names to the current ones (a warning says which)
+    and drops options that never did anything. `renames` adds the ones only one model had."""
+    table = {**LEGACY_RENAMES, **(renames or {})}
+
+    def validator(config):
+        for old, new in table.items():
+            if old not in config:
+                continue
+            if new in config:
+                raise cv.Invalid(f"'{old}' was renamed to '{new}': set only '{new}'")
+            _LOGGER.warning("'%s' is deprecated and will be removed: use '%s' instead", old, new)
+            config[new] = config.pop(old)
+        for dead in LEGACY_DEAD_OPTIONS:
+            if dead in config:
+                _LOGGER.warning("'%s' has no effect and will be removed from the schema: delete it", dead)
+                config.pop(dead)
+        return config
+
+    return validator
+
+
+def warn_deprecated_multiclick_button(config):
+    """The cycle button steps through the speeds one press at a time; the select picks one directly."""
+    if "multiclick_button" in config:
+        _LOGGER.warning(
+            "'multiclick_button' (cycles the speed) is deprecated: use 'multiclick_select' to pick the speed directly"
+        )
+    return config
+
 
 # --- Schema pieces -----------------------------------------------------------------------
 def device_schema(device_cls):
     """The options every device has: id, name, bridge, MAC, key and the two passkeys."""
     return {
         cv.GenerateID(): cv.declare_id(device_cls),
-        cv.Optional(CONF_NAME): cv.string,
         cv.Required(CONF_BRIDGE_ID): cv.use_id(ShellyBluBridge),
         cv.Required(CONF_MAC_ADDRESS): cv.mac_address,
         cv.Optional(CONF_ENCRYPTION_KEY): shared.validate_encryption_key,
@@ -114,9 +158,9 @@ def _button(cls, icon):
     return button.button_schema(cls, icon=icon).extend(cv.COMPONENT_SCHEMA)
 
 
-def standard_entities_schema(*, read_button=True, locate=False, beacon=True, bindkey_log=True):
+def standard_entities_schema(*, device_info_button=True, locate=False, beacon=True, bindkey_log=True):
     """Provisioning, bindkey log, read, locate, beacon, factory reset, sample: the entities the
-    models share. Pass read_button=False when the model brings its own read button."""
+    models share. Pass device_info_button=False when the model brings its own device info button."""
     s = {
         cv.Optional(CONF_PROVISIONING_BUTTON): _button(
             shared.ShellyBluButtonProvisioningButton, ICON_BLUETOOTH
@@ -125,8 +169,8 @@ def standard_entities_schema(*, read_button=True, locate=False, beacon=True, bin
     if bindkey_log:
         # Writes the stored bindkey to the log on request, without connecting to the device.
         s[cv.Optional(CONF_BINDKEY_LOG_BUTTON)] = shared.bindkey_log_button_schema()
-    if read_button:
-        s[cv.Optional(CONF_READ_BUTTON)] = _button(
+    if device_info_button:
+        s[cv.Optional(CONF_DEVICE_INFO_BUTTON)] = _button(
             shared.ShellyBluButtonDeviceInfoButton, "mdi:information-outline"
         )
     if locate:
@@ -148,9 +192,11 @@ def standard_entities_schema(*, read_button=True, locate=False, beacon=True, bin
     return s
 
 
-def finish_schema(schema):
-    """Turn the option dict into the component's CONFIG_SCHEMA."""
+def finish_schema(schema, renames=None):
+    """Turn the option dict into the component's CONFIG_SCHEMA. `renames`: old option names only this model
+    had (see LEGACY_RENAMES)."""
     return cv.All(
+        migrate_legacy_options(renames),
         cv.Schema(schema)
         .extend(cv.COMPONENT_SCHEMA)
         .extend(shared.PAIRING_TRIGGER_SCHEMA),
@@ -216,22 +262,22 @@ async def configure_device(config, var, default_ble_passkey=None):
     # Explicit beats remembered beats factory default. The flag exists because at runtime an
     # explicitly written ble_passkey and an applied schema default look identical, and only the former
     # may outrank what provisioning remembered.
-    if default_ble_passkey is not None:  # the Button1 and the Tough have no ble_passkey option
+    if default_ble_passkey is not None:
         cg.add(var.set_ble_pairing_passkey(config.get(CONF_BLE_PASSKEY, default_ble_passkey)))
         cg.add(var.set_ble_passkey_pinned(CONF_BLE_PASSKEY in config))
 
 
-async def register_standard_entities(config, var, *, read_button=True, before_status=None):
+async def register_standard_entities(config, var, *, device_info_button=True, before_status=None):
     """Register what standard_entities_schema() declared, in the order the models always did.
 
-    read_button=False leaves the read button to a model that brings its own (the H&T).
+    device_info_button=False leaves the device info button to a model that brings its own (the H&T).
     before_status is an optional coroutine function (config, var) for an entity that sits between the
     beacon switch and the provisioning status (the multiclick select of the RC Button 4).
     """
     await shared.register_optional_button(config, CONF_PROVISIONING_BUTTON, var)
     await shared.register_optional_button(config, CONF_BINDKEY_LOG_BUTTON, var)
-    if read_button:
-        await shared.register_optional_button(config, CONF_READ_BUTTON, var)
+    if device_info_button:
+        await shared.register_optional_button(config, CONF_DEVICE_INFO_BUTTON, var)
     await shared.register_optional_button(config, CONF_LOCATE_BUTTON, var)
     await shared.register_optional_button(config, CONF_FACTORY_RESET_BUTTON, var)
     await shared.register_optional_button(config, CONF_BTHOME_SAMPLE_BUTTON, var)

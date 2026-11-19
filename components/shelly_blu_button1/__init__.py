@@ -15,7 +15,7 @@ from esphome.components.shelly_blu_bridge.shared import (
     ShellyBluButtonTimeSyncButton,
     ShellyBluButtonDeviceInfoButton,
 )
-from esphome.const import CONF_ID, CONF_NAME, CONF_TRIGGER_ID, ICON_BLUETOOTH, ENTITY_CATEGORY_DIAGNOSTIC
+from esphome.const import CONF_ID, CONF_TRIGGER_ID, ICON_BLUETOOTH, ENTITY_CATEGORY_DIAGNOSTIC
 
 # ---------------------------------------------------------------------------
 # Shelly BLU Button1 (SBBT-002C) — ESPHome component
@@ -115,11 +115,11 @@ def validate_legacy_options(config):
 
 
 CONFIG_SCHEMA = cv.All(
+    common.migrate_legacy_options(),
     validate_legacy_options,
     cv.Schema(
         {
             cv.GenerateID(): cv.declare_id(ShellyBluButton),
-            cv.Optional(CONF_NAME): cv.string,
 
         cv.Required(CONF_BRIDGE_ID): cv.use_id(ShellyBluBridge),
 
@@ -136,6 +136,10 @@ CONFIG_SCHEMA = cv.All(
         # Writing this activates BTHome encryption and causes the device to generate
         # a new AES key, which is then read back automatically.
         cv.Optional(CONF_PASSKEY): cv.int_range(min=0, max=999999),
+
+        # The PIN the device uses for bonding right now. Only needed when it is not the factory PIN and the
+        # bridge does not remember it (a device reset by hand, a passkey set through the Shelly app).
+        cv.Optional(common.CONF_BLE_PASSKEY): cv.int_range(min=0, max=999999),
 
         # HA button that triggers the one-time provisioning sequence.
         # Press it while the BLU Button is in pairing mode (hold physical button >10 s).
@@ -276,7 +280,9 @@ CONFIG_SCHEMA = cv.All(
         }
     ).extend(cv.COMPONENT_SCHEMA).extend(shared.PAIRING_TRIGGER_SCHEMA)
 )
-CONFIG_SCHEMA = cv.All(CONFIG_SCHEMA, shared.validate_distinct_passkeys)
+CONFIG_SCHEMA = cv.All(
+    CONFIG_SCHEMA, common.warn_deprecated_multiclick_button, shared.validate_distinct_passkeys
+)
 
 # ---------------------------------------------------------------------------
 # Code generation
@@ -285,7 +291,7 @@ async def to_code(config):
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
 
-    await common.configure_device(config, var)
+    await common.configure_device(config, var, shared.FACTORY_BLE_PASSKEY["SBBT-002C"])
 
     # Optional UI entities (shared wiring helpers)
     await shared.register_optional_button(config, CONF_PROVISIONING_BUTTON, var)

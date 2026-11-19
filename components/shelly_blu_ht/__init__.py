@@ -31,14 +31,14 @@ CONF_HUMIDITY_OFFSET = "humidity_offset"
 CONF_READ_OFFSETS_BUTTON = "read_offsets_button"
 CONF_CONNECTIVITY = "connectivity"
 CONF_TIMEOUT = "timeout"
-CONF_ON_BUTTON_PRESS = "on_button_press"
-CONF_ON_BUTTON_HOLD = "on_button_hold"
+CONF_ON_PRESS = "on_press"
+CONF_ON_HOLD = "on_hold"
 
 # BTHome 0x3A event codes. Hold is 0x80 from FW 1.0.20 on and 0xFE before that; the
 # component maps both onto the hold trigger (SPEC section 4).
 EVENT_CODE_BY_KEY = {
-    CONF_ON_BUTTON_PRESS: 0x01,
-    CONF_ON_BUTTON_HOLD: 0x80,
+    CONF_ON_PRESS: 0x01,
+    CONF_ON_HOLD: 0x80,
 }
 
 # The PIN this model expects for bonding while it is still unencrypted. Taken from
@@ -71,8 +71,8 @@ schema = {
         icon="mdi:water-percent",
         entity_category="config",
     ),
-    # The H&T reads its info by UUID, so it has its own read button instead of the shared one.
-    cv.Optional(common.CONF_READ_BUTTON): button.button_schema(
+    # The H&T reads its info by UUID, so it has its own device info button instead of the shared one.
+    cv.Optional(common.CONF_DEVICE_INFO_BUTTON): button.button_schema(
         ShellyBluHtReadInfoButton,
         icon="mdi:information-outline",
         entity_category="diagnostic",
@@ -91,18 +91,22 @@ schema = {
     cv.Optional(common.CONF_FIRMWARE_VERSION): common.firmware_version_schema(),
     cv.Optional(common.CONF_MIC_FAILURES): common.mic_failures_schema(),
     cv.Optional(common.CONF_COUNTER): common.counter_schema(),
-    **common.standard_entities_schema(read_button=False, beacon=False),
+    **common.standard_entities_schema(device_info_button=False, beacon=False),
 }
 common.add_event_schema(schema, EVENT_CODE_BY_KEY, ShellyBluHtEventTrigger)
 
-CONFIG_SCHEMA = common.finish_schema(schema)
+# The single-button models name their events like the Button1 (on_press, on_hold); the multi-button ones keep
+# on_button_<n>_<event>.
+CONFIG_SCHEMA = common.finish_schema(
+    schema, renames={"on_button_press": CONF_ON_PRESS, "on_button_hold": CONF_ON_HOLD}
+)
 
 
 async def to_code(config):
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
     await common.configure_device(config, var, DEFAULT_BLE_PASSKEY)
-    await common.register_standard_entities(config, var, read_button=False)
+    await common.register_standard_entities(config, var, device_info_button=False)
     await shared.register_optional_text_sensor(
         config, common.CONF_FIRMWARE_VERSION, var.set_firmware_version_sensor
     )
@@ -122,8 +126,8 @@ async def to_code(config):
         conn = await binary_sensor.new_binary_sensor(config[CONF_CONNECTIVITY])
         cg.add(var.set_connectivity_sensor(conn))
 
-    if common.CONF_READ_BUTTON in config:
-        await button.new_button(config[common.CONF_READ_BUTTON], var)
+    if common.CONF_DEVICE_INFO_BUTTON in config:
+        await button.new_button(config[common.CONF_DEVICE_INFO_BUTTON], var)
     if CONF_READ_OFFSETS_BUTTON in config:
         await button.new_button(config[CONF_READ_OFFSETS_BUTTON], var)
 

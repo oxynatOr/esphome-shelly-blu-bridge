@@ -1,0 +1,69 @@
+# The option names of earlier versions. They must still validate (each with a deprecation warning), so a YAML
+# from before the harmonisation keeps working. docker/run-checks.sh runs `esphome config` on this file and
+# checks that the warnings are there. Delete this file together with common.LEGACY_RENAMES.
+
+substitutions:
+  devicename: "shelly-blu-legacy"
+  friendly_name: Shelly BLU Legacy
+  timezone: Europe/Berlin
+
+external_components:
+  - source: github://oxynatOr/esphome-shelly-blu-bridge@main
+    components:
+      - shelly_blu_bridge
+      - shelly_blu_button1
+      - shelly_blu_button_tough_1
+      - shelly_blu_door_window
+      - shelly_blu_ht
+      - shelly_blu_rc_button_4
+
+packages:
+  board: !include ../../boards/esp32-c5-devkitc1.yaml
+  base: !include ../../packages/base.yaml
+  time: !include ../../packages/time.yaml
+
+shelly_blu_bridge:
+  id: ble_bridge
+  pair_button:
+    id: shelly_blu_pair_button
+    name: "Pair a Shelly BLU device"
+
+shelly_blu_door_window:
+  - id: dw
+    name: "never did anything"
+    bridge_id: ble_bridge
+    mac_address: "AA:BB:CC:00:00:01"
+    read_button: { name: "DW Read info" }
+    on_button_press:
+      - logger.log: "press"
+    on_button_hold:
+      - logger.log: "hold"
+
+shelly_blu_ht:
+  - id: ht
+    bridge_id: ble_bridge
+    mac_address: "AA:BB:CC:00:00:02"
+    read_button: { name: "HT Read info" }
+    on_button_press:
+      - logger.log: "press"
+
+shelly_blu_button1:
+  - id: b1
+    name: "never did anything"
+    bridge_id: ble_bridge
+    mac_address: "AA:BB:CC:00:00:03"
+    read_button: { name: "B1 Read info" }
+    multiclick_button: { name: "B1 Cycle multiclick speed" }
+
+shelly_blu_button_tough_1:
+  - id: tough
+    bridge_id: ble_bridge
+    mac_address: "AA:BB:CC:00:00:04"
+    read_button: { name: "Tough Read info" }
+    multiclick_speed_sensor: { name: "Tough Multiclick speed text" }
+
+shelly_blu_rc_button_4:
+  - id: rc4
+    bridge_id: ble_bridge
+    mac_address: "AA:BB:CC:00:00:05"
+    read_button: { name: "RC4 Read info" }

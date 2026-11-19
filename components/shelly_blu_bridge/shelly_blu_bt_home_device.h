@@ -161,6 +161,8 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   // devices (526527 factory default, or whatever bthome_passkey is set to after provisioning).
   // Only set this if your device uses a different passkey for BLE bonding.
   void set_ble_passkey(uint32_t p) { ble_passkey_ = p; }
+  // The name the generated code uses (common.configure_device), the same on every model.
+  void set_ble_pairing_passkey(uint32_t p) { this->set_ble_passkey(p); }
   // BLE passkey = bthome_passkey unless overridden via set_ble_passkey().
   // Which PIN the device expects for a new bond, most specific source first:
   //   1. ble_passkey spelled out in the YAML — the escape hatch when the remembered value

@@ -95,7 +95,7 @@ shelly_blu_ht:
       device_id: ${slug}_device
     # Reads firmware, bootloader MAC, whether the key on the device is the one the bridge holds, device
     # time and both offsets in one go (needs a press on the device button or its next 60 s beacon).
-    read_button:
+    device_info_button:
       name: "Read Device Info"
       device_id: ${slug}_device
 
@@ -103,10 +103,10 @@ shelly_blu_ht:
       name: "Start Provisioning"
       device_id: ${slug}_device
 
-    # on_button_press:
+    # on_press:
     #   then:
     #     - logger.log: "button press"
-    # on_button_hold:
+    # on_hold:
     #   then:
     #     - logger.log: "button hold"
 

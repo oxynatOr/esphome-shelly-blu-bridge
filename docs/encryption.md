@@ -68,7 +68,7 @@ These ways get it back:
   The block shows whether the key comes from flash or from the YAML. It ends up in every log sink, so
   treat it like a password and remove the button again if you do not need it.
 - **Read the device's info** with its info button (`device_info_button` on Button1 and Button Tough 1,
-  `read_button` on Door/Window, RC Button 4 and Wall Switch 4). The bridge connects, reads the key from the device and
+  `device_info_button` on Door/Window, RC Button 4 and Wall Switch 4). The bridge connects, reads the key from the device and
   logs it. At the default level only the first four and the last two bytes appear
   (`BTHome key: AABBCCDD...EEFF (16 bytes)`); the **full key is logged at `DEBUG` level** (`Full key: …`), so
   set `logger: logs: shelly_blu_btn: DEBUG` first. The bridge must be able to bond with the device,

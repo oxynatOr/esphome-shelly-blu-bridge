@@ -95,7 +95,7 @@ shelly_blu_door_window:
     # bindkey_log_button:
     #   name: "Bindkey to log"
     #   device_id: ${slug}_device
-    read_button:
+    device_info_button:
       name: "Read Device Info"
       device_id: ${slug}_device
 
@@ -106,10 +106,10 @@ shelly_blu_door_window:
       device_id: ${slug}_device
 
     # Hold is 0x80 from FW 1.0.20 on and 0xFE before that; both fire this trigger.
-    # on_button_press:
+    # on_press:
     #   then:
     #     - logger.log: "button press"
-    # on_button_hold:
+    # on_hold:
     #   then:
     #     - logger.log: "button hold"
 

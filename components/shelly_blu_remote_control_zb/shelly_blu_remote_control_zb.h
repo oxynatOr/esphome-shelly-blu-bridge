@@ -14,7 +14,6 @@ class ShellyBluRemoteControlZb : public shelly_blu_bridge::ShellyBluBtHomeDevice
  public:
   void on_bthome_data(const shelly_blu_bridge::BtHomeData &data) override;
 
-  void set_ble_pairing_passkey(uint32_t p) { this->set_ble_passkey(p); }
 
   // Per-button event callbacks (button_index 0..1, event_code 0x01 press / 0x80 hold).
   void add_on_button_event_callback(uint8_t button_index, uint8_t event_code, std::function<void()> &&cb);

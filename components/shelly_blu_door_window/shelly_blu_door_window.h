@@ -27,7 +27,6 @@ class ShellyBluDoorWindow : public shelly_blu_bridge::ShellyBluBtHomeDevice {
   void setup() override;
   void on_bthome_data(const shelly_blu_bridge::BtHomeData &data) override;
 
-  void set_ble_pairing_passkey(uint32_t p) { this->set_ble_passkey(p); }
 
   void set_window_sensor(binary_sensor::BinarySensor *s) { window_sensor_ = s; }
   void set_illuminance_sensor(sensor::Sensor *s) { illuminance_sensor_ = s; }

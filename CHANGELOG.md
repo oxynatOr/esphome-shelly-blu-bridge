@@ -7,6 +7,39 @@ versions follow [semantic versioning](https://semver.org/).
 Unreleased
 ----------
 
+### Changed (YAML option names)
+
+The option names are harmonised across the models. **The old names still work**: each one is renamed on load and the
+log says so with a warning. They are removed in a later release, so change them when you next touch the YAML.
+
+| Before | Now | Models |
+|---|---|---|
+| `read_button` | `device_info_button` | Door/Window, H&T, RC Button 4, Remote Control ZB, Wall Switch 4, Button Tough 1 |
+| `on_button_press` | `on_press` | Door/Window, H&T (single-button models name their events like the Button1) |
+| `on_button_hold` | `on_hold` | Door/Window, H&T |
+| `multiclick_speed_sensor` | `multiclick_speed` | Button Tough 1 (the two were aliases; setting both silently dropped one) |
+| `name:` on the device itself | delete it | every device (it never did anything) |
+| `multiclick_button` (cycles the speed) | `multiclick_select` (picks the speed) | Button1, Button Tough 1; still works, with a warning |
+
+Unchanged on purpose: `on_button_<n>_<event>` on the multi-button models (RC Button 4, Remote Control ZB, Wall Switch 4),
+and no `bindkey_log_button` on the Remote Control ZB (it never advertises encrypted BTHome, so there is no key to log).
+Entity ids in Home Assistant come from the entity names, not from these option names, and do not change.
+
+### Added (options)
+
+- `ble_passkey` on `shelly_blu_button1` and `shelly_blu_button_tough_1`, as on the other models: the PIN the device bonds with
+  right now, for a device reset by hand or a passkey set through the Shelly app. It is checked against `passkey` like on the
+  other models.
+
+### Changed (internal)
+
+- The bridge is split into parts with their own state and a narrow interface: `PairingCoordinator`, `RpcChannel`,
+  `GattClient`, `ConnectionManager`, `NimbleHost`. The models derive from one generic `ShellyBluBtHomeDevice`; provisioning,
+  device info, beacon, buzzer, time sync, locate, factory reset and sample read are tasks.
+- Host tests (`tests/host/`: the pure helpers, `ProvisioningTask` against a fake link and fake timers, `PairingCoordinator`)
+  and a CI workflow (`.github/workflows/ci.yml`: host tests, `esphome config` for every example, compile of
+  `door_window` and `c5_case`). `docker/check.ps1 test` runs the tests.
+
 ### Added (devices)
 
 - `shelly_blu_wall_switch_4` for the Shelly BLU Wall Switch 4 (SBBT-104CEU, model id 0x15): four buttons, battery, encrypted

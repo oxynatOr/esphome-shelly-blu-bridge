@@ -50,7 +50,7 @@ shelly_blu_rc_button_4:
     # bindkey_log_button:
     #   name: "Bindkey to log"
     #   device_id: ${slug}_device
-    read_button:
+    device_info_button:
       name: "Read Device Info"
       device_id: ${slug}_device
 

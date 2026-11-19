@@ -9,7 +9,6 @@ class ShellyBluRcButton4 : public shelly_blu_bridge::ShellyBluButton {
  public:
   void on_bthome_data(const shelly_blu_bridge::BtHomeData &data) override;
 
-  void set_ble_pairing_passkey(uint32_t p) { this->set_ble_passkey(p); }
 
   void add_on_button_event_callback(uint8_t button_index, uint8_t event_code, std::function<void()> &&cb);
 

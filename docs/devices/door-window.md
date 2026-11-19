@@ -38,10 +38,10 @@ shelly_blu_door_window:
     battery:
       name: "Office Window Battery"
 
-    on_button_press:
+    on_press:
       then:
         - logger.log: "Door/Window button press"
-    on_button_hold:
+    on_hold:
       then:
         - logger.log: "Door/Window button hold"
 ```

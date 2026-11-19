@@ -50,7 +50,7 @@ shelly_blu_wall_switch_4:
     # bindkey_log_button:
     #   name: "Bindkey to log"
     #   device_id: ${slug}_device
-    read_button:
+    device_info_button:
       name: "Read Device Info"
       device_id: ${slug}_device
     # Experimental: the API page lists "Find my device", the device's GATT table does not. Needs beacon mode on.

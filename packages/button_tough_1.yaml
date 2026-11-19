@@ -56,7 +56,7 @@ shelly_blu_button_tough_1:
     bootloader_mac:
       name: "Bootloader MAC"
       device_id: ${slug}_device
-    multiclick_speed_sensor:
+    multiclick_speed:
       name: "Multiclick Speed"
       device_id: ${slug}_device
     max_clicks:
@@ -75,9 +75,6 @@ shelly_blu_button_tough_1:
     #   name: "Bindkey to log"
     #   device_id: ${slug}_device
 
-    multiclick_button:
-      name: "Cycle Multiclick Speed"
-      device_id: ${slug}_device
     # Buzzer and LED for 30 s. Needs beacon_switch to be on first.
     locate_button:
       name: "Find"
