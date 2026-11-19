@@ -112,7 +112,7 @@ def _request_idf_components():
     except ImportError:
         return
     request_bluetooth()
-    include_builtin_idf_component("json")  # cJSON.h in shelly_blu_button_device_info.cpp
+    include_builtin_idf_component("json")  # cJSON.h in shelly_blu_device_info_tasks.cpp
 
 
 async def to_code(config):

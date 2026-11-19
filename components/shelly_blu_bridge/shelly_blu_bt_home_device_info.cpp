@@ -1,4 +1,4 @@
-#include "shelly_blu_button.h"
+#include "shelly_blu_bt_home_device.h"
 #include "esphome/core/log.h"
 
 namespace esphome {

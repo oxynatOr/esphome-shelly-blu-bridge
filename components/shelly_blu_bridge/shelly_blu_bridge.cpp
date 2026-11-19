@@ -8,55 +8,16 @@
 #include "esphome/core/log.h"
 #include "esphome/core/hal.h"
 
-#include "bridge_nimble.h"
-
 #include <cstring>
-
-
-// Custom bond-store status callback: refuse to evict existing bonds when the store is
-// full. This prevents ble_store_util_status_rr from silently deleting an already-paired
-// TRV's bond to make room for a new one. If the store is full, pairing fails with a
-// logged error instead. Fix: set CONFIG_BT_NIMBLE_MAX_BONDS >= number of TRV devices.
-static int ble_store_status_no_evict(struct ble_store_status_event *event, void *arg) {
-  if (event->event_code == BLE_STORE_EVENT_FULL) {
-    ESP_LOGE("shelly_blu_bridge", "BLE bond store full! Pairing refused to protect existing bonds. "
-             "Increase CONFIG_BT_NIMBLE_MAX_BONDS in sdkconfig.");
-    return BLE_HS_ESTORE_CAP;
-  }
-  return 0;
-}
 
 
 namespace esphome::shelly_blu_bridge {
 
 static const char *const TAG = "shelly_blu_bridge";
 
-// One bridge instance per ESP (NimBLE has a single host stack)
-static ShellyBluBridge *g_instance = nullptr;
-
-// ==================== NimBLE Host Task ====================
-
-static void nimble_host_task(void *param) {
-  ESP_LOGD(TAG, "NimBLE host task started");
-  nimble_port_run();
-  nimble_port_freertos_deinit();
-}
-
-// ==================== NimBLE Callbacks (static → instance) ====================
-
-static void on_sync_cb() {
-  if (g_instance) g_instance->on_nimble_sync();
-}
-
-static void on_reset_cb(int reason) {
-  if (g_instance) g_instance->on_nimble_reset(reason);
-}
-
-
 // ==================== ESPHome Lifecycle ====================
 
 void ShellyBluBridge::setup() {
-  g_instance = this;
 #ifdef SHELLY_BLU_THREAD_CHECKS
   thread_check_init();
 #endif
@@ -64,37 +25,8 @@ void ShellyBluBridge::setup() {
   ESP_LOGI(TAG, "ShellyBluBridge initializing (NimBLE), %u devices registered",
            (unsigned) devices_.size());
 
-  esp_err_t ret = nimble_port_init();
-  if (ret != ESP_OK) {
-    ESP_LOGE(TAG, "nimble_port_init() failed: %d", ret);
+  if (!nimble_.start())
     return;
-  }
-
-  ble_hs_cfg.sync_cb  = on_sync_cb;
-  ble_hs_cfg.reset_cb = on_reset_cb;
-
-  // Security: LE Secure Connections, Bonding.
-  // KEYBOARD_ONLY: we can input a passkey when the peer requires Passkey Entry (MITM).
-  // sm_mitm=0: we don't require MITM ourselves, but we cooperate if the peer does.
-  // This allows Shelly BLU Button (which requires MITM + passkey 526527) to bond
-  // successfully, while TRV and other Just-Works devices are unaffected.
-  ble_hs_cfg.sm_bonding       = 1;
-  ble_hs_cfg.sm_sc            = 1;
-  ble_hs_cfg.sm_mitm          = 0;
-  ble_hs_cfg.sm_io_cap        = BLE_SM_IO_CAP_KEYBOARD_ONLY;
-  ble_hs_cfg.sm_our_key_dist   = BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID;
-  ble_hs_cfg.sm_their_key_dist = BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID;
-
-  ble_hs_cfg.store_read_cb   = ble_store_config_read;
-  ble_hs_cfg.store_write_cb  = ble_store_config_write;
-  ble_hs_cfg.store_delete_cb = ble_store_config_delete;
-  ble_hs_cfg.store_status_cb = ble_store_status_no_evict;
-
-  // Preferred MTU — same as real BluGwG3 gateway
-  ble_att_set_preferred_mtu(500);
-
-  nimble_port_freertos_init(nimble_host_task);
-  ESP_LOGI(TAG, "NimBLE initialized, waiting for sync...");
 }
 
 // Everything a device does about an advertisement runs here, in this order: its pairing-mode flags, its
@@ -178,7 +110,7 @@ void ShellyBluBridge::loop() {
   thread_check_tick();
   ThreadCheckLoopScope loop_scope;
 #endif
-  if (!this->nimble_synced_)
+  if (!nimble_.synced())
     return;
 
   // First, so a device has seen its pairing-mode flags before the pairing below starts it.
@@ -214,27 +146,15 @@ void ShellyBluBridge::dump_config() {
   }
 }
 
-// ==================== NimBLE Sync/Reset ====================
+// ==================== NimBLE Sync/Reset (nimble_host.h) ====================
 
-void ShellyBluBridge::on_nimble_sync() {
-  ESP_LOGD(TAG, "NimBLE synced");
-  int rc = ble_hs_util_ensure_addr(0);
-  if (rc != 0) {
-    ESP_LOGE(TAG, "ble_hs_util_ensure_addr failed: %d", rc);
-    return;
-  }
-  this->nimble_synced_ = true;
-  
+void ShellyBluBridge::on_nimble_synced() {
   // Log all stored bonds for diagnostics
   conn_.log_all_bonds();
-  
   conn_.start_scan();
 }
 
-void ShellyBluBridge::on_nimble_reset(int reason) {
-  ESP_LOGW(TAG, "NimBLE reset (reason=%d)", reason);
-  this->nimble_synced_ = false;
-}
+void ShellyBluBridge::on_nimble_reset(int reason) {}
 
 int bridge_gap_event_cb(struct ble_gap_event *event, void *arg) {
   return static_cast<ShellyBluBridge *>(arg)->on_gap_event(event);

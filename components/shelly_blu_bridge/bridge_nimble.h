@@ -1,7 +1,7 @@
 #pragma once
 
 // The NimBLE host headers the bridge implementation files use. Kept in one place so that the files
-// that talk to NimBLE are easy to find, and a file that does not need it (bridge_pairing_window.cpp) can
+// that talk to NimBLE are easy to find, and a file that does not need it (pairing_coordinator.cpp) can
 // simply not include it.
 
 #include "host/ble_att.h"

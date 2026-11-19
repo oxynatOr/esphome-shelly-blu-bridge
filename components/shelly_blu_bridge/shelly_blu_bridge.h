@@ -7,6 +7,7 @@
 #include "esphome/components/button/button.h"
 #include "esphome/components/text_sensor/text_sensor.h"
 #include "shelly_blu_device.h"
+#include "nimble_host.h"
 #include "pairing_coordinator.h"
 #include "connection_manager.h"
 #include "gatt_client.h"
@@ -38,7 +39,7 @@ int bridge_gap_event_cb(struct ble_gap_event *event, void *arg);
 // ==================== ShellyBluBridge ====================
 
 class ShellyBluBridge : public Component, public ShellyBluLink, public RpcHost, public GattHost,
-                      public ConnectionHost {
+                        public ConnectionHost, public NimbleHostListener {
  public:
   void setup() override;
   void loop() override;
@@ -128,8 +129,8 @@ class ShellyBluBridge : public Component, public ShellyBluLink, public RpcHost, 
 
   // --- NimBLE callbacks (public — called from static C callbacks) ---
   int on_gap_event(struct ble_gap_event *event);
-  void on_nimble_sync();
-  void on_nimble_reset(int reason);
+  void on_nimble_synced() override;
+  void on_nimble_reset(int reason) override;
   void nimble_exchange_mtu_();
   void nimble_discover_services_();
   void nimble_subscribe_notifications_();
@@ -204,8 +205,8 @@ class ShellyBluBridge : public Component, public ShellyBluLink, public RpcHost, 
   void conn_load_handles(ShellyBluDevice *device) override;
   bool conn_has_pending_rpc() const override { return rpc_.has_pending(); }
 
-  // NimBLE state
-  volatile bool nimble_synced_ = false;
+  // The NimBLE host stack (nimble_host.h).
+  NimbleHost nimble_{*this};
 
   // Notification queue (NimBLE task → ESPHome loop). Both sides are tasks, never an ISR, so a
   // mutex is enough and lets the push allocate. loop() swaps the whole queue out under the lock
