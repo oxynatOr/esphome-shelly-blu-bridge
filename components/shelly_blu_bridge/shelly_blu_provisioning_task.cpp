@@ -8,6 +8,20 @@ namespace shelly_blu_bridge {
 
 static const char *const TAG = "shelly_blu_btn";
 
+const char *prov_phase_to_str(uint8_t phase) {
+  switch (phase) {
+    case 0:  return "idle";
+    case 1:  return "bond";
+    case 2:  return "write_passkey";
+    case 3:  return "read_key";
+    case 4:  return "key_rotation_1";
+    case 5:  return "reconnect";
+    case 6:  return "key_rotation_2";
+    case 7:  return "read_key_final";
+    default: return "unknown";
+  }
+}
+
 bool ProvisioningTask::has_any_button_activity_(const BtHomeData &data) {
   if (data.button_event_count == 0)
     return false;

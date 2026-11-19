@@ -114,7 +114,8 @@ if [ "$STAGE" = test ] || [ "$STAGE" = all ]; then
   run_step "host-test-ht" sh tests/bthome/run_tests_ht.sh
 fi
 
-# The pure parts of the bridge (UUID tables, base64url, RPC frame, NVS record layout, text helpers).
+# The pure parts of the bridge and the tasks against fakes: UUID tables, base64url, RPC frame, NVS record, text
+# helpers, ProvisioningTask (fake link, fake timers), PairingCoordinator.
 if [ "$STAGE" = test ] || [ "$STAGE" = all ]; then
   run_step "host-test-pure" sh tests/host/run_tests.sh
 fi

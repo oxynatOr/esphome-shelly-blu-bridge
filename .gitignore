@@ -44,3 +44,5 @@ Thumbs.db
 tests/host/test_pure
 tests/bthome/test_bthome_*
 !tests/bthome/test_bthome_*.cpp
+tests/host/test_provisioning
+tests/host/test_pairing
