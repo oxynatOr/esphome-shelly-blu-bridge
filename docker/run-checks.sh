@@ -53,6 +53,9 @@ fi
 
 cd "$REPO"
 sed -i 's#source: github://oxynatOr/esphome-shelly-blu-bridge@main#source: { type: local, path: ../components }#' examples/*.yaml
+# The packages say `relation: child` for the sub-devices, which a current ESPHome requires and the pinned image
+# does not know yet: drop the lines in this copy only (the same thing docker/build.sh --without-relation does).
+sed -i -E '/^[[:space:]]*relation:[[:space:]]*child[[:space:]]*$/d' packages/*.yaml packages/test/*.yaml
 if [ "$STAGE" = gen ]; then
   # A fixed key keeps the generated code reproducible, so two runs can be compared byte for byte.
   KEY="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="

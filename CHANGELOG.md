@@ -7,6 +7,12 @@ versions follow [semantic versioning](https://semver.org/).
 Unreleased
 ----------
 
+### Fixed
+
+- The `devices:` entries of every package now carry `relation: child`. A current ESPHome rejects them without it
+  ("'relation' is a required option for [devices]"). The pinned Docker image does not know the option yet, so
+  `docker/run-checks.sh` drops it in its own copy.
+
 ### Changed (YAML option names)
 
 The option names are harmonised across the models. **The old names still work**: each one is renamed on load and the

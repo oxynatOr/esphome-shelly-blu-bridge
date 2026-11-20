@@ -66,6 +66,7 @@ esphome:
     - id: office_window_device
       name: "Office Window"
       area_id: free_shelly       # optional, an id from esphome: areas:
+      relation: child
 
 shelly_blu_door_window:
   - id: office_window

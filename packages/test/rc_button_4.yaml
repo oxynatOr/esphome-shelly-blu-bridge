@@ -17,6 +17,7 @@ esphome:
     - id: ${slug}_device
       name: "${name}"
       area_id: ${area}
+      relation: child
 
 logger:
   logs:
