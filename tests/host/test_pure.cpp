@@ -136,6 +136,10 @@ static void test_text_helpers() {
   CHECK(format_mac(addr, false) == "01:02:03:04:05:06", "format_mac big endian");
   CHECK(format_mac(nullptr) == "00:00:00:00:00:00", "format_mac null");
 
+  const uint8_t sample[7] = {0x44, 0x00, 0xE7, 0x01, 0x64, 0x3A, 0x00};
+  CHECK(hex_string(sample, 7) == "4400e701643a00", "hex_string: %s", hex_string(sample, 7).c_str());
+  CHECK(hex_string(sample, 0).empty(), "hex_string of nothing");
+
   const std::string long_s = str_sprintf("%s", std::string(400, 'y').c_str());
   CHECK(long_s.size() == 400, "str_sprintf keeps long output (%u)", (unsigned) long_s.size());
 }

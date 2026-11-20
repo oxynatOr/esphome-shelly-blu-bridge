@@ -11,6 +11,19 @@ namespace shelly_blu_bridge {
 std::string str_sprintf(const char *fmt, ...);
 std::string format_mac(const uint8_t *addr, bool little_endian = true);
 
+// Lowercase hex of `len` bytes without separators ("4400e701"). Our own, because ESPHome's format_hex() is
+// gone from current versions and its replacement writes into a caller-supplied buffer.
+inline std::string hex_string(const uint8_t *data, size_t len) {
+  static const char DIGITS[] = "0123456789abcdef";
+  std::string out;
+  out.reserve(len * 2);
+  for (size_t i = 0; i < len; i++) {
+    out += DIGITS[data[i] >> 4];
+    out += DIGITS[data[i] & 0x0F];
+  }
+  return out;
+}
+
 // Minimal JSON string escaping for values that come from the user (SSID, password).
 inline std::string json_escape(const std::string &in) {
   std::string out;

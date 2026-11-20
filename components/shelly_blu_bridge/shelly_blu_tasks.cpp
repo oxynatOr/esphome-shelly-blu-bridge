@@ -1,4 +1,5 @@
 #include "shelly_blu_tasks.h"
+#include "common_format.h"
 
 #include "esphome/components/text_sensor/text_sensor.h"
 #include "esphome/core/helpers.h"
@@ -49,7 +50,7 @@ void SampleReadTask::on_connected(ShellyBluTaskHost &host) {
     if (!ok || data == nullptr || len == 0) {
       ESP_LOGE(TAG, "announce: bthome_sample: failed reason=read_failed");
     } else {
-      std::string hex = esphome::format_hex(data, len);
+      std::string hex = hex_string(data, len);
       ESP_LOGI(TAG, "announce: bthome_sample: success bytes=%u value=%s", len, hex.c_str());
       if (this->sensor_ != nullptr)
         this->sensor_->publish_state(hex);
