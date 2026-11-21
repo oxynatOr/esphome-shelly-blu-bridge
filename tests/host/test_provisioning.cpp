@@ -353,12 +353,38 @@ static void test_bond_failures() {
     CHECK(r.host.abort_hint == r.host.hint, "model hint");
   }
   {
+    // Advertised pairing mode a moment ago: the first refusal is retried once, the second one ends the run.
     Rig r;
     r.task.start();
     r.task.on_shelly_adv_flags(0x0010);
+    const int connects = r.link.count("request_connection");
+    r.task.on_disconnected(r.host, false);
+    CHECK(r.host.abort_reason.empty() && r.task.phase() == ProvPhase::BOND, "the first refusal does not end the run");
+    CHECK(r.link.count("request_connection") == connects + 1 && r.link.count("delete_bond") == 2,
+          "it deletes the bond and connects again");
     r.task.on_disconnected(r.host, false);
     CHECK(r.host.abort_reason == "the device refused to bond", "flag set: %s", r.host.abort_reason.c_str());
     CHECK(r.host.abort_hint.find("factory reset") != std::string::npos, "hint: %s", r.host.abort_hint.c_str());
+  }
+  {
+    // The flag was seen before the run started (global pair button, device first): it counts, and so does the retry.
+    Rig r;
+    r.task.on_shelly_adv_flags(0x0010);
+    set_clock(2000);
+    r.task.start();
+    r.task.on_disconnected(r.host, false);
+    CHECK(r.host.abort_reason.empty(), "retried although the flag came before start()");
+    r.task.on_disconnected(r.host, false);
+    CHECK(r.host.abort_reason == "the device refused to bond", "and then: %s", r.host.abort_reason.c_str());
+  }
+  {
+    // An old flag does not earn a retry.
+    Rig r;
+    r.task.on_shelly_adv_flags(0x0010);
+    set_clock(1000 + PAIRING_MODE_FRESH_MS + 1);
+    r.task.start();
+    r.task.on_disconnected(r.host, false);
+    CHECK(!r.host.abort_reason.empty(), "no retry on a stale flag");
   }
 }
 

@@ -126,7 +126,7 @@ void ProvisioningTask::start() {
   this->phase_ = ProvPhase::BOND;
   this->waiting_for_press_ = false;
   this->waiting_for_pairing_mode_ = false;
-  this->saw_pairing_mode_ = false;
+  this->bond_retried_ = false;
   this->read_key_attempts_ = 0;
   this->cancel_all_timers();
 
@@ -134,6 +134,9 @@ void ProvisioningTask::start() {
   // Then "hold the button" is stale advice: it is already done.
   const uint32_t seen_ms = this->pairing_mode_seen_ms_;
   const bool already_in_pairing_mode = seen_ms != 0 && (millis() - seen_ms) < PAIRING_MODE_FRESH_MS;
+  // The flag seen a moment ago counts for the failure analysis too (it used to be forgotten here, so a refused
+  // bond was reported as "not in pairing mode" although the device had just advertised it).
+  this->saw_pairing_mode_ = already_in_pairing_mode;
 
   // Nothing below has a timer that covers the whole run: each phase guards only itself, so
   // a bridge that never reconnects would leave the phase set forever. This is the net.
@@ -389,6 +392,17 @@ void ProvisioningTask::on_disconnected(ShellyBluTaskHost &host, bool expected) {
     // was refused while it was.
     ESP_LOGW(TAG, "prov: bond failed pairing_mode=%s shelly_mfg_data=%s", this->saw_pairing_mode_ ? "yes" : "no",
              this->saw_mfg_data_ ? "seen" : "never_seen");
+    // A device that advertised pairing mode a moment ago sometimes refuses the very first attempt and takes the
+    // next one (seen on the SBDW-002C: "pairing not supported", then a clean bond 15 s later). One retry.
+    const uint32_t seen_ms = this->pairing_mode_seen_ms_;
+    const bool flag_fresh = seen_ms != 0 && (millis() - seen_ms) < PAIRING_MODE_FRESH_MS;
+    if (!this->bond_retried_ && flag_fresh) {
+      this->bond_retried_ = true;
+      ESP_LOGI(TAG, "prov: bond refused while the device is in pairing mode, trying once more");
+      this->th_.link().delete_bond(this->host_.mac());
+      this->th_.link().request_connection(this->host_.device());
+      return;
+    }
     if (!this->saw_mfg_data_) {
       this->abort("the device refused the connection and never advertised to us",
                   "check the MAC address and move the device closer");

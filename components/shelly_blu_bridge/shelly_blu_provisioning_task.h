@@ -215,6 +215,8 @@ class ProvisioningTask : public ShellyBluTask {
   bool waiting_for_pairing_mode_{false};
   uint32_t pairing_mode_wait_started_ms_{0};
   bool saw_pairing_mode_{false};
+  // The bond is tried a second time once when the device refuses it while advertising pairing mode.
+  bool bond_retried_{false};
   // millis() of the last advertisement that carried the pairing-mode flag, 0 = never. Written from the BLE
   // callback, read when provisioning starts: a run that starts while the device is already in pairing mode
   // (global pair button, device first) must not tell the user to hold the button.
