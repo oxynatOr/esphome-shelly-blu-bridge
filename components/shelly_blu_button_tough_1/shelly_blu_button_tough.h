@@ -13,6 +13,7 @@ class ShellyBluButtonTough : public shelly_blu_bridge::ShellyBluButton {
   void start_provisioning() override;
   void on_connected() override;
   void on_disconnected() override;
+  void on_connect_failed() override;
   bool on_status_19_disconnect() override;
 
   // trigger_factory_reset() / trigger_bthome_sample_read() / set_bthome_sample_sensor()
@@ -30,6 +31,8 @@ class ShellyBluButtonTough : public shelly_blu_bridge::ShellyBluButton {
   void schedule_reconnect_(uint32_t delay_ms);
   void schedule_pair_fallback_retry_(const char *label);
   void handle_buzzer_level_write_();
+  // Ends a buzzer level write and tells the user how it went (from any thread: the text goes through the main loop).
+  void finish_buzzer_level_(bool ok);
 
   PairAttempt pair_attempt_ = PairAttempt::JUST_WORKS;
   uint32_t mitm_legacy_passkey_ = 526527;

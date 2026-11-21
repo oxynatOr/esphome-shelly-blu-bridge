@@ -209,7 +209,8 @@ void ShellyBluButtonTough::on_disconnected() {
   }
 
   if (tough_op_ != ToughOp::NONE) {
-    tough_op_ = ToughOp::NONE;
+    // The link went down before the write was answered.
+    this->finish_buzzer_level_(false);
   }
 
   expected_disconnect_cause_ = ExpectedDisconnectCause::NONE;
@@ -286,20 +287,42 @@ void ShellyBluButtonTough::set_buzzer_level(uint8_t level) {
     return;
   buzzer_level_ = level;
   tough_op_ = ToughOp::BUZZER_LEVEL_WRITE;
+  // The announcements are queued by pointer, so the level text is a constant.
+  static const char *const LEVEL_TEXT[4] = {"buzzer level 0 of 3", "buzzer level 1 of 3", "buzzer level 2 of 3",
+                                            "buzzer level 3 of 3"};
+  ESP_LOGI(TAG, "announce: buzzer_level: requested level=%u", (unsigned) level);
+  announce_notice_("SETTING THE BUZZER LEVEL", "the bridge connects now, this can take a few seconds",
+                   LEVEL_TEXT[level]);
+  publish_prov_status_("Setting buzzer level");
   this->get_bridge()->request_connection(this);
 }
 
 void ShellyBluButtonTough::handle_buzzer_level_write_() {
   const uint8_t data[1] = {buzzer_level_};
   this->get_bridge()->gatt_write_char(UUID_BUZZER_LEVEL_LE_, data, 1, [this](bool ok) {
-    if (ok) {
-      ESP_LOGI(TAG, "Buzzer level written: %u", buzzer_level_);
-    } else {
-      ESP_LOGE(TAG, "Buzzer level write failed");
-    }
-    tough_op_ = ToughOp::NONE;
+    this->finish_buzzer_level_(ok);
     this->get_bridge()->disconnect();
   });
+}
+
+void ShellyBluButtonTough::finish_buzzer_level_(bool ok) {
+  tough_op_ = ToughOp::NONE;
+  // Runs in the BLE task or the loop: the lines and the status entity go through the main loop.
+  this->defer([this, ok]() {
+    if (ok)
+      ESP_LOGI(TAG, "announce: buzzer_level: success level=%u", (unsigned) buzzer_level_);
+    else
+      ESP_LOGE(TAG, "announce: buzzer_level: failed reason=write_failed");
+    this->publish_prov_status_("Idle");
+  });
+}
+
+void ShellyBluButtonTough::on_connect_failed() {
+  if (tough_op_ != ToughOp::NONE) {
+    this->finish_buzzer_level_(false);
+    return;
+  }
+  ShellyBluButton::on_connect_failed();
 }
 
 }  // namespace shelly_blu_button_tough

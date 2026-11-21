@@ -145,7 +145,7 @@ void ConnectionManager::request_connection(ShellyBluDevice *device) {
       (this->state == BridgeState::CONNECTED || this->state == BridgeState::CONNECTING ||
        this->state == BridgeState::ENCRYPTING || this->state == BridgeState::DISCOVERING ||
        this->state == BridgeState::SUBSCRIBING)) {
-    ESP_LOGD("-> ShellyBluBridge <-", "Return Status == %s", bridge_state_to_str(this->state));
+    ESP_LOGD(TAG, "state: connect_request_ignored already=%s", bridge_state_to_str(this->state));
     return;
   }
   // Already in queue? Check and add under one lock.
