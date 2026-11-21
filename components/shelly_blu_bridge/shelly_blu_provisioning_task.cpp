@@ -31,33 +31,10 @@ const char *ProvisioningTask::target_text_() {
   return this->target_text_buf_;
 }
 
-bool ProvisioningTask::has_any_button_activity_(const BtHomeData &data) {
-  if (data.button_event_count == 0)
-    return false;
-  const uint8_t limit = data.button_event_count > BtHomeData::MAX_BUTTON_EVENTS ? BtHomeData::MAX_BUTTON_EVENTS
-                                                                                 : data.button_event_count;
-  for (uint8_t i = 0; i < limit; i++) {
-    if (data.button_events[i] != 0x00)
-      return true;
-  }
-  return false;
-}
-
-bool ProvisioningTask::consume_gate(const BtHomeData &data) {
-  if (!this->waiting_for_gate_ || !has_any_button_activity_(data))
-    return false;
-  const ProvisioningGate &gate = *this->host_.profile().gate;
-  const uint32_t waited_ms = millis() - this->gate_wait_started_ms_;
-  this->waiting_for_gate_ = false;
-  this->th_.task_cancel_timeout(gate.press_timer);
-  this->th_.task_cancel_timeout(gate.fallback_timer);
-  ESP_LOGI(TAG, "announce: pairing: button_activity_detected wait_ms=%u", (unsigned) waited_ms);
-  this->th_.link().request_connection(this->host_.device());
-  return true;
-}
-
-// The provisioning start of a model with a ProvisioningGate: delete the bond, ask the user to wake the
-// device, connect on its first sign of life (or after a fallback).
+// The provisioning start of a model with a ProvisioningGate (RC Button 4, Remote Control ZB): delete the bond, ask
+// the user to put the remote into pairing mode, connect when its advertisements carry the pairing flag
+// (on_shelly_adv_flags). Connecting on the first button activity instead is too early: the remote needs about ten
+// seconds of holding to get there and refuses the bond until it does.
 void ProvisioningTask::start_gated_() {
   const ProvisioningGate &gate = *this->host_.profile().gate;
   if (this->phase_ != ProvPhase::NONE) {
@@ -78,9 +55,9 @@ void ProvisioningTask::start_gated_() {
   this->gate_wait_started_ms_ = millis();
   this->arm_deadline();
   this->host_.announce_step(1, this->target_text_());
-  this->host_.announce_action(gate.headline, gate.short_headline, gate.line1, gate.line2, PROV_PRESS_TIMEOUT_MS,
-                              /*step=*/1);
-  this->host_.publish_status("Waiting for button");
+  this->host_.announce_action(gate.headline, gate.short_headline, gate.line1, gate.line2,
+                              PROV_PAIRING_MODE_TIMEOUT_MS, /*step=*/1);
+  this->host_.publish_status("Put the device into pairing mode");
   // Nothing else covers the whole run on this model either.
   this->th_.task_set_timeout("prov_watchdog", PROV_WATCHDOG_MS, [this]() {
     if (this->phase_ == ProvPhase::NONE)
@@ -89,35 +66,16 @@ void ProvisioningTask::start_gated_() {
     this->abort("the device stopped responding part-way through", "try again, closer to the bridge");
   });
 
-  this->th_.task_set_timeout(gate.press_timer, PROV_PRESS_TIMEOUT_MS, [this]() {
+  this->th_.task_set_timeout(gate.press_timer, PROV_PAIRING_MODE_TIMEOUT_MS, [this]() {
     if (!this->waiting_for_gate_ || this->phase_ != ProvPhase::BOND)
       return;
     this->waiting_for_gate_ = false;
-    this->abort("no button activity arrived in time",
-                "if the remote advertises encrypted-only, factory reset it first");
-  });
-
-  this->th_.task_set_timeout(gate.fallback_timer, 6000, [this]() {
-    if (!this->waiting_for_gate_ || this->phase_ != ProvPhase::BOND)
-      return;
-
-    // No readable button event showed up: on an already-encrypted remote the advertisements are
-    // undecodable without the key, so connect anyway and let the bond decide. This is why these models
-    // have no pairing-mode gate.
-    ESP_LOGD(TAG, "prov: no parsable button activity, connecting anyway");
-    this->host_.action_done("no readable button event — connecting anyway");
-
-    // Diagnostic: did the scanner see the target MAC at all during the wait?
-    // last_adv_seen_ms == 0    -> never seen since boot (device not advertising / out of range)
-    // delta > 6000              -> seen earlier, but quiet during the last 6s wait
-    // delta < 1000              -> actively advertising, connect failure is elsewhere
-    const uint32_t last_seen = this->host_.last_adv_seen_ms();
-    const uint32_t since_adv = (last_seen == 0) ? 0xFFFFFFFFu : (millis() - last_seen);
-    ESP_LOGD(TAG, "diag: last_adv_seen_ms_ago=%u addr_type=%u", (unsigned) since_adv, this->host_.addr_type());
-
-    this->waiting_for_gate_ = false;
-    this->th_.task_cancel_timeout(this->host_.profile().gate->press_timer);
-    this->th_.link().request_connection(this->host_.device());
+    if (this->saw_mfg_data_) {
+      this->abort("the remote never entered pairing mode", this->host_.pairing_mode_hint());
+    } else {
+      this->abort("no advertisement from this device was received at all",
+                  "check the MAC address and move the device closer to the bridge");
+    }
   });
 }
 
@@ -225,15 +183,13 @@ void ProvisioningTask::on_shelly_adv_flags(uint16_t flags) {
     ESP_LOGD(TAG, "state: adv_pairing_mode=%s flags=0x%04X device=%s", pairing_mode ? "yes" : "no", flags,
              format_mac(this->host_.mac()).c_str());
   }
-  // A model with a gate (RC Button 4, RC ZB) is released by the first sign of life; the pairing flag is the
-  // clearest one there is, and the device is connectable right now. Waiting for a readable button event instead
-  // meant the fallback connected seconds later, when the device had stopped accepting connections.
+  // A model with a gate (RC Button 4, RC ZB) is released by the pairing flag: the device is in pairing mode and
+  // connectable right now.
   if (pairing_mode && this->waiting_for_gate_ && this->phase_ == ProvPhase::BOND) {
     const ProvisioningGate &gate = *this->host_.profile().gate;
     const uint32_t waited_ms = millis() - this->gate_wait_started_ms_;
     this->waiting_for_gate_ = false;
     this->th_.task_cancel_timeout(gate.press_timer);
-    this->th_.task_cancel_timeout(gate.fallback_timer);
     this->host_.cancel_action_reminder();
     ESP_LOGD(TAG, "prov: pairing_mode detected at the gate wait_ms=%u", (unsigned) waited_ms);
     this->host_.announce_step(2, "pairing mode detected, bonding");
@@ -500,7 +456,6 @@ void ProvisioningTask::end_gate_after_disconnect() {
   if (gate != nullptr && this->phase_ != ProvPhase::BOND) {
     this->waiting_for_gate_ = false;
     this->th_.task_cancel_timeout(gate->press_timer);
-    this->th_.task_cancel_timeout(gate->fallback_timer);
   }
 }
 

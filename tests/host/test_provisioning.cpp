@@ -404,7 +404,7 @@ static void test_disconnect_while_waiting_is_not_a_failed_bond() {
 
 static const ProvisioningGate &test_gate() {
   static const ProvisioningGate gate{"HOLD A BUTTON ON THE REMOTE NOW", "HOLD A BUTTON", "line one", "line two",
-                                     "gate_press_timeout", "gate_connect_fallback"};
+                                     "gate_press_timeout"};
   return gate;
 }
 
@@ -422,33 +422,36 @@ static void test_gate_run() {
   CHECK(r.link.count("delete_bond") == 1 && r.link.count("pairing_started") == 1, "clean start");
   CHECK(r.link.count("request_connection") == 0, "no connection yet");
   CHECK(r.host.said_has("action:HOLD A BUTTON ON THE REMOTE NOW:1"), "the model's headline");
-  CHECK(r.timers.has("gate_press_timeout") && r.timers.has("gate_connect_fallback"), "both gate timers");
-
-  BtHomeData idle;
-  CHECK(!r.task.consume_gate(idle), "no activity, no release");
-  CHECK(r.task.consume_gate(press_frame()), "the first button event releases the gate");
-  CHECK(r.link.count("request_connection") == 1, "connects");
-  CHECK(!r.timers.has("gate_press_timeout") && !r.timers.has("gate_connect_fallback"), "gate timers cancelled");
+  CHECK(r.host.last_status() == "Put the device into pairing mode", "status: %s", r.host.last_status().c_str());
+  CHECK(r.timers.has("gate_press_timeout") && r.timers.size() == 2, "the gate timer and the watchdog");
 }
 
-static void test_gate_fallback_and_timeout() {
+static void test_gate_ignores_button_activity() {
+  // The remote needs ~10 s of holding to enter pairing mode; connecting at the first press is too early.
+  Rig r;
+  r.host.profile_data = gated_profile();
+  r.task.start();
+  r.timers.advance(8000);
+  CHECK(r.task.waiting_for_gate() && r.link.count("request_connection") == 0, "still waiting after 8 s, no fallback");
+}
+
+static void test_gate_timeout() {
   {
     Rig r;
     r.host.profile_data = gated_profile();
     r.task.start();
-    r.timers.advance(6000);
-    CHECK(r.link.count("request_connection") == 1, "connects anyway when no readable event shows up");
-    CHECK(r.host.said_has_prefix("action_done:no readable button event"), "says so");
-    CHECK(!r.timers.has("gate_press_timeout"), "and drops the press timeout");
+    r.task.on_shelly_adv_flags(0x0001);  // heard, never in pairing mode
+    r.timers.advance(PROV_PAIRING_MODE_TIMEOUT_MS);
+    CHECK(r.host.abort_reason == "the remote never entered pairing mode", "reason: %s", r.host.abort_reason.c_str());
+    CHECK(r.host.abort_hint == r.host.hint, "the model's hint");
   }
   {
-    // The fallback cannot fire before the press timeout here: take it out to see the timeout alone.
     Rig r;
     r.host.profile_data = gated_profile();
     r.task.start();
-    r.timers.cancel("gate_connect_fallback");
-    r.timers.advance(PROV_PRESS_TIMEOUT_MS);
-    CHECK(r.host.abort_reason == "no button activity arrived in time", "reason: %s", r.host.abort_reason.c_str());
+    r.timers.advance(PROV_PAIRING_MODE_TIMEOUT_MS);
+    CHECK(r.host.abort_reason.find("no advertisement from this device") != std::string::npos, "never heard: %s",
+          r.host.abort_reason.c_str());
   }
 }
 
@@ -462,7 +465,7 @@ static void test_gate_released_by_pairing_flag() {
   r.task.on_shelly_adv_flags(0x0011);
   CHECK(!r.task.waiting_for_gate() && r.link.count("request_connection") == 1,
         "the pairing flag releases the gate at once: the device is connectable now");
-  CHECK(!r.timers.has("gate_press_timeout") && !r.timers.has("gate_connect_fallback"), "gate timers are gone");
+  CHECK(!r.timers.has("gate_press_timeout"), "the gate timer is gone");
   CHECK(r.host.said_has("step:2:pairing mode detected, bonding"), "step 2 narrated");
 }
 
@@ -496,13 +499,12 @@ static void test_gate_status_19_and_disconnect() {
   Rig r;
   r.host.profile_data = gated_profile();
   r.task.start();
-  r.task.consume_gate(press_frame());
+  r.task.on_shelly_adv_flags(0x0011);
   r.task.on_connected(r.host);
   CHECK(r.task.phase() == ProvPhase::WRITE_PASSKEY, "bonded");
-  CHECK(r.task.on_status_19(r.host), "a gated model drops the link itself around the passkey write");
-  // A disconnect while the gate is armed during BOND is not a failed bond; after the move on it ends the gate.
+  CHECK(r.task.on_status_19(r.host), "a gated model drops the link by itself around the passkey write");
   r.task.end_gate_after_disconnect();
-  CHECK(!r.task.waiting_for_gate(), "the gate ends once the run has moved on");
+  CHECK(!r.task.waiting_for_gate(), "the gate is over");
 
   Rig nogate;
   nogate.task.start();
@@ -528,7 +530,8 @@ int main() {
   test_bond_failures();
   test_disconnect_while_waiting_is_not_a_failed_bond();
   test_gate_run();
-  test_gate_fallback_and_timeout();
+  test_gate_ignores_button_activity();
+  test_gate_timeout();
   test_gate_released_by_pairing_flag();
   test_connect_failed_in_bond();
   test_gate_status_19_and_disconnect();

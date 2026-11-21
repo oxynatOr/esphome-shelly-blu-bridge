@@ -20,7 +20,8 @@ Unreleased
 - Provisioning with a device button no longer hangs when the device never shows up: the scan is restarted after
   `Bond deleted`, the bond is retried once when the device refuses it while advertising pairing mode (Door/Window and
   Wall Switch 4 do that on every first attempt), a gate model (RC Button 4, Remote Control ZB) connects as soon as
-  the pairing flag shows, and a connect that times out is retried once, then reported.
+  the pairing flag shows (not at the first button activity, which is ten seconds too early), and a connect that times
+  out is retried once, then reported.
 
 ### Changed (YAML option names)
 

@@ -378,11 +378,6 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   bool supports_encrypted_bthome_() const { return profile().supports_encrypted_bthome; }
   bool is_waiting_for_prov_press_() const { return prov_task_.waiting_for_press(); }
   bool prov_gate_active_() const { return prov_task_.gate_active(); }
-  // The gate of a model with a ProvisioningGate.
-  bool is_waiting_for_prov_gate_() const { return prov_task_.waiting_for_gate(); }
-  // For a model's on_bthome_data(): when the device shows activity while the gate waits, connect. Returns
-  // true when the advertisement was used up by that and needs no further handling.
-  bool consume_prov_gate_(const BtHomeData &data) { return prov_task_.consume_gate(data); }
   // The press a config request waited for has arrived (or the device showed it is awake): connect.
   void release_config_gate_();
   // The model-specific wording of the very first step. Returns the headline shown in the

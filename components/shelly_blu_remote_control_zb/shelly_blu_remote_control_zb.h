@@ -45,13 +45,16 @@ class ShellyBluRemoteControlZb : public shelly_blu_bridge::ShellyBluBtHomeDevice
 
  protected:
   bool dispatches_per_button_events_() const override { return true; }
+  const char *pairing_mode_hint_() const override {
+    return "press a button 4 times quickly until the remote enters pairing mode, then try again";
+  }
   const shelly_blu_bridge::ProvisioningProfile &profile() const override {
     static const shelly_blu_bridge::ProvisioningGate gate{
         "PRESS A BUTTON 4x ON THE REMOTE NOW",
         "PRESS A BUTTON 4x",
         "four quick presses put the remote into pairing mode",
         "then press any button once when the bridge asks",
-        "rczb_provisioning_press_timeout", "rczb_provisioning_connect_fallback"};
+        "rczb_provisioning_press_timeout"};
     static const shelly_blu_bridge::ProvisioningProfile p{.supports_encrypted_bthome = false,
                                                           .passkey_write_without_response = true,
                                                           .info_requires_encryption = true,

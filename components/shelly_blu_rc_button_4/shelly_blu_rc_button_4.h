@@ -26,13 +26,16 @@ class ShellyBluRcButton4 : public shelly_blu_bridge::ShellyBluButton {
 
  protected:
   bool dispatches_per_button_events_() const override { return true; }
+  const char *pairing_mode_hint_() const override {
+    return "hold a button for ~10 s until the remote enters pairing mode, then try again";
+  }
   const shelly_blu_bridge::ProvisioningProfile &profile() const override {
     static const shelly_blu_bridge::ProvisioningGate gate{
         "HOLD A BUTTON ON THE REMOTE NOW",
         "HOLD A BUTTON",
         "hold it ~10s, until the remote enters pairing mode",
         "then press any button once when the bridge asks",
-        "rc4_provisioning_press_timeout", "rc4_provisioning_connect_fallback"};
+        "rc4_provisioning_press_timeout"};
     static const shelly_blu_bridge::ProvisioningProfile p{.info_requires_encryption = true, .gate = &gate};
     return p;
   }

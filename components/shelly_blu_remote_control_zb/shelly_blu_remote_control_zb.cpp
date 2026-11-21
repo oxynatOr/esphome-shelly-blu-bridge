@@ -45,17 +45,11 @@ void ShellyBluRemoteControlZb::on_bthome_data(const BtHomeData &data) {
     return;
 
   const bool read_wait_before = this->is_waiting_for_button_press_();
-  const bool prov_wait_before = this->is_waiting_for_prov_gate_();
-
-  if (this->consume_prov_gate_(data))
-    return;
 
   // Base handles battery publish + its own (button-1) callbacks.
   ShellyBluBtHomeDevice::on_bthome_data(data);
 
-  const bool press_consumed_by_gate =
-      (read_wait_before && !this->is_waiting_for_button_press_()) ||
-      (prov_wait_before && !this->is_waiting_for_prov_gate_());
+  const bool press_consumed_by_gate = read_wait_before && !this->is_waiting_for_button_press_();
 
   if (!bthome_is_new_packet_id(has_last_packet_id_rc_, last_packet_id_rc_, data.packet_id))
     return;

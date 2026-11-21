@@ -54,16 +54,15 @@ enum class ProvPhase : uint8_t {
   READ_KEY_FINAL
 };
 
-// A model that waits for any button activity before it bonds (RC Button 4, Remote Control ZB): it cannot
-// be put into pairing mode by the bridge, so the bridge asks the user to do it and connects on the first
-// sign of life from the device (or after a short fallback). The texts and timer names are the model's.
+// A model that cannot be put into pairing mode by the bridge (RC Button 4, Remote Control ZB): the bridge asks
+// the user to do it and connects when the device's advertisements carry the pairing flag. The texts and the timer
+// name are the model's.
 struct ProvisioningGate {
   const char *headline;
   const char *short_headline;
   const char *line1;
   const char *line2;
-  const char *press_timer;     // aborts when no activity arrives in time
-  const char *fallback_timer;  // connects anyway when no readable event shows up
+  const char *press_timer;  // aborts when the remote never enters pairing mode
 };
 
 // How a model's provisioning differs from the default run (bond, write the passkey, read the key). Plain
@@ -176,8 +175,6 @@ class ProvisioningTask : public ShellyBluTask {
   void on_shelly_adv_flags(uint16_t flags);
   // A BTHome frame while the run waits for a press or for activity. Returns true when the frame was used up.
   bool on_bthome_data(const BtHomeData &data);
-  // A model with a gate (RC Button 4, Remote Control ZB) wakes the device with its own advertisements.
-  bool consume_gate(const BtHomeData &data);
   void abort(const char *reason, const char *hint);
   void finish();
 
