@@ -222,7 +222,8 @@ void ProvisioningTask::on_shelly_adv_flags(uint16_t flags) {
     this->pairing_mode_seen_ms_ = millis();
   if (pairing_mode != this->saw_pairing_mode_) {
     this->saw_pairing_mode_ = pairing_mode;
-    ESP_LOGD(TAG, "state: adv_pairing_mode=%s flags=0x%04X", pairing_mode ? "yes" : "no", flags);
+    ESP_LOGD(TAG, "state: adv_pairing_mode=%s flags=0x%04X device=%s", pairing_mode ? "yes" : "no", flags,
+             format_mac(this->host_.mac()).c_str());
   }
   // A model with a gate (RC Button 4, RC ZB) is released by the first sign of life; the pairing flag is the
   // clearest one there is, and the device is connectable right now. Waiting for a readable button event instead
