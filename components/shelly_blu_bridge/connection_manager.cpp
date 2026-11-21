@@ -303,6 +303,17 @@ void ConnectionManager::check_idle_timeout() {
 
 // Connect and error-state timeouts.
 void ConnectionManager::check_health(uint32_t now) {
+  // The scan can end without us asking: deleting a bond takes the controller's resolving list through a change that
+  // pre-empts a running scan (NimBLE reports it as "scan complete"), and nothing started it again when no
+  // connection followed. A run that waits for a device to show up (the Door/Window's pairing mode) then heard
+  // nothing at all. While nothing else uses the radio, keep the scan running.
+  if ((this->state == BridgeState::IDLE || this->state == BridgeState::SCANNING) && !this->scan_active &&
+      this->conn_handle == 0xFFFF && now - this->last_scan_check_ >= 1000) {
+    this->last_scan_check_ = now;
+    ESP_LOGI(TAG, "scan: not running while idle, starting it again");
+    this->start_scan();
+  }
+
   // Connect timeout
   if ((this->state == BridgeState::CONNECTING || this->state == BridgeState::ENCRYPTING ||
        this->state == BridgeState::DISCOVERING || this->state == BridgeState::SUBSCRIBING) &&

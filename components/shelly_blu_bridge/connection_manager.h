@@ -89,6 +89,7 @@ class ConnectionManager {
   void connect_(ShellyBluDevice *device);
 
   ConnectionHost &host_;
+  uint32_t last_scan_check_{0};
   GapEventFn gap_cb_;
   void *gap_arg_;
 
