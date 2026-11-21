@@ -13,7 +13,7 @@ flags="-std=c++17 -Wall -Wextra"
 
 echo "== building =="
 g++ $flags $inc -o "$here/test_pure" "$here/test_pure.cpp" "$src/common_format.cpp"
-g++ $flags $inc -o "$here/test_provisioning" "$here/test_provisioning.cpp" "$src/shelly_blu_provisioning_task.cpp"
+g++ $flags $inc -o "$here/test_provisioning" "$here/test_provisioning.cpp" "$src/shelly_blu_provisioning_task.cpp" "$src/common_format.cpp"
 g++ $flags $inc -o "$here/test_pairing" "$here/test_pairing.cpp" "$src/pairing_coordinator.cpp" "$src/common_format.cpp"
 
 echo "== running =="

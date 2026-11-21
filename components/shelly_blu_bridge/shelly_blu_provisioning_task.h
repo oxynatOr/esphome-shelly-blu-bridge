@@ -196,6 +196,7 @@ class ProvisioningTask : public ShellyBluTask {
 
  protected:
   void start_gated_();
+  const char *target_text_();
   static bool has_any_button_activity_(const BtHomeData &data);
 
   ProvisioningHost &host_;
@@ -217,6 +218,7 @@ class ProvisioningTask : public ShellyBluTask {
   bool saw_pairing_mode_{false};
   // The bond is tried a second time once when the device refuses it while advertising pairing mode.
   bool bond_retried_{false};
+  char target_text_buf_[32]{};
   // millis() of the last advertisement that carried the pairing-mode flag, 0 = never. Written from the BLE
   // callback, read when provisioning starts: a run that starts while the device is already in pairing mode
   // (global pair button, device first) must not tell the user to hold the button.

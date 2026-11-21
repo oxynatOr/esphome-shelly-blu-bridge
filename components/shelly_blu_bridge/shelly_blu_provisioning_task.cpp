@@ -1,4 +1,5 @@
 #include "shelly_blu_provisioning_task.h"
+#include "common_format.h"
 #include "esphome/core/log.h"
 
 #include <cstring>
@@ -20,6 +21,14 @@ const char *prov_phase_to_str(uint8_t phase) {
     case 7:  return "read_key_final";
     default: return "unknown";
   }
+}
+
+// "waiting for AA:BB:CC:00:20:01": which device this run is about. With several devices of one model the wrong
+// button is an easy mistake, and the step line is the only place that names the MAC. The announcement is queued by
+// pointer, so the text lives in the task.
+const char *ProvisioningTask::target_text_() {
+  snprintf(this->target_text_buf_, sizeof(this->target_text_buf_), "device %s", format_mac(this->host_.mac()).c_str());
+  return this->target_text_buf_;
 }
 
 bool ProvisioningTask::has_any_button_activity_(const BtHomeData &data) {
@@ -67,7 +76,7 @@ void ProvisioningTask::start_gated_() {
   this->waiting_for_gate_ = true;
   this->gate_wait_started_ms_ = millis();
   this->arm_deadline();
-  this->host_.announce_step(1, nullptr);
+  this->host_.announce_step(1, this->target_text_());
   this->host_.announce_action(gate.headline, gate.short_headline, gate.line1, gate.line2, PROV_PRESS_TIMEOUT_MS,
                               /*step=*/1);
   this->host_.publish_status("Waiting for button");
@@ -157,7 +166,7 @@ void ProvisioningTask::start() {
 
   if (!profile.requires_pairing_mode) {
     // Models that bond without a pairing mode start at the bond itself.
-    this->host_.announce_step(1, nullptr);
+    this->host_.announce_step(1, this->target_text_());
     if (already_in_pairing_mode) {
       this->host_.publish_status("Bonding");
     } else {
@@ -172,7 +181,7 @@ void ProvisioningTask::start() {
   // the pairing-mode flag first; on_shelly_adv_flags() connects once it shows up.
   this->waiting_for_pairing_mode_ = true;
   this->pairing_mode_wait_started_ms_ = millis();
-  this->host_.announce_step(1, nullptr);
+  this->host_.announce_step(1, this->target_text_());
   if (already_in_pairing_mode) {
     // The flag was seen moments ago. Waiting for the next flagged advertisement would stall on
     // devices that send it only briefly (SBHT-203C: 2 of 106 frames), so connect right away,

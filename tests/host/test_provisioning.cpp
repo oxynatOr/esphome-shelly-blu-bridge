@@ -58,7 +58,7 @@ static void test_default_run() {
   CHECK(r.task.phase() == ProvPhase::BOND, "starts in BOND");
   CHECK(r.link.count("pairing_started") == 1 && r.link.count("delete_bond") == 1, "starts clean");
   CHECK(r.link.count("request_connection") == 1, "asks for the connection right away");
-  CHECK(r.host.said_has_prefix("step:1"), "step 1 announced");
+  CHECK(r.host.said_has("step:1:device AA:BB:CC:00:20:01"), "step 1 names the device");
   CHECK(r.host.said_has("instructions"), "the model's instructions are shown");
   CHECK(r.host.last_status() == "Waiting for button", "status: %s", r.host.last_status().c_str());
   CHECK(r.timers.has("prov_watchdog"), "watchdog armed");
