@@ -181,6 +181,21 @@ void ShellyBluButtonTough::on_disconnected() {
     return;
   }
 
+  // The device reboots to apply the passkey it was just given. It announces that with a status 19 disconnect
+  // (handled above), but it can also just go silent, and the link then ends with a supervision timeout (reason 8):
+  // seen on hardware, and the run used to stand still in KEY_ROTATION_1 until the watchdog. Either way the device
+  // is rebooting: carry on with the reconnect.
+  if (get_prov_phase_() == ProvPhase::KEY_ROTATION_1 || get_prov_phase_() == ProvPhase::KEY_ROTATION_2) {
+    ESP_LOGI(TAG, "prov: link lost during key rotation phase %d without status 19 (device rebooting), reconnecting",
+             get_prov_phase_() == ProvPhase::KEY_ROTATION_1 ? 1 : 2);
+    expected_disconnect_cause_ = ExpectedDisconnectCause::NONE;
+    if (get_prov_phase_() == ProvPhase::KEY_ROTATION_2)
+      set_prov_phase_(ProvPhase::READ_KEY_FINAL);
+    schedule_reconnect_(2500);  // moves phase 1 on to RECONNECT
+    ShellyBluButton::on_disconnected();
+    return;
+  }
+
   if (get_prov_phase_() == ProvPhase::BOND && pair_attempt_ == PairAttempt::JUST_WORKS) {
     pair_attempt_ = PairAttempt::MITM_CONFIGURED;
     expected_disconnect_cause_ = ExpectedDisconnectCause::BOND_ATTEMPT;
