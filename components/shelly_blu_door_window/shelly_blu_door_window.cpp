@@ -51,8 +51,8 @@ void ShellyBluDoorWindow::publish_mic_failure_() {
     mic_failures_sensor_->publish_state(mic_failures_);
   if (mic_failures_ == 1) {
     ESP_LOGW(TAG, "announce: decrypt_failed reason=mic_mismatch");
-    ESP_LOGW(TAG, "hint: encryption_key does not match this device — read it from "
-                  "eb0fb41b-af4b-4724-a6f9-974f55aba81a or factory reset the device");
+    ESP_LOGW(TAG, "hint: encryption_key does not match this device — pair it again with its provisioning "
+                  "button (the device then reads its key out), or remove encryption_key from the YAML");
   }
 }
 

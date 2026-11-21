@@ -216,8 +216,8 @@ void ShellyBluBtHomeDevice::on_bthome_data(const BtHomeData &data) {
       // The device may already encrypt with the key provisioning is about to read: not a wrong key.
     } else if (mic_failure_count_++ == 0) {
       ESP_LOGW(TAG, "announce: decrypt_failed reason=mic_mismatch");
-      ESP_LOGW(TAG, "hint: encryption_key does not match this device — read it from the device "
-                    "(read_button / provisioning) or factory reset it");
+      ESP_LOGW(TAG, "hint: encryption_key does not match this device — pair it again with its provisioning "
+                    "button (the device then reads its key out), or remove encryption_key from the YAML");
     }
     // With the wrong key the press itself cannot be read, but a frame at all means the device is awake.
     // Without this a hard press gate would never open for a device whose key is stale.
