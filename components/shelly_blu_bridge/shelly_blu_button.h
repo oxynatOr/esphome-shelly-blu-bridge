@@ -9,8 +9,8 @@
 #include "esphome/components/switch/switch.h"
 #include "esphome/components/time/real_time_clock.h"
 #include "shelly_blu_bt_home_device.h"
-#include "shelly_blu_device_info_tasks.h"
-#include "shelly_blu_handle_tasks.h"
+#include "shelly_blu_info_tasks.h"
+#include "shelly_blu_switch_tasks.h"
 
 namespace esphome {
 namespace shelly_blu_bridge {
@@ -67,8 +67,8 @@ class ShellyBluButton : public ShellyBluBtHomeDevice {
   void publish_cached_settings_() override;
   void on_bthome_events_(const BtHomeData &data) override;
 
-  // Locate runs as a task (shelly_blu_tasks.h); buzzer, beacon and time sync (shelly_blu_handle_tasks.h) keep
-  // their own state; multiclick speed and the device info read are in shelly_blu_device_info_tasks.h.
+  // Locate runs as a task (shelly_blu_basic_tasks.h); buzzer, beacon and time sync (shelly_blu_switch_tasks.h) keep
+  // their own state; multiclick speed and the device info read are in shelly_blu_info_tasks.h.
   // These tasks exist only when the YAML uses what they serve: the registration setters (and the first
   // request) create them, so a model that has none of the entities carries none of the state.
   MulticlickTask &ensure_multiclick_();

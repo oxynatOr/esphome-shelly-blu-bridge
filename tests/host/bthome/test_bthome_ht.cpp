@@ -4,13 +4,13 @@
 // the 0xD2 0xFC UUID). The encrypted vector is synthetic: dummy key and MAC, generated with an
 // independent AES-CCM implementation, so no device secret lives in the repository.
 //
-// Build: tests/bthome/run_tests.ps1 or .sh
+// Build: tests/host/bthome/run_tests.ps1 or .sh
 
 #include <cmath>
 #include <cstdio>
 #include <vector>
 
-#include "../../components/shelly_blu_bridge/bthome_parser.h"
+#include "../../../components/shelly_blu_bridge/bthome_parser.h"
 
 using esphome::shelly_blu_bridge::BtHomeData;
 using esphome::shelly_blu_bridge::BtHomeParser;

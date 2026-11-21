@@ -1,7 +1,7 @@
 #include "gatt_client.h"
 #include "esphome/core/log.h"
 
-#include "bridge_nimble.h"
+#include "nimble_includes.h"
 
 #include <array>
 #include <cstring>

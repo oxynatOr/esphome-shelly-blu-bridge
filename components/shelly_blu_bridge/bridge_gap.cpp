@@ -9,7 +9,7 @@
 #include "esphome/core/log.h"
 #include "esphome/core/hal.h"
 
-#include "bridge_nimble.h"
+#include "nimble_includes.h"
 
 #include <cstring>
 

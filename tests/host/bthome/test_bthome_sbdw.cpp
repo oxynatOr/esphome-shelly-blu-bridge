@@ -8,13 +8,13 @@
 //   5. a burst of identical packets yields exactly one publish
 //   6. unencrypted operation works without a bindkey
 //
-// Build: tests/bthome/run_tests.ps1
+// Build: tests/host/bthome/run_tests.ps1
 
 #include <cmath>
 #include <cstdio>
 #include <cstring>
 
-#include "../../components/shelly_blu_bridge/bthome_parser.h"
+#include "../../../components/shelly_blu_bridge/bthome_parser.h"
 #include "sbdw_vectors.h"
 
 using esphome::shelly_blu_bridge::BtHomeData;

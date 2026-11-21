@@ -6,7 +6,7 @@ namespace shelly_blu_bridge {
 
 static const char *const TAG = "shelly_blu_btn";
 
-// The write and its verification are the MulticlickTask (shelly_blu_device_info_tasks.h).
+// The write and its verification are the MulticlickTask (shelly_blu_info_tasks.h).
 
 void ShellyBluButton::set_multiclick_speed(uint8_t speed) {
   if (speed > 5) {

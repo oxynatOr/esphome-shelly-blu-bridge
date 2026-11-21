@@ -105,7 +105,7 @@ example_list() {
 
 if [ "$STAGE" = test ] || [ "$STAGE" = all ]; then
   if [ "$HAVE_VECTORS" = 1 ]; then
-    run_step "host-test" sh tests/bthome/run_tests.sh
+    run_step "host-test" sh tests/host/bthome/run_tests.sh
   else
     echo "host test skipped: '$VECTORS_REL' is not in this checkout (private capture)"
     record "host-test" SKIPPED 0
@@ -114,7 +114,7 @@ fi
 
 # H&T parser test: only public vectors, so it runs in every checkout.
 if [ "$STAGE" = test ] || [ "$STAGE" = all ]; then
-  run_step "host-test-ht" sh tests/bthome/run_tests_ht.sh
+  run_step "host-test-ht" sh tests/host/bthome/run_tests_ht.sh
 fi
 
 # The pure parts of the bridge and the tasks against fakes: UUID tables, base64url, RPC frame, NVS record, text

@@ -51,7 +51,8 @@ docker/check.sh compile --all-examples
 
 | Stage | What it does | When |
 |---|---|---|
-| `test` | host test of `bthome_parser.h` (needs the private capture, see below) | changes to the parser |
+| `test` | host tests in `tests/host/`: BTHome parser (the Door/Window one needs the private capture, see below), pure helpers, `ProvisioningTask` and `PairingCoordinator` against fakes | changes to the bridge logic |
+| `config` also runs | `tests/legacy/`: the option names of earlier versions must still validate, with a warning | changes to a schema |
 | `config` | `esphome config` for every example | every change |
 | `compile` | `esphome compile` for `door_window` (ESP32) and `c5_case` (RISC-V) | every C++ change |
 | `compile --all-examples` | all examples except `trv` (known not to build) | before a release |
@@ -69,6 +70,31 @@ The ESPHome version is pinned in `docker/compose.yml`; override it with `ESPHOME
 > the repository. Without `local/_logs/Shelly BLU Door Window/sbdw-002c_vectors.txt` the stage is
 > reported as skipped. The examples use `source: github://…`; the container rewrites that to the
 > local `components/` and uses throwaway secrets, so your checkout is never modified.
+
+Code layout
+-----------
+
+Everything shared lives in `components/shelly_blu_bridge/`; the model components (`shelly_blu_ht`, `shelly_blu_door_window`, ...)
+only hold what is specific to one device.
+
+| Files | What |
+|---|---|
+| `shelly_blu_bridge.*`, `bridge_gap.cpp`, `bridge_gatt.cpp` | The bridge component: owns the parts below, dispatches the NimBLE GAP/GATT events to them |
+| `nimble_host.*`, `nimble_includes.h` | NimBLE start-up, security and bond-store policy; the one header list NimBLE users include |
+| `connection_manager.*` | The one connection: state machine, queue, scan, connect, bonds, timeouts |
+| `gatt_client.*` | Characteristic read/write by UUID |
+| `rpc_channel.*`, `rpc_frame.h` | The mOS RPC transport and the one-shot `rpc_call` / `wifi_setup` jobs |
+| `pairing_coordinator.*` | The global pairing window and the model table |
+| `shelly_blu_device.h`, `shelly_blu_link.h` | What the bridge asks of a device, and what a device or task asks of the bridge |
+| `shelly_blu_bt_home_device*.{h,cpp}` | The generic device every BTHome model derives from (key, passkeys, announcements, config requests) |
+| `shelly_blu_button.*`, `shelly_blu_button_config_*.cpp` | The multiclick family (Button1, Tough, RC4): multiclick, buzzer, time sync |
+| `shelly_blu_task.h` | The task interface and the runner |
+| `shelly_blu_provisioning_task.*` | Bond, passkey write, key read |
+| `shelly_blu_basic_tasks.*` | Factory reset, sample read, locate, device settings |
+| `shelly_blu_switch_tasks.*` | Buzzer and beacon switches, time sync |
+| `shelly_blu_info_tasks.*` | Multiclick speed and the device info read |
+| `shelly_blu_uuids.h`, `base64url.h`, `button_state_cache.h`, `common_format.*`, `bthome_parser.h` | Pure code without ESPHome or NimBLE dependencies; covered by the host tests |
+| `common.py`, `shared.py`, `__init__.py` | Python side: schemas and code generation shared by every model |
 
 Building your own node
 ----------------------

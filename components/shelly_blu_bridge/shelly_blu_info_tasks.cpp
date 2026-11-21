@@ -1,4 +1,4 @@
-#include "shelly_blu_device_info_tasks.h"
+#include "shelly_blu_info_tasks.h"
 
 #include "common_format.h"
 #include "esphome/components/select/select.h"

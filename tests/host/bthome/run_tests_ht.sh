@@ -5,7 +5,7 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 
 echo "== building =="
-g++ -std=c++17 -Wall -Wextra -I "$here/stubs" -o "$here/test_bthome_ht" "$here/test_bthome_ht.cpp"
+g++ -std=c++17 -Wall -Wextra -I "$here/../stubs" -o "$here/test_bthome_ht" "$here/test_bthome_ht.cpp"
 
 echo "== running =="
 "$here/test_bthome_ht"

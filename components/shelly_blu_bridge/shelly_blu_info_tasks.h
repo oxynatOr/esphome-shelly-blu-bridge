@@ -8,9 +8,9 @@
 // also owns the read chain by fixed handle (firmware, JWT, key, bootloader MAC, multiclick, mode flags,
 // status) and the firmware read that happens by itself on the first connection.
 //
-// Transitional like shelly_blu_handle_tasks.h: the fixed-handle reads use NimBLE directly.
+// Transitional like shelly_blu_switch_tasks.h: the fixed-handle reads use NimBLE directly.
 
-#include "shelly_blu_handle_tasks.h"
+#include "shelly_blu_switch_tasks.h"
 #include "shelly_blu_task.h"
 
 #include <string>

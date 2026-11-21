@@ -3,7 +3,7 @@
 #   powershell -ExecutionPolicy Bypass -File tests\bthome\run_tests.ps1
 #
 # Uses MSVC when available (looked up via vswhere), otherwise falls back to g++/clang++
-# on PATH. The parser needs no ESPHome or ESP-IDF headers: tests/bthome/stubs provides
+# on PATH. The parser needs no ESPHome or ESP-IDF headers: tests/host/stubs provides
 # a no-op esphome/core/log.h and a self-contained AES-128-CCM for mbedtls/ccm.h.
 
 $ErrorActionPreference = "Stop"
@@ -15,7 +15,7 @@ python (Join-Path $here "gen_vectors.py")
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 $src = Join-Path $here "test_bthome_sbdw.cpp"
-$stubs = Join-Path $here "stubs"
+$stubs = Join-Path $here "..\stubs"
 
 function Find-VcVars {
     $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"

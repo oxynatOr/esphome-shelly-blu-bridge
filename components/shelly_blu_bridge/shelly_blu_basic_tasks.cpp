@@ -1,4 +1,4 @@
-#include "shelly_blu_tasks.h"
+#include "shelly_blu_basic_tasks.h"
 #include "common_format.h"
 
 #include "esphome/components/text_sensor/text_sensor.h"

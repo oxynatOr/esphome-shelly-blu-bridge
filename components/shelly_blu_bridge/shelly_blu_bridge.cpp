@@ -1,5 +1,4 @@
 #include "shelly_blu_bridge.h"
-#include "bridge_internal.h"
 #include "const.h"
 #include "common_format.h"
 #ifdef SHELLY_BLU_THREAD_CHECKS

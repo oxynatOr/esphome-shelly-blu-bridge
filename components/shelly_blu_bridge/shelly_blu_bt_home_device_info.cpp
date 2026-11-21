@@ -6,7 +6,7 @@ namespace shelly_blu_bridge {
 
 static const char *const TAG = "shelly_blu_btn";
 
-// The read chain itself is the DeviceInfoTask (shelly_blu_device_info_tasks.h).
+// The read chain itself is the DeviceInfoTask (shelly_blu_info_tasks.h).
 
 void ShellyBluBtHomeDevice::trigger_device_info_read() {
   if (config_phase_ != ButtonConfigPhase::NONE) {

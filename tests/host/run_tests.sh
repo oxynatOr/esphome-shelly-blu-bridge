@@ -8,7 +8,7 @@ set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
 src="$here/../../components/shelly_blu_bridge"
-inc="-I $here/stubs -I $here/../bthome/stubs"
+inc="-I $here/stubs"
 flags="-std=c++17 -Wall -Wextra"
 
 echo "== building =="

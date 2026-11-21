@@ -1,13 +1,12 @@
 #include "rpc_channel.h"
 #include "shelly_blu_bridge.h"
-#include "bridge_internal.h"
 #include "const.h"
 #include "common_format.h"
 #include "rpc_frame.h"
 #include "esphome/core/log.h"
 #include "esphome/core/hal.h"
 
-#include "bridge_nimble.h"
+#include "nimble_includes.h"
 
 #include <cstring>
 
@@ -21,7 +20,7 @@ static const char *const TAG = "shelly_blu_bridge";
 
 // TRV uses a streaming FIFO: each Read Request returns the next chunk.
 // We re-issue reads until accumulated bytes >= expected_response_len (signalled via rx_ctl notify).
-int gattc_read_data_cb(uint16_t conn_handle, const struct ble_gatt_error *error, struct ble_gatt_attr *attr,
+static int gattc_read_data_cb(uint16_t conn_handle, const struct ble_gatt_error *error, struct ble_gatt_attr *attr,
                        void *arg) {
   auto *rpc = static_cast<RpcChannel *>(arg);
   // In every exit below the buffer is emptied before the flag goes down: the flag is what lets

@@ -6,7 +6,7 @@ namespace shelly_blu_bridge {
 
 static const char *const TAG = "shelly_blu_btn";
 
-// The buzzer and beacon writes themselves are SwitchSettingTasks (shelly_blu_handle_tasks.h).
+// The buzzer and beacon writes themselves are SwitchSettingTasks (shelly_blu_switch_tasks.h).
 
 void ShellyBluButton::set_buzzer_enabled(bool enabled) {
   if (config_phase_ != ButtonConfigPhase::NONE) {

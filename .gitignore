@@ -22,7 +22,7 @@ sdkconfig.*
 !sdkconfig.defaults
 /managed_components/
 tests/build/
-tests/bthome/obj/
+tests/host/bthome/obj/
 
 # Python
 __pycache__/
@@ -42,7 +42,7 @@ venv-*/
 .DS_Store
 Thumbs.db
 tests/host/test_pure
-tests/bthome/test_bthome_*
-!tests/bthome/test_bthome_*.cpp
+tests/host/bthome/test_bthome_*
+!tests/host/bthome/test_bthome_*.cpp
 tests/host/test_provisioning
 tests/host/test_pairing

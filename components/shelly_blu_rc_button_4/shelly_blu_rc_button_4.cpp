@@ -1,7 +1,7 @@
 #include "shelly_blu_rc_button_4.h"
 
 #include "esphome/core/log.h"
-#include "../shelly_blu_bridge/shelly_blu_button_events.h"
+#include "../shelly_blu_bridge/button_event_table.h"
 #include "../shelly_blu_bridge/common_format.h"
 
 namespace esphome {

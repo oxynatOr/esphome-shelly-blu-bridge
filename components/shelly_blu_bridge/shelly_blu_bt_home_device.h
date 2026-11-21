@@ -14,12 +14,12 @@
 #include "esphome/components/switch/switch.h"
 #include "button_state_cache.h"
 #include "shelly_blu_bridge.h"
-#include "shelly_blu_device_info_tasks.h"
-#include "shelly_blu_handle_tasks.h"
+#include "shelly_blu_info_tasks.h"
+#include "shelly_blu_switch_tasks.h"
 #include "shelly_blu_device.h"
 #include "shelly_blu_provisioning_task.h"
 #include "shelly_blu_task.h"
-#include "shelly_blu_tasks.h"
+#include "shelly_blu_basic_tasks.h"
 
 #include <cmath>
 #include <cstring>
@@ -284,7 +284,7 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
  protected:
   void save_key_to_flash_();
 
-  // Locate, factory reset and BTHome sample run as tasks (shelly_blu_tasks.h). config_phase_ still
+  // Locate, factory reset and BTHome sample run as tasks (shelly_blu_basic_tasks.h). config_phase_ still
   // carries their old phase while they run, so the checks that look at it keep working until every
   // flow has moved.
   bool start_task_(ShellyBluTask *task, ButtonConfigPhase phase);
