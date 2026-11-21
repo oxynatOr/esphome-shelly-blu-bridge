@@ -45,8 +45,11 @@ class ShellyBluButtonTough : public shelly_blu_bridge::ShellyBluButton {
   static const uint8_t UUID_BUZZER_LEVEL_LE_[16];
 
  protected:
-  // Bond, passkey, key read, plus two key-rotation writes and the final read.
-  uint8_t prov_step_total_() const override { return 6; }
+  // Bond, passkey, key read (the base's three), plus the two key-rotation writes and the final read when the rotation
+  // is switched on.
+  uint8_t prov_step_total_() const override {
+    return dynamic_key_rotation_enabled_ ? 6 : shelly_blu_bridge::ShellyBluButton::prov_step_total_();
+  }
 
   const shelly_blu_bridge::ProvisioningProfile &profile() const override {
     static const shelly_blu_bridge::ProvisioningProfile p{.info_requires_encryption = true};
