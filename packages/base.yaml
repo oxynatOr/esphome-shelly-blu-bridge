@@ -6,7 +6,7 @@
 #   friendly_name: name shown in Home Assistant, e.g. "Shelly BLU Bridge"
 #
 # Secrets (see secrets.yaml.example): wifi_ssid, wifi_password, ap_password,
-# api_encryption_key, ota_password.
+# api_encryption_key, ota_encryption_key.
 
 substitutions:
   # Id of the area the device packages put their devices in. Set it once in your node for all
@@ -60,7 +60,8 @@ api:
 
 ota:
   - platform: esphome
-    password: !secret ota_password
+    encryption:
+      key: !secret ota_encryption_key
 
 wifi:
   ssid: !secret wifi_ssid

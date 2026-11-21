@@ -9,6 +9,8 @@ Unreleased
 
 ### Fixed
 
+- `packages/base.yaml`: OTA uses `encryption: key: !secret ota_encryption_key` instead of `password: !secret ota_password`.
+  Replace `ota_password` in your secrets.yaml with `ota_encryption_key` (base64, 32 bytes, generate it like the API key).
 - The `devices:` entries of every package now carry `relation: child`. A current ESPHome rejects them without it
   ("'relation' is a required option for [devices]"). The pinned Docker image does not know the option yet, so
   `docker/run-checks.sh` drops it in its own copy.
