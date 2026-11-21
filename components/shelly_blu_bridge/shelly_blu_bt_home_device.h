@@ -440,7 +440,7 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   // variable (the key, the attempt count) is read from members when the line is printed.
   // A ring rather than a single slot because a step and its banner are queued back to
   // back and would otherwise overwrite each other before the loop runs.
-  enum class AnnounceKind : uint8_t { STEP, BANNER, NOTICE, REMINDER, ABORT, CONFIG_ABORT, DONE, CONFIG_DONE, HINT };
+  enum class AnnounceKind : uint8_t { STEP, BANNER, NOTICE, REMINDER, ABORT, CONFIG_ABORT, DONE, DONE_NO_KEY, CONFIG_DONE, HINT };
   struct AnnounceMsg {
     const char  *a    = nullptr;  // step label / headline / reason
     const char  *b    = nullptr;  // detail / first explanation line / hint
@@ -511,6 +511,7 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   uint8_t pending_action_step() const override { return pending_action_step_; }
   void announce_abort(const char *phase, uint8_t step, const char *reason, const char *hint) override;
   void announce_done() override;
+  void announce_done_without_key() override;
   void publish_status(const char *status) override { publish_prov_status_(status); }
   const char *pairing_mode_hint() const override { return pairing_mode_hint_(); }
   void clear_config_press_wait() override { waiting_for_button_press_ = false; }

@@ -156,6 +156,15 @@ void ShellyBluBtHomeDevice::flush_announcements_() {
         ESP_LOGW(TAG, "%s", FRAME);
         break;
 
+      case AnnounceKind::DONE_NO_KEY:
+        ESP_LOGI(TAG, "prov: DONE  (this model has no key)");
+        ESP_LOGW(TAG, "%s", FRAME);
+        ESP_LOGW(TAG, "   paired and provisioned: this model sends its events unencrypted, even after");
+        ESP_LOGW(TAG, "   the official app has provisioned it, so there is no key and none is needed");
+        ESP_LOGW(TAG, "   leave encryption_key out of the YAML; the events parse as they are");
+        ESP_LOGW(TAG, "%s", FRAME);
+        break;
+
       case AnnounceKind::HINT:
         ESP_LOGI(TAG, "%s", m.a);
         break;
@@ -257,6 +266,12 @@ void ShellyBluBtHomeDevice::announce_abort(const char *phase, uint8_t step, cons
   m.b = reason;
   m.c = hint;
   m.step = step;
+  queue_announce_(m);
+}
+
+void ShellyBluBtHomeDevice::announce_done_without_key() {
+  AnnounceMsg m;
+  m.kind = AnnounceKind::DONE_NO_KEY;
   queue_announce_(m);
 }
 

@@ -195,6 +195,7 @@ class FakeHost : public ShellyBluTaskHost, public ProvisioningHost {
     said.push_back(std::string("abort:") + reason);
   }
   void announce_done() override { said.push_back("done"); }
+  void announce_done_without_key() override { said.push_back("done_without_key"); }
   void publish_status(const char *status) override { said.push_back(std::string("status:") + status); }
   const char *pairing_mode_hint() const override { return hint; }
   void clear_config_press_wait() override {}

@@ -129,6 +129,8 @@ class ProvisioningHost {
   virtual uint8_t pending_action_step() const = 0;
   virtual void announce_abort(const char *phase, uint8_t step, const char *reason, const char *hint) = 0;
   virtual void announce_done() = 0;
+  // The run ended well on a model that has no key to give (it never encrypts).
+  virtual void announce_done_without_key() = 0;
   virtual void publish_status(const char *status) = 0;
   // How the user puts this model into pairing mode, as a short imperative ("hold its button ...", "press it 4 times
   // ..."). Used in the abort hints and the status text; models override it.
@@ -198,6 +200,7 @@ class ProvisioningTask : public ShellyBluTask {
 
  protected:
   void start_gated_();
+  void finish_(bool has_key);
   const char *target_text_();
   static bool has_any_button_activity_(const BtHomeData &data);
 

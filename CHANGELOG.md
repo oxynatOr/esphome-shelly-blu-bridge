@@ -15,6 +15,13 @@ Unreleased
   ("'relation' is a required option for [devices]"). The pinned Docker image does not know the option yet, so
   `docker/run-checks.sh` drops it in its own copy.
 
+- Provisioning a model that never encrypts (Remote Control ZB, SBRC-005B) ends as a success after the first all-zero key
+  read: `prov: DONE  (this model has no key)`. It used to retry five times and then abort.
+- Provisioning with a device button no longer hangs when the device never shows up: the scan is restarted after
+  `Bond deleted`, the bond is retried once when the device refuses it while advertising pairing mode (Door/Window and
+  Wall Switch 4 do that on every first attempt), a gate model (RC Button 4, Remote Control ZB) connects as soon as
+  the pairing flag shows, and a connect that times out is retried once, then reported.
+
 ### Changed (YAML option names)
 
 The option names are harmonised across the models. **The old names still work**: each one is renamed on load and the

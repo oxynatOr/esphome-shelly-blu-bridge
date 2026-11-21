@@ -373,6 +373,14 @@ void ProvisioningTask::on_connected(ShellyBluTaskHost &host) {
           break;
         }
       }
+      if (all_zero && !this->host_.profile().supports_encrypted_bthome) {
+        // Not a failure and nothing to wait for: this model never encrypts its advertisements, not even after the
+        // official app has provisioned it (SBRC-005B, proven in a capture). The bond and the passkey are done.
+        ESP_LOGI(TAG, "prov: read_key: all zero, this model sends no encrypted advertisements: done without a key");
+        this->finish_(false);
+        this->th_.link().disconnect();
+        return;
+      }
       if (all_zero) {
         if (this->read_key_attempts_ < PROV_KEY_MAX_ATTEMPTS) {
           this->schedule_read_key(PROV_KEY_RETRY_MS);
@@ -385,16 +393,10 @@ void ProvisioningTask::on_connected(ShellyBluTaskHost &host) {
                    "prov: read_key: still zero after %u attempts passkey=%u "
                    "ble_passkey=%u",
                    this->read_key_attempts_, (unsigned) this->host_.passkey(), (unsigned) this->host_.ble_passkey());
-          if (!this->host_.profile().supports_encrypted_bthome) {
-            // Not a failure to fix: this model simply never encrypts.
-            this->abort("this model never advertises encrypted BTHome, so no key will ever be produced",
-                        "run it without encryption_key — its events parse fine unencrypted");
-          } else {
-            // The passkey write was acknowledged but the device stayed unencrypted. By far
-            // the most common cause is writing back the PIN the device already uses.
-            this->abort("the device is still unencrypted — the passkey write changed nothing",
-                        "passkey must differ from the PIN the device uses right now (ble_passkey)");
-          }
+          // The passkey write was acknowledged but the device stayed unencrypted. By far
+          // the most common cause is writing back the PIN the device already uses.
+          this->abort("the device is still unencrypted — the passkey write changed nothing",
+                      "passkey must differ from the PIN the device uses right now (ble_passkey)");
         }
         this->th_.link().disconnect();
         return;
@@ -547,7 +549,9 @@ void ProvisioningTask::abort(const char *reason, const char *hint) {
   this->host_.notify_pairing_finished(false);
 }
 
-void ProvisioningTask::finish() {
+void ProvisioningTask::finish() { this->finish_(true); }
+
+void ProvisioningTask::finish_(bool has_key) {
   // From here on the device expects the passkey we just wrote, not its factory PIN. Keeping
   // it means the next bond works without the user copying it into ble_passkey by hand.
   this->host_.remember_passkey(this->host_.passkey());
@@ -557,7 +561,10 @@ void ProvisioningTask::finish() {
   this->phase_ = ProvPhase::NONE;
   this->read_key_attempts_ = 0;
 
-  this->host_.announce_done();
+  if (has_key)
+    this->host_.announce_done();
+  else
+    this->host_.announce_done_without_key();
   this->host_.publish_status("Done");
   this->host_.notify_pairing_finished(true);
 }

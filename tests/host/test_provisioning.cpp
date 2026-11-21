@@ -134,19 +134,22 @@ static void test_key_stays_zero() {
   CHECK(r.timers.size() == 0, "no timer left after the abort");
 }
 
-static void test_key_stays_zero_on_model_without_encryption() {
+static void test_zero_key_on_model_without_encryption() {
+  // A model that never encrypts (SBRC-005B): the first zero read is the outcome, not a reason to retry five times.
   Rig r;
   r.host.profile_data.supports_encrypted_bthome = false;
   bond_and_write(r);
   r.task.on_connected(r.host);
   r.link.finish_write(true);
-  for (int i = 1; i <= PROV_KEY_MAX_ATTEMPTS; i++) {
-    r.timers.advance(PROV_KEY_SETTLE_MS);
-    r.task.on_connected(r.host);
-    r.link.finish_read(true, ZERO_KEY);
-  }
-  CHECK(r.host.abort_reason.find("never advertises encrypted BTHome") != std::string::npos, "reason: %s",
-        r.host.abort_reason.c_str());
+  r.timers.advance(PROV_KEY_SETTLE_MS);
+  r.task.on_connected(r.host);
+  r.link.finish_read(true, ZERO_KEY);
+  CHECK(r.task.phase() == ProvPhase::NONE, "ends after the first zero key");
+  CHECK(r.host.abort_reason.empty() && r.host.last_success && r.host.pairing_finished_calls == 1, "as a success");
+  CHECK(r.host.said_has("done_without_key") && !r.host.said_has("done"), "announced without a key");
+  CHECK(r.host.stored_key.empty(), "no key stored");
+  CHECK(r.host.remembered == 123456, "the passkey is remembered");
+  CHECK(r.timers.size() == 0, "no timer left");
 }
 
 static void test_key_read_failures() {
@@ -511,7 +514,7 @@ int main() {
   test_default_run();
   test_start_twice();
   test_key_stays_zero();
-  test_key_stays_zero_on_model_without_encryption();
+  test_zero_key_on_model_without_encryption();
   test_key_read_failures();
   test_passkey_without_response();
   test_watchdog();
