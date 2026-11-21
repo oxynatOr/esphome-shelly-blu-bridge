@@ -31,6 +31,10 @@ namespace shelly_blu_bridge {
 // confirming press. The announcements derive their seconds from this constant instead of
 // spelling out "timeout_s=30", which used to drift from the timer it describes.
 inline constexpr uint32_t CONFIG_PRESS_TIMEOUT_MS = 30000;
+// The same for a model that connects without a press (ProvisioningProfile::press_gate_blocks_connect = false): the
+// H&T only becomes connectable when it advertises, once a minute, so the wait has to outlast one beacon interval.
+// With 30 s the request ran out before the device had a chance to show up.
+inline constexpr uint32_t CONFIG_PRESS_TIMEOUT_SOFT_GATE_MS = 75000;
 // How often a pending user action is repeated while the bridge waits for it. Without this,
 // a 30 s wait is indistinguishable from a hang.
 inline constexpr uint32_t ACTION_REMINDER_MS = 10000;
@@ -109,6 +113,10 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   // While waiting for the physical press between bond and passkey write, stay passive —
   // otherwise the bridge reconnects on the very next advertisement and the gate below
   // never has a chance to hold.
+  // How long a config request waits for its press (or, on a model that needs none, for the device to show up).
+  uint32_t config_press_timeout_ms_() const {
+    return profile().press_gate_blocks_connect ? CONFIG_PRESS_TIMEOUT_MS : CONFIG_PRESS_TIMEOUT_SOFT_GATE_MS;
+  }
   bool needs_connection()  const override {
     if (prov_task_.waiting_for_press()) return false;
     // Parked before the bond until the device shows a sign of life (see ProvisioningGate).

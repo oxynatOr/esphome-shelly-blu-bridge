@@ -36,7 +36,7 @@ void ShellyBluButton::set_multiclick_speed(uint8_t speed) {
   // Rolls back the pending state as well, and — unlike before — actually clears
   // config_phase_, which used to stay on MULTICLICK and block every later attempt.
   request_config_press_("this confirms the multiclick speed change");
-  this->set_timeout("multiclick_button_press_timeout", CONFIG_PRESS_TIMEOUT_MS, [this]() {
+  this->set_timeout("multiclick_button_press_timeout", config_press_timeout_ms_(), [this]() {
     if (!waiting_for_button_press_ || config_phase_ != ButtonConfigPhase::MULTICLICK)
       return;
     ensure_multiclick_().cancel_pending();

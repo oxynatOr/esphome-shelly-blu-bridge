@@ -28,7 +28,7 @@ void ShellyBluBtHomeDevice::trigger_device_info_read() {
 
   ensure_device_info_().begin_session();
 
-  this->set_timeout("read_device_info_button_press_timeout", CONFIG_PRESS_TIMEOUT_MS, [this]() {
+  this->set_timeout("read_device_info_button_press_timeout", config_press_timeout_ms_(), [this]() {
     if (!waiting_for_button_press_ || config_phase_ != ButtonConfigPhase::READ_DEVICE_INFO)
       return;
     abort_config_("no button press arrived in time",

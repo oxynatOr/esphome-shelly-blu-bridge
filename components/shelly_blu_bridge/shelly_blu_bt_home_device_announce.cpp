@@ -270,9 +270,9 @@ void ShellyBluBtHomeDevice::request_config_press_(const char *what_for) {
   waiting_for_button_press_ = true;
   announce_action_("PRESS THE BUTTON ONCE", "PRESS THE BUTTON",
                    "a short press — a long hold does not count", what_for,
-                   CONFIG_PRESS_TIMEOUT_MS, /*step=*/0);
+                   config_press_timeout_ms_(), /*step=*/0);
   publish_prov_status_("Press the button");
-  this->set_timeout("config_button_press_timeout", CONFIG_PRESS_TIMEOUT_MS, [this]() {
+  this->set_timeout("config_button_press_timeout", config_press_timeout_ms_(), [this]() {
     if (!waiting_for_button_press_)
       return;
     abort_config_("no button press arrived in time",
