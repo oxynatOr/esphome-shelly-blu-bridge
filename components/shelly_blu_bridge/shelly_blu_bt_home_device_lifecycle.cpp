@@ -179,6 +179,11 @@ void ShellyBluBtHomeDevice::on_disconnected() {
   prov_task_.end_gate_after_disconnect();
 }
 
+void ShellyBluBtHomeDevice::on_connect_failed() {
+  SHELLY_BLU_THREAD_CHECK("ShellyBluBtHomeDevice::on_connect_failed");
+  prov_task_.on_connect_failed();
+}
+
 bool ShellyBluBtHomeDevice::on_status_19_disconnect() {
   SHELLY_BLU_THREAD_CHECK("ShellyBluBtHomeDevice::on_status_19_disconnect");
   // Factory reset makes the device reset and drop the link with Status 19 — expected.

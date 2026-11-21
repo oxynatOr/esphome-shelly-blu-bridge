@@ -449,6 +449,46 @@ static void test_gate_fallback_and_timeout() {
   }
 }
 
+static void test_gate_released_by_pairing_flag() {
+  Rig r;
+  r.host.profile_data = gated_profile();
+  r.task.start();
+  CHECK(r.task.waiting_for_gate(), "waits at the gate");
+  r.task.on_shelly_adv_flags(0x0001);
+  CHECK(r.task.waiting_for_gate() && r.link.count("request_connection") == 0, "a frame without the flag changes nothing");
+  r.task.on_shelly_adv_flags(0x0011);
+  CHECK(!r.task.waiting_for_gate() && r.link.count("request_connection") == 1,
+        "the pairing flag releases the gate at once: the device is connectable now");
+  CHECK(!r.timers.has("gate_press_timeout") && !r.timers.has("gate_connect_fallback"), "gate timers are gone");
+  CHECK(r.host.said_has("step:2:pairing mode detected, bonding"), "step 2 narrated");
+}
+
+static void test_connect_failed_in_bond() {
+  Rig r;
+  r.task.start();
+  const int connects = r.link.count("request_connection");
+  r.task.on_connect_failed();
+  CHECK(r.link.count("request_connection") == connects + 1 && r.host.abort_reason.empty(),
+        "the first connect failure is retried");
+  r.task.on_connect_failed();
+  CHECK(r.host.abort_reason.find("could not be reached") != std::string::npos, "then the run ends: %s",
+        r.host.abort_reason.c_str());
+  CHECK(r.task.phase() == ProvPhase::NONE, "and is over");
+
+  // While the run waits for the user at a gate there is no connection attempt that could fail.
+  Rig g;
+  g.host.profile_data = gated_profile();
+  g.task.start();
+  g.task.on_connect_failed();
+  CHECK(g.host.abort_reason.empty() && g.task.waiting_for_gate(), "a stray failure does not end a gate wait");
+
+  // The later phases wait for the next advertisement by themselves.
+  Rig w;
+  bond_and_write(w);
+  w.task.on_connect_failed();
+  CHECK(w.host.abort_reason.empty() && w.task.phase() == ProvPhase::WRITE_PASSKEY, "not handled after the bond");
+}
+
 static void test_gate_status_19_and_disconnect() {
   Rig r;
   r.host.profile_data = gated_profile();
@@ -486,6 +526,8 @@ int main() {
   test_disconnect_while_waiting_is_not_a_failed_bond();
   test_gate_run();
   test_gate_fallback_and_timeout();
+  test_gate_released_by_pairing_flag();
+  test_connect_failed_in_bond();
   test_gate_status_19_and_disconnect();
   std::printf("%d checks, %d failures\n", g_checks, g_failures);
   return g_failures == 0 ? 0 : 1;

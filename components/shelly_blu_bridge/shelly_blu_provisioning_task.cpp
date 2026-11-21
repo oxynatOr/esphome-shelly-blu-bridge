@@ -73,6 +73,7 @@ void ProvisioningTask::start_gated_() {
   this->th_.link().report_pairing_started();
   this->th_.link().delete_bond(this->host_.mac());
   this->phase_ = ProvPhase::BOND;
+  this->bond_retried_ = false;
   this->waiting_for_gate_ = true;
   this->gate_wait_started_ms_ = millis();
   this->arm_deadline();
@@ -222,6 +223,22 @@ void ProvisioningTask::on_shelly_adv_flags(uint16_t flags) {
   if (pairing_mode != this->saw_pairing_mode_) {
     this->saw_pairing_mode_ = pairing_mode;
     ESP_LOGD(TAG, "state: adv_pairing_mode=%s flags=0x%04X", pairing_mode ? "yes" : "no", flags);
+  }
+  // A model with a gate (RC Button 4, RC ZB) is released by the first sign of life; the pairing flag is the
+  // clearest one there is, and the device is connectable right now. Waiting for a readable button event instead
+  // meant the fallback connected seconds later, when the device had stopped accepting connections.
+  if (pairing_mode && this->waiting_for_gate_ && this->phase_ == ProvPhase::BOND) {
+    const ProvisioningGate &gate = *this->host_.profile().gate;
+    const uint32_t waited_ms = millis() - this->gate_wait_started_ms_;
+    this->waiting_for_gate_ = false;
+    this->th_.task_cancel_timeout(gate.press_timer);
+    this->th_.task_cancel_timeout(gate.fallback_timer);
+    this->host_.cancel_action_reminder();
+    ESP_LOGD(TAG, "prov: pairing_mode detected at the gate wait_ms=%u", (unsigned) waited_ms);
+    this->host_.announce_step(2, "pairing mode detected, bonding");
+    this->host_.publish_status("Bonding");
+    this->th_.link().request_connection(this->host_.device());
+    return;
   }
   if (!pairing_mode || !this->waiting_for_pairing_mode_)
     return;
@@ -459,6 +476,22 @@ void ProvisioningTask::on_disconnected(ShellyBluTaskHost &host, bool expected) {
 // Cancelling unconditionally used to drop both timers while the gate was still armed, leaving provisioning
 // stuck in BOND with nothing left to time it out. The gate is torn down exactly when provisioning has
 // actually moved on or ended.
+// The connection to the device could not even be established (the controller's connect timeout). Only the bond
+// phase is handled here: the later phases wait for the device's next advertisement and try again by themselves.
+// Without this a run that never got a connection sat in BOND until the watchdog ended it.
+void ProvisioningTask::on_connect_failed() {
+  if (this->phase_ != ProvPhase::BOND || this->gate_active())
+    return;
+  if (!this->bond_retried_) {
+    this->bond_retried_ = true;
+    ESP_LOGI(TAG, "prov: could not connect, trying once more");
+    this->th_.link().request_connection(this->host_.device());
+    return;
+  }
+  this->abort("the device could not be reached",
+              "put it into pairing mode again and keep it close to the bridge, then try again");
+}
+
 void ProvisioningTask::end_gate_after_disconnect() {
   const ProvisioningGate *gate = this->host_.profile().gate;
   if (gate != nullptr && this->phase_ != ProvPhase::BOND) {

@@ -158,6 +158,7 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   void on_shelly_adv_flags(uint16_t flags)      override;
   void on_connected()                           override;
   void on_disconnected()                        override;
+  void on_connect_failed()                      override;
   bool on_status_19_disconnect()                override;
 
   // --- Provisioning ---

@@ -185,6 +185,8 @@ class ProvisioningTask : public ShellyBluTask {
   void on_connected(ShellyBluTaskHost &host) override;
   void on_disconnected(ShellyBluTaskHost &host, bool expected) override;
   bool on_status_19(ShellyBluTaskHost &host) override;
+  // The connection attempt itself failed (no link ever came up).
+  void on_connect_failed();
   // After every disconnect: tears the gate of a gated model down once the run has moved on or ended.
   void end_gate_after_disconnect();
 

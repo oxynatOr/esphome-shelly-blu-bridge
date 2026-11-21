@@ -284,6 +284,8 @@ int ShellyBluBridge::on_gap_connect_(struct ble_gap_event *event) {
     conn_.start_scan();
     if (rpc_.target_is(conn_.active_device))
       rpc_.on_connect_failed();
+    else if (conn_.active_device != nullptr)
+      conn_.active_device->on_connect_failed();
   }
   return 0;
 }

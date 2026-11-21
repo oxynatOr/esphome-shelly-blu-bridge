@@ -137,6 +137,10 @@ class ShellyBluDevice {
   // Called when BLE connection is terminated
   virtual void on_disconnected() {}
 
+  // Called when the connection attempt itself failed: no link came up, so on_connected() and on_disconnected()
+  // will not follow.
+  virtual void on_connect_failed() {}
+
   // Called on Status 19 disconnect (0x13). Return true if expected and handled.
   virtual bool on_status_19_disconnect() { return false; }
 
