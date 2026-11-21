@@ -98,7 +98,8 @@ void ShellyBluButtonTough::on_connected() {
           return;
         }
         ESP_LOGD(TAG, "prov: intermediate key read, rotating");
-        this->announce_prov_step_(4, "rotating the key");
+        // The step after the key read: the key read is step prov_step_total_() - 3 with the rotation on.
+        this->announce_prov_step_(prov_step_total_() - 2, "rotating the key");
 
         set_prov_phase_(ProvPhase::KEY_ROTATION_1);
         dynamic_passkey_retry_count_ = 0;
@@ -192,6 +193,13 @@ void ShellyBluButtonTough::on_disconnected() {
     if (get_prov_phase_() == ProvPhase::KEY_ROTATION_2)
       set_prov_phase_(ProvPhase::READ_KEY_FINAL);
     schedule_reconnect_(2500);  // moves phase 1 on to RECONNECT
+    ShellyBluButton::on_disconnected();
+    return;
+  }
+
+  // Still waiting for the pairing flag: this disconnect is not a refused bond.
+  if (get_prov_phase_() == ProvPhase::BOND && prov_gate_active_()) {
+    expected_disconnect_cause_ = ExpectedDisconnectCause::NONE;
     ShellyBluButton::on_disconnected();
     return;
   }

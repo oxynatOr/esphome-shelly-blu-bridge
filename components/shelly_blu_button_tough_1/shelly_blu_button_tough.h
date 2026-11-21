@@ -48,14 +48,17 @@ class ShellyBluButtonTough : public shelly_blu_bridge::ShellyBluButton {
   static const uint8_t UUID_BUZZER_LEVEL_LE_[16];
 
  protected:
-  // Bond, passkey, key read (the base's three), plus the two key-rotation writes and the final read when the rotation
-  // is switched on.
+  // The base's steps (the wait for pairing mode, bond, passkey, key read), plus the two key-rotation writes and the
+  // final read when the rotation is switched on.
   uint8_t prov_step_total_() const override {
-    return dynamic_key_rotation_enabled_ ? 6 : shelly_blu_bridge::ShellyBluButton::prov_step_total_();
+    const uint8_t base = shelly_blu_bridge::ShellyBluButton::prov_step_total_();
+    return dynamic_key_rotation_enabled_ ? base + 3 : base;
   }
 
   const shelly_blu_bridge::ProvisioningProfile &profile() const override {
-    static const shelly_blu_bridge::ProvisioningProfile p{.info_requires_encryption = true};
+    // The Tough only holds a bond while it advertises pairing mode (flags bit 4, seen as 0x0019): waiting for the
+    // flag keeps the three-way pairing cascade from being spent on attempts the device cannot accept yet.
+    static const shelly_blu_bridge::ProvisioningProfile p{.requires_pairing_mode = true, .info_requires_encryption = true};
     return p;
   }
 };

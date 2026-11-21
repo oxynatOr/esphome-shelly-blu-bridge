@@ -23,6 +23,11 @@ Unreleased
   the pairing flag shows (not at the first button activity, which is ten seconds too early), and a connect that times
   out is retried once, then reported.
 
+- Button Tough 1: provisioning waits for the pairing flag like the Door/Window (it holds a bond only while it advertises
+  pairing mode), so its three-way pairing cascade is no longer spent before the device is ready. With
+  `dynamic_key_rotation` a link that ends with a supervision timeout instead of a status 19 after a rotation passkey now
+  carries on with the reconnect instead of standing still. The buzzer level button announces what it does.
+
 ### Changed (YAML option names)
 
 The option names are harmonised across the models. **The old names still work**: each one is renamed on load and the
