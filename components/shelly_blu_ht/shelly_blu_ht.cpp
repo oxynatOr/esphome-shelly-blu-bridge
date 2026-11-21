@@ -366,6 +366,10 @@ void ShellyBluHt::publish_offsets_() {
 }
 
 void ShellyBluHt::publish_mic_failure_() {
+  // While provisioning runs the device may already encrypt with the key we are about to read: a frame that does
+  // not verify now is expected, not a wrong key, so it is neither counted nor reported.
+  if (this->get_prov_phase_() != ProvPhase::NONE)
+    return;
   mic_failures_++;
   if (mic_failures_sensor_ != nullptr)
     mic_failures_sensor_->publish_state(mic_failures_);

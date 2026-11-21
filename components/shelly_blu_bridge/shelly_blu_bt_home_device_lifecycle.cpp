@@ -207,7 +207,9 @@ void ShellyBluBtHomeDevice::on_bthome_data(const BtHomeData &data) {
   if (data.mic_failed) {
     // The frame did not verify: almost always a key that does not belong to this device. Say so once,
     // instead of going quiet.
-    if (mic_failure_count_++ == 0) {
+    if (prov_task_.active()) {
+      // The device may already encrypt with the key provisioning is about to read: not a wrong key.
+    } else if (mic_failure_count_++ == 0) {
       ESP_LOGW(TAG, "announce: decrypt_failed reason=mic_mismatch");
       ESP_LOGW(TAG, "hint: encryption_key does not match this device — read it from the device "
                     "(read_button / provisioning) or factory reset it");

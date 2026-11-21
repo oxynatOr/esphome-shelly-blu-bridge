@@ -35,14 +35,26 @@ class DeviceSettingsTask : public ShellyBluTask {
   explicit DeviceSettingsTask(DeviceSettingsSession &session) : session_(session) {}
   const char *name() const override { return "device_settings"; }
   bool needs_press_gate() const override { return true; }
-  void on_connected(ShellyBluTaskHost &host) override { this->session_.settings_connected(); }
+  void on_start(ShellyBluTaskHost &host) override { this->connected_ = false; }
+  void on_connected(ShellyBluTaskHost &host) override {
+    this->connected_ = true;
+    this->session_.settings_connected();
+  }
   void on_disconnected(ShellyBluTaskHost &host, bool expected) override {
+    if (!this->connected_) {
+      // The link never came up (no bond, the device refused the encrypted connection): nothing was written, so
+      // this must not end as "done". task_fail also rolls the session's optimistic state back.
+      host.task_fail(this, "the device refused the (encrypted) connection",
+                     "if the bond is gone, pair the device again with its provisioning button, then repeat the change");
+      return;
+    }
     this->session_.settings_ended(true);
     host.task_finish(this, "done");
   }
 
  protected:
   DeviceSettingsSession &session_;
+  bool connected_{false};
 };
 
 // Writes the factory-reset characteristic. The device resets and drops the link with an expected status
