@@ -132,6 +132,7 @@ class ShellyBluBridge : public Component, public ShellyBluLink, public RpcHost, 
   void on_nimble_synced() override;
   void on_nimble_reset(int reason) override;
   void nimble_exchange_mtu_();
+  void rpc_wait_device_mtu_(uint32_t waited_ms);
   void nimble_discover_services_();
   void nimble_subscribe_notifications_();
   void on_cccd_subscribed_();

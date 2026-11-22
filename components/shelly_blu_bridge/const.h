@@ -16,6 +16,8 @@ inline constexpr uint32_t RPC_JOB_TIMEOUT_MS = 40000;
 inline constexpr uint32_t RPC_POLL_INTERVAL_MS = 400;
 // Pause between connecting to a generic RPC target and the first write.
 inline constexpr uint32_t RPC_TARGET_SEND_DELAY_MS = 500;
+// How long a generic RPC target gets to ask for the MTU itself before the bridge does (Bulb Gen3 asks after ~0.9 s).
+inline constexpr uint32_t RPC_DEVICE_MTU_WAIT_MS = 4000;
 inline constexpr uint32_t STATUS_POLL_INTERVAL_MS = 300000;
 
 // Limits of the queues that hand data from the NimBLE task to loop(). They only fill up when

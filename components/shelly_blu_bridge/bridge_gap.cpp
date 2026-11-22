@@ -192,6 +192,25 @@ int ShellyBluBridge::on_gap_disc_complete_(struct ble_gap_event *event) {
   return 0;
 }
 
+// Waits for a device that asks for the MTU itself (Bulb Gen3). Goes on as soon as the exchange is done; after the
+// limit it asks for the MTU itself and goes on.
+void ShellyBluBridge::rpc_wait_device_mtu_(uint32_t waited_ms) {
+  if (conn_.conn_handle == 0xFFFF)
+    return;
+  const uint16_t mtu = ble_att_mtu(conn_.conn_handle);
+  if (mtu > 23) {
+    ESP_LOGI(TAG, "rpc: device asked for the MTU after %u ms, mtu=%u", (unsigned) waited_ms, (unsigned) mtu);
+    this->nimble_discover_services_();
+    return;
+  }
+  if (waited_ms >= RPC_DEVICE_MTU_WAIT_MS) {
+    ESP_LOGI(TAG, "rpc: device did not ask for the MTU within %u ms, asking", (unsigned) waited_ms);
+    this->nimble_exchange_mtu_();
+    return;
+  }
+  this->set_timeout("rpc_mtu_check", 100, [this, waited_ms]() { this->rpc_wait_device_mtu_(waited_ms + 100); });
+}
+
 // Connection Established
 int ShellyBluBridge::on_gap_connect_(struct ble_gap_event *event) {
   uint32_t connect_event_time = millis();
@@ -223,24 +242,13 @@ int ShellyBluBridge::on_gap_connect_(struct ble_gap_event *event) {
       ESP_LOGD(TAG, "state: encryption skipped=true conn_handle=%d", conn_.conn_handle);
       if (conn_.active_device->needs_rpc_channel()) {
         // Unencrypted RPC (generic rpc_call): the channel still has to be discovered.
-        // The official app asks for the longest data length right after connecting.
-        int dl = ble_gap_set_data_len(conn_.conn_handle, 251, 2120);
-        ESP_LOGD(TAG, "rpc: set_data_len rc=%d", dl);
-        // Let the device go first, as it does with the phone: there it asks for the MTU
-        // about 25 ms after connecting and is only usable once that is answered. Look at
-        // the MTU from the ESPHome thread after a pause (log lines from this task get lost).
+        // Let the device go first, as it does with the phone: the device asks for the MTU itself and is only usable
+        // once that is answered (an HCI log of the bridge showed its request arriving about 0.9 s after the connect,
+        // later than with a phone, and our own MTU request sent in the meantime left it unanswered). No data length
+        // request of our own either: the phone sends it after the MTU exchange, and the host does one by itself.
+        // Look at the MTU from the ESPHome thread after a pause (log lines from this task get lost).
         conn_.set_state(BridgeState::DISCOVERING);
-        this->set_timeout("rpc_mtu_check", 600, [this]() {
-          if (conn_.conn_handle == 0xFFFF)
-            return;
-          const uint16_t mtu = ble_att_mtu(conn_.conn_handle);
-          ESP_LOGI(TAG, "rpc: mtu after 600 ms = %u (%s)", (unsigned) mtu,
-                   mtu > 23 ? "device asked for it" : "device did not ask");
-          if (mtu > 23)
-            this->nimble_discover_services_();
-          else
-            this->nimble_exchange_mtu_();
-        });
+        this->set_timeout("rpc_mtu_check", 100, [this]() { this->rpc_wait_device_mtu_(100); });
         return 0;
       }
       conn_.set_state(BridgeState::CONNECTED);
