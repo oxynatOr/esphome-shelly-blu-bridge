@@ -11,6 +11,18 @@ bool ShellyBluBtHomeDevice::start_task_(ShellyBluTask *task, ButtonConfigPhase p
   if (!runner_.start(task))
     return false;
   config_phase_ = phase;
+  config_connect_failures_ = 0;
+  return true;
+}
+
+// Gets the running config task its connection. A model that only accepts a connection around the moment it advertises
+// (H&T, WS4: press_gate_blocks_connect = false) cannot be connected to on request, the attempt would run into the
+// connect timeout; it waits for the device instead, the same way the offsets and the info read do. Returns true when it
+// did, false when the caller has to announce and connect itself.
+bool ShellyBluBtHomeDevice::wait_for_device_to_connect_(const char *what_for) {
+  if (profile().press_gate_blocks_connect)
+    return false;
+  request_config_press_(what_for);
   return true;
 }
 
@@ -42,6 +54,8 @@ void ShellyBluBtHomeDevice::trigger_locate() {
     ESP_LOGW(TAG, "announce: locate: busy reason=other_operation_in_progress");
     return;
   }
+  if (this->wait_for_device_to_connect_("this wakes the device so it can be located"))
+    return;
   announce_notice_("LOCATING THE DEVICE", "the bridge connects now, this can take a few seconds",
                    "the device then beeps and blinks for about 30 seconds");
   publish_prov_status_("Locating");
@@ -64,6 +78,8 @@ void ShellyBluBtHomeDevice::trigger_factory_reset() {
   // The device goes back to its factory PIN, so anything we remembered is now wrong.
   remember_passkey_(0);
   this->start_task_(&factory_reset_task_, ButtonConfigPhase::FACTORY_RESET);
+  if (this->wait_for_device_to_connect_("this wakes the device so it can be reset, which cannot be undone"))
+    return;
   announce_notice_("FACTORY RESET", "the bridge connects now and resets the device, this cannot be undone",
                    "afterwards the device has to be paired again");
   publish_prov_status_("Factory reset");
@@ -79,6 +95,8 @@ void ShellyBluBtHomeDevice::trigger_bthome_sample_read() {
   }
   ESP_LOGI(TAG, "announce: bthome_sample: requested");
   this->start_task_(&sample_read_task_, ButtonConfigPhase::BTHOME_SAMPLE);
+  if (this->wait_for_device_to_connect_("this wakes the device so its BTHome sample can be read"))
+    return;
   announce_notice_("READING THE BTHOME SAMPLE", "the bridge connects now, this can take a few seconds",
                    "the raw payload is published as hex");
   publish_prov_status_("Reading sample");

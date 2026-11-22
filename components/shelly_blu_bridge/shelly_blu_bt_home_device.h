@@ -346,6 +346,7 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   // --- Configuration ---
   ButtonConfigPhase   config_phase_     = ButtonConfigPhase::NONE;
   bool                waiting_for_button_press_ = false;  // Waiting for physical button press to trigger config
+  uint8_t             config_connect_failures_ = 0;      // connect attempts of the running config task that timed out
   
   sensor::Sensor *battery_sensor_ = nullptr;
   text_sensor::TextSensor *prov_status_sensor_ = nullptr;    // Provisioning/config flow
@@ -426,6 +427,8 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   // announce one without ever arming the other, so ignoring the prompt hung the component
   // in a "busy" state that nothing ever cleared.
   void request_config_press_(const char *what_for);
+  bool wait_for_device_to_connect_(const char *what_for);
+  void fail_config_connect_();
   void abort_config_(const char *reason, const char *hint);
   void finish_config_(const char *result);
   void publish_prov_status_(const char *status);

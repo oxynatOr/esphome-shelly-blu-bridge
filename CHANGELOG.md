@@ -28,6 +28,10 @@ Unreleased
   `dynamic_key_rotation` a link that ends with a supervision timeout instead of a status 19 after a rotation passkey now
   carries on with the reconnect instead of standing still. The buzzer level button announces what it does.
 
+- Locate, factory reset and BTHome sample on the H&T and the Wall Switch 4 wait for the device to advertise (as the offsets
+  and the info read do) instead of connecting at once, which ran into the connect timeout and left the task "running". A
+  config task whose connect attempt times out is retried once and then ends with a message.
+
 ### Changed (YAML option names)
 
 The option names are harmonised across the models. **The old names still work**: each one is renamed on load and the

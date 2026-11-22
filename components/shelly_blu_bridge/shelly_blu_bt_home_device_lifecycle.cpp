@@ -101,6 +101,15 @@ void ShellyBluBtHomeDevice::notify_pairing_finished(bool success) {
 
 void ShellyBluBtHomeDevice::on_connected() {
   SHELLY_BLU_THREAD_CHECK("ShellyBluBtHomeDevice::on_connected");
+  config_connect_failures_ = 0;
+  if (config_phase_ != ButtonConfigPhase::NONE && waiting_for_button_press_) {
+    // A model that needs no press connects when it advertises: the wait for the press is over.
+    waiting_for_button_press_ = false;
+    cancel_action_reminder_();
+    this->cancel_timeout("config_button_press_timeout");
+    this->cancel_timeout("multiclick_button_press_timeout");
+    this->cancel_timeout("read_device_info_button_press_timeout");
+  }
   if (prov_task_.active()) {
     prov_task_.on_connected(*this);
 
@@ -182,6 +191,28 @@ void ShellyBluBtHomeDevice::on_disconnected() {
 void ShellyBluBtHomeDevice::on_connect_failed() {
   SHELLY_BLU_THREAD_CHECK("ShellyBluBtHomeDevice::on_connect_failed");
   prov_task_.on_connect_failed();
+  if (prov_task_.active() || config_phase_ == ButtonConfigPhase::NONE)
+    return;
+  // A config task whose connect attempt timed out: no link will come, so neither on_connected() nor on_disconnected()
+  // follows and the task would stay "running" for ever. The bridge connects again on the device's next advertisement,
+  // so one failure is allowed; the second, or a minute without a further attempt, ends the task with a message.
+  // Runs in the BLE task: the rest happens in the main loop.
+  this->defer([this]() {
+    if (config_phase_ == ButtonConfigPhase::NONE || !runner_.busy())
+      return;
+    if (++config_connect_failures_ >= 2) {
+      this->fail_config_connect_();
+      return;
+    }
+    this->set_timeout("config_connect_watchdog", 60000, [this]() { this->fail_config_connect_(); });
+  });
+}
+
+void ShellyBluBtHomeDevice::fail_config_connect_() {
+  if (config_phase_ == ButtonConfigPhase::NONE || !runner_.busy())
+    return;
+  this->task_fail(runner_.active(), "the device did not accept the connection",
+                  "it only connects for a moment after it was woken: press its button and try again");
 }
 
 bool ShellyBluBtHomeDevice::on_status_19_disconnect() {
