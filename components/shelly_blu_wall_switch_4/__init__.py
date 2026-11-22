@@ -34,8 +34,8 @@ BUTTON_EVENT_KEYS = common.event_keys_per_button(EVENT_CODE_BY_NAME, 4)
 
 schema = {
     **common.device_schema(ShellyBluWallSwitch4),
-    # locate_button is experimental here: the characteristic table read from the device has no Find-my-device
-    # (5b026510-...), so the press probably ends in 'characteristic not found'. Needs the beacon mode on.
+    # locate_button does not work on this model (tested on hardware: the write is refused, the characteristic table
+    # of the device has no Find-my-device). The option stays so existing configs keep validating.
     **common.standard_entities_schema(locate=True),
     cv.Optional(common.CONF_BATTERY): common.battery_schema(),
 }

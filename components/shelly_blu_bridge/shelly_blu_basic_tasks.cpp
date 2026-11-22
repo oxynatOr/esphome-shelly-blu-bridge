@@ -77,6 +77,7 @@ void LocateTask::on_connected(ShellyBluTaskHost &host) {
       ESP_LOGI(TAG, "announce: locate: success duration_s=30");
     } else {
       ESP_LOGE(TAG, "announce: locate: failed reason=write_failed");
+      ESP_LOGW(TAG, "hint: the device refused the write: it may have no locate function (the Wall Switch 4 has none)");
     }
     h->task_done(this, ok);
     h->task_set_timeout("disconnect_after_locate", 500, [h]() {
