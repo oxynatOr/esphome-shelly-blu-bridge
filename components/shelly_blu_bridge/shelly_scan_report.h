@@ -62,6 +62,7 @@ class ShellyScanReport {
         return true;
       }
       e = &this->entries_[this->count_++];
+      *e = Entry();  // the slot may still hold a device of an earlier scan: its name, model and flags
       std::memcpy(e->mac, mac, 6);
       e->rssi = static_cast<int8_t>(std::max(-127, std::min(0, rssi)));
     } else {

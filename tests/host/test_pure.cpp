@@ -197,6 +197,17 @@ static void test_scan_report() {
   CHECK(cut.find("more") != std::string::npos && cut.find("\n00:") != std::string::npos, "says how many are left: %s",
         cut.c_str());
   CHECK(ShellyScanReport().format(scan_model_name, scan_configured).empty(), "an empty report is empty");
+
+  // A second scan must not inherit the name, the model or the flags of a device of the first one (the entries are
+  // reused): a Gen3 device heard with its manufacturer data only has no name and no flags.
+  ShellyScanReport again;
+  again.start();
+  again.feed(dw, -50, true, true, 0x0002, true, 0x0010, "SBDW-002C", 9);
+  again.stop();
+  again.start();
+  again.feed(bulb, -40, true, false, 0, false, 0, nullptr, 0);
+  CHECK(again.format(scan_model_name, scan_configured) == "AA:BB:CC:00:20:03  Shelly device  -40 dBm",
+        "nothing left over from the first scan: %s", again.format(scan_model_name, scan_configured).c_str());
 }
 
 int main() {
