@@ -13,6 +13,9 @@ namespace shelly_blu_remote_control_zb {
 class ShellyBluRemoteControlZb : public shelly_blu_bridge::ShellyBluBtHomeDevice {
  public:
   void on_bthome_data(const shelly_blu_bridge::BtHomeData &data) override;
+  // The info read is written for the Button1 family (fixed GATT handles). On this model it returns nonsense and
+  // never ends cleanly, so the button says so instead.
+  void trigger_device_info_read() override;
 
 
   // Per-button event callbacks (button_index 0..1, event_code 0x01 press / 0x80 hold).

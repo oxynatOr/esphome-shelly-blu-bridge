@@ -303,6 +303,7 @@ void ShellyBluBtHomeDevice::abort_config_(const char *reason, const char *hint) 
   cancel_action_reminder_();
   this->cancel_timeout("config_button_press_timeout");
   this->cancel_timeout("config_connect_watchdog");
+  this->cancel_timeout("config_session_watchdog");
   config_phase_ = ButtonConfigPhase::NONE;
   // The task that was waiting for its press (or running) is over as well; without this the runner stayed
   // busy and refused every later request.
@@ -324,6 +325,7 @@ void ShellyBluBtHomeDevice::finish_config_(const char *result) {
   cancel_action_reminder_();
   this->cancel_timeout("config_button_press_timeout");
   this->cancel_timeout("config_connect_watchdog");
+  this->cancel_timeout("config_session_watchdog");
   config_phase_ = ButtonConfigPhase::NONE;
   if (runner_.busy())
     runner_.finish(runner_.active());

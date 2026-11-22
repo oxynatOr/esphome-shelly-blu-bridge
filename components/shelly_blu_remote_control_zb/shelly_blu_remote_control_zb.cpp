@@ -36,6 +36,12 @@ void ShellyBluRemoteControlZb::add_on_button_event_callback(uint8_t button_index
   event_cbs_[button_index][idx].add(std::move(cb));
 }
 
+void ShellyBluRemoteControlZb::trigger_device_info_read() {
+  ESP_LOGW(TAG, "announce: device_info: not supported reason=model_layout");
+  ESP_LOGW(TAG, "hint: the Remote Control ZB has no device info this bridge can read (its characteristics differ from "
+                "the Button1 family); its events need no setup");
+}
+
 void ShellyBluRemoteControlZb::on_bthome_data(const BtHomeData &data) {
   if (data.mic_failed) {
     ShellyBluBtHomeDevice::on_bthome_data(data);  // reports the wrong key once

@@ -32,6 +32,12 @@ Unreleased
   and the info read do) instead of connecting at once, which ran into the connect timeout and left the task "running". A
   config task whose connect attempt times out is retried once and then ends with a message.
 
+- A config task (info read, sample, locate, ...) that keeps its link without ever finishing is given up after 45 s, and
+  the link is dropped. Before, the connection stayed open for ever, the bridge stopped scanning and every other device
+  went silent (the H&T went stale, a provisioning run never saw its pairing flag).
+- Remote Control ZB: `device_info_button` says it is not supported. The read is made for the Button1 family and returned
+  nonsense on this model and then never ended.
+
 ### Changed (YAML option names)
 
 The option names are harmonised across the models. **The old names still work**: each one is renamed on load and the

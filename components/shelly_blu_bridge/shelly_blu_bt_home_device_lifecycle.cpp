@@ -102,6 +102,8 @@ void ShellyBluBtHomeDevice::notify_pairing_finished(bool success) {
 void ShellyBluBtHomeDevice::on_connected() {
   SHELLY_BLU_THREAD_CHECK("ShellyBluBtHomeDevice::on_connected");
   config_connect_failures_ = 0;
+  if (config_phase_ != ButtonConfigPhase::NONE && !prov_task_.active())
+    this->arm_config_session_watchdog_();
   if (config_phase_ != ButtonConfigPhase::NONE && waiting_for_button_press_) {
     // A model that needs no press connects when it advertises: the wait for the press is over.
     waiting_for_button_press_ = false;
@@ -205,6 +207,24 @@ void ShellyBluBtHomeDevice::on_connect_failed() {
       return;
     }
     this->set_timeout("config_connect_watchdog", 60000, [this]() { this->fail_config_connect_(); });
+  });
+}
+
+// Ends a config task whose link stays up without the task ever finishing (a read that never answers, a reply the
+// task does not handle). The link is dropped too: while a config task is active the connection counts as in use, so
+// the idle timeout never closes it, and the bridge would hold on to this device for ever and stop scanning.
+void ShellyBluBtHomeDevice::arm_config_session_watchdog_() {
+  // on_connected() runs in the BLE task: the timer is set from the main loop.
+  this->defer([this]() {
+    this->set_timeout("config_session_watchdog", CONFIG_SESSION_TIMEOUT_MS, [this]() {
+      if (config_phase_ == ButtonConfigPhase::NONE || !runner_.busy())
+        return;
+      ESP_LOGW(TAG, "config: %s: no end after %u s, giving up", config_phase_to_str((uint8_t) config_phase_),
+               (unsigned) (CONFIG_SESSION_TIMEOUT_MS / 1000));
+      this->task_fail(runner_.active(), "the device stopped answering",
+                      "try again; if it keeps happening, pair the device again");
+      this->get_bridge()->disconnect();
+    });
   });
 }
 

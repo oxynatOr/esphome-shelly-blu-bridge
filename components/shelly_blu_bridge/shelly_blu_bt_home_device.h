@@ -35,6 +35,9 @@ inline constexpr uint32_t CONFIG_PRESS_TIMEOUT_MS = 30000;
 // H&T only becomes connectable when it advertises, once a minute, so the wait has to outlast one beacon interval.
 // With 30 s the request ran out before the device had a chance to show up.
 inline constexpr uint32_t CONFIG_PRESS_TIMEOUT_SOFT_GATE_MS = 75000;
+// How long a config task may keep its link before it is given up (the longest ones, the device info read and the
+// H&T offsets, take about ten seconds).
+inline constexpr uint32_t CONFIG_SESSION_TIMEOUT_MS = 45000;
 // How often a pending user action is repeated while the bridge waits for it. Without this,
 // a 30 s wait is indistinguishable from a hang.
 inline constexpr uint32_t ACTION_REMINDER_MS = 10000;
@@ -429,6 +432,7 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   void request_config_press_(const char *what_for);
   bool wait_for_device_to_connect_(const char *what_for);
   void fail_config_connect_();
+  void arm_config_session_watchdog_();
   void abort_config_(const char *reason, const char *hint);
   void finish_config_(const char *result);
   void publish_prov_status_(const char *status);
