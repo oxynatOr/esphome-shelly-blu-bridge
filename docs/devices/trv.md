@@ -2,9 +2,7 @@
 
 [← Back to the README](../../README.md) · [All devices](../../README.md#supported-devices)
 
-> **Status:** ❌ does not build on ESPHome 2026.9 and later yet · Global pair button: no, use its own pairing.
-
-> The TRV does not currently build against ESPHome 2026.9. See [ROADMAP.md](../../ROADMAP.md).
+> **Status:** 🟡 builds on ESPHome 2026.10 and 2026.11 again (climate API ported), not yet run on hardware since · Global pair button: no, use its own pairing.
 
 ## Features
 

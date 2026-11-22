@@ -55,7 +55,7 @@ docker/check.sh compile --all-examples
 | `config` also runs | `tests/legacy/`: the option names of earlier versions must still validate, with a warning | changes to a schema |
 | `config` | `esphome config` for every example | every change |
 | `compile` | `esphome compile` for `door_window` (ESP32) and `c5_case` (RISC-V) | every C++ change |
-| `compile --all-examples` | all examples except `trv` (known not to build) | before a release |
+| `compile --all-examples` | all examples | before a release |
 
 The ESPHome version is pinned in `docker/compose.yml`; override it with `ESPHOME_VERSION=<x>`.
 

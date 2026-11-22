@@ -29,8 +29,8 @@ done
 
 # Compiled by default: one classic ESP32 and one RISC-V target.
 DEFAULT_COMPILE="door_window c5_case"
-# Known not to build on the pinned ESPHome (see ROADMAP.md): validated, never compiled.
-CONFIG_ONLY="trv"
+# Examples that are only validated, never compiled (none at the moment; the TRV builds again).
+CONFIG_ONLY=${CONFIG_ONLY-}
 
 SRC=/work
 REPO=/tmp/repo

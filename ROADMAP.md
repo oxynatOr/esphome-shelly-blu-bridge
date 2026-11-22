@@ -13,12 +13,12 @@ Shelly BLU Bridge is a hobby project; this list shows direction, not promises or
 | RC Button 4 | SBBT-004CUS | Events, secure mode, provisioning |
 | Wall Switch 4 | SBBT-104CEU | Scaffolded from a capture, awaiting a hardware test |
 | Remote Control ZB | SBRC-005B | Buttons and wheel; Just-Works bond, no encrypted advertisements |
-| TRV | SBTR-001AEU | Works on older ESPHome, **does not build on ESPHome 2026.9** |
+| TRV | SBTR-001AEU | Builds again on ESPHome 2026.10 / 2026.11 (climate API ported); awaiting a hardware test |
 
 ## Next
 
 - [ ] Thread safety: run all device logic and entity updates in `loop()`, leaving only NimBLE calls and a small event queue in the BLE callbacks
-- [ ] Port `shelly_blu_trv` to the current ESPHome climate and string APIs
+- [x] Port `shelly_blu_trv` to the current ESPHome climate and string APIs (compiles; hardware test pending)
 - [x] CI: `esphome config` for every example, compile for door_window and c5_case (`.github/workflows/ci.yml`; not yet run on GitHub, nothing is pushed)
 - [x] Host-side unit tests (BTHome parser, UUID tables, base64url, RPC frame, NVS record) that run in CI
 - [ ] A board file for a purpose-built case with status/pair LEDs and buttons

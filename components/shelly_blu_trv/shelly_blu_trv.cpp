@@ -136,7 +136,7 @@ void ShellyBluTrv::disconnect_if_idle_() {
 // ==================== Actions ====================
 
 void ShellyBluTrv::set_target_temperature(float temp_c) {
-  std::string params = str_sprintf("{\"id\":0,\"target_C\":%.1f}", temp_c);
+  std::string params = shelly_blu_bridge::str_sprintf("{\"id\":0,\"target_C\":%.1f}", temp_c);
   this->queue_command_("TRV.SetTarget", params, [this](bool ok, const std::string &json) {
     if (ok) {
       ESP_LOGI(TAG, "Target temperature set");
@@ -148,7 +148,7 @@ void ShellyBluTrv::set_target_temperature(float temp_c) {
 
 void ShellyBluTrv::set_boost(uint16_t duration_s) {
   std::string params = (duration_s > 0)
-      ? str_sprintf("{\"id\":0,\"duration\":%u}", duration_s)
+      ? shelly_blu_bridge::str_sprintf("{\"id\":0,\"duration\":%u}", duration_s)
       : std::string("{\"id\":0}");
   this->queue_command_("TRV.SetBoost", params, [this](bool ok, const std::string &json) {
     if (ok) this->refresh_remote_state_();
@@ -164,7 +164,7 @@ void ShellyBluTrv::clear_boost() {
 }
 
 void ShellyBluTrv::set_override(float temp_c, uint16_t duration_s) {
-  std::string params = str_sprintf("{\"id\":0,\"target_C\":%.1f,\"duration\":%u}", temp_c, duration_s);
+  std::string params = shelly_blu_bridge::str_sprintf("{\"id\":0,\"target_C\":%.1f,\"duration\":%u}", temp_c, duration_s);
   this->queue_command_("TRV.SetOverride", params, [this](bool ok, const std::string &json) {
     if (ok) this->refresh_remote_state_();
     this->disconnect_if_idle_();
@@ -206,7 +206,7 @@ void ShellyBluTrv::clear_flag(const std::string &flag) {
 
 void ShellyBluTrv::set_valve_position(uint8_t percent) {
   if (percent > 100) percent = 100;
-  std::string params = str_sprintf("{\"id\":0,\"pos\":%u}", percent);
+  std::string params = shelly_blu_bridge::str_sprintf("{\"id\":0,\"pos\":%u}", percent);
   this->queue_command_("TRV.SetPosition", params, [this](bool ok, const std::string &json) {
     if (ok) this->refresh_remote_state_();
     this->disconnect_if_idle_();
@@ -215,7 +215,7 @@ void ShellyBluTrv::set_valve_position(uint8_t percent) {
 
 void ShellyBluTrv::set_min_valve_position(uint8_t percent) {
   if (percent > 100) percent = 100;
-  std::string params = str_sprintf("{\"id\":0,\"config\":{\"min_valve_position\":%u}}", percent);
+  std::string params = shelly_blu_bridge::str_sprintf("{\"id\":0,\"config\":{\"min_valve_position\":%u}}", percent);
   this->queue_command_("Trv.SetConfig", params, [this](bool ok, const std::string &json) {
     if (ok) this->refresh_remote_state_();
     this->disconnect_if_idle_();
@@ -246,7 +246,7 @@ void ShellyBluTrv::show_message(const std::string &msg) {
 }
 
 void ShellyBluTrv::set_enable(bool enable) {
-  std::string params = str_sprintf("{\"id\":0,\"config\":{\"enable\":%s}}", enable ? "true" : "false");
+  std::string params = shelly_blu_bridge::str_sprintf("{\"id\":0,\"config\":{\"enable\":%s}}", enable ? "true" : "false");
   this->queue_command_("Trv.SetConfig", params, [this](bool ok, const std::string &json) {
     if (ok) this->refresh_remote_state_();
     this->disconnect_if_idle_();
@@ -254,7 +254,7 @@ void ShellyBluTrv::set_enable(bool enable) {
 }
 
 void ShellyBluTrv::set_external_temperature(float temp_c) {
-  std::string params = str_sprintf("{\"id\":0,\"t_C\":%.2f}", temp_c);
+  std::string params = shelly_blu_bridge::str_sprintf("{\"id\":0,\"t_C\":%.2f}", temp_c);
   this->queue_command_("TRV.SetExternalTemperature", params, [this](bool ok, const std::string &json) {
     this->disconnect_if_idle_();
   });

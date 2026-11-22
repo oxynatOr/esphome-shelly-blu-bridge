@@ -41,6 +41,10 @@ Unreleased
 - RC Button 4: the device info read gives the firmware, multiclick speed and mode flags and skips the JWT, BTHome key and
   bootloader MAC, which sit at other handles on this model (it returned the start of a token as the "bootloader MAC").
 
+- `shelly_blu_trv` builds on ESPHome 2026.10 and 2026.11 again: `ClimateTraits::set_supports_current_temperature()` is gone
+  (now `add_feature_flags(CLIMATE_SUPPORTS_CURRENT_TEMPERATURE)`) and our `str_sprintf` collided with ESPHome's. The
+  TRV is compiled with the other examples now. Not run on hardware since the port.
+
 ### Changed (YAML option names)
 
 The option names are harmonised across the models. **The old names still work**: each one is renamed on load and the
