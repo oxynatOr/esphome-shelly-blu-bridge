@@ -33,3 +33,9 @@ The call sequence matches a capture of the official app. The wire format is leng
 write the 4-byte length to the TX control characteristic, the JSON to the data characteristic,
 then read the RX control characteristic until it holds a length and read that many bytes from
 the data characteristic. Passwords are never written to the log.
+
+## Build option for the Bulb Gen3
+
+The Bulb sends its own ATT MTU request right after the connect and answers nothing (ATT 0x0E) until it got a reply.
+NimBLE answers it only when built with a GATT server, which needs `CONFIG_BT_NIMBLE_ROLE_PERIPHERAL: "y"`.
+`packages/rpc_tools.yaml` sets it; with your own `sdkconfig_options` add it there. How this was found: `docs/debugging.md`.
