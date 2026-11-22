@@ -47,8 +47,28 @@ int ShellyBluBridge::on_gap_event(struct ble_gap_event *event) {
 }
 
 // Scan Result
+// One advertisement for the running "scan for Shelly devices". The address is stored big endian, as it is written.
+void ShellyBluBridge::feed_scan_report_(const struct ble_gap_disc_desc &desc) {
+  struct ble_hs_adv_fields fields;
+  if (ble_hs_adv_parse_fields(&fields, desc.data, desc.length_data) != 0)
+    return;
+  ShellyMfgInfo info;
+  const bool mfg = is_shelly_mfg_data(fields.mfg_data, fields.mfg_data_len);
+  if (mfg)
+    shelly_mfg_parse(fields.mfg_data, fields.mfg_data_len, &info);
+  uint8_t mac[6];
+  for (int i = 0; i < 6; i++)
+    mac[i] = desc.addr.val[5 - i];
+  const char *name = reinterpret_cast<const char *>(fields.name);
+  LockGuard guard(this->scan_mutex_);
+  this->scan_report_.feed(mac, desc.rssi, mfg, info.has_model, info.model_id, info.has_flags, info.flags, name,
+                          fields.name_len);
+}
+
 int ShellyBluBridge::on_gap_disc_(struct ble_gap_event *event) {
   auto &desc = event->disc;
+  if (this->scan_report_active_.load(std::memory_order_relaxed))
+    this->feed_scan_report_(desc);
 
   // Find matching device
   ShellyBluDevice *found = nullptr;

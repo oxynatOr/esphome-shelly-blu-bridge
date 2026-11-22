@@ -2,7 +2,7 @@ import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome import automation
 from esphome.components import button, text_sensor
-from esphome.const import CONF_ID
+from esphome.const import CONF_DURATION, CONF_ID
 from esphome.core import CORE
 
 CODEOWNERS = ["@oxynatOr"]
@@ -33,6 +33,7 @@ ShellyBluPairButton = shelly_blu_ns.class_(
 
 RpcCallAction = shelly_blu_ns.class_("RpcCallAction", automation.Action)
 WifiSetupAction = shelly_blu_ns.class_("WifiSetupAction", RpcCallAction)
+ScanAction = shelly_blu_ns.class_("ScanAction", automation.Action)
 
 CONF_MAC = "mac"
 CONF_METHOD = "method"
@@ -41,6 +42,7 @@ CONF_SSID = "ssid"
 CONF_PASSWORD = "password"
 CONF_ON_SUCCESS = "on_success"
 CONF_ON_ERROR = "on_error"
+CONF_ON_COMPLETE = "on_complete"
 CONF_TRIGGER_ID = "trigger_id"
 CONF_PAIR_BUTTON = "pair_button"
 CONF_PAIRING_STATUS = "pairing_status"
@@ -183,6 +185,20 @@ WIFI_SETUP_SCHEMA = cv.Schema(
 )
 
 
+SCAN_SCHEMA = cv.Schema(
+    {
+        cv.GenerateID(): cv.use_id(ShellyBluBridge),
+        cv.Optional(CONF_DURATION, default="10s"): cv.templatable(
+            cv.All(
+                cv.positive_time_period_milliseconds,
+                cv.Range(min=cv.TimePeriod(seconds=2), max=cv.TimePeriod(seconds=120)),
+            )
+        ),
+        cv.Optional(CONF_ON_COMPLETE): _result_automation(),
+    }
+)
+
+
 async def _result_triggers(var, config):
     for key, setter in (
         (CONF_ON_SUCCESS, var.set_success_trigger),
@@ -218,4 +234,19 @@ async def wifi_setup_to_code(config, action_id, template_arg, args):
     cg.add(var.set_ssid(await cg.templatable(config[CONF_SSID], args, cg.std_string)))
     cg.add(var.set_password(await cg.templatable(config[CONF_PASSWORD], args, cg.std_string)))
     await _result_triggers(var, config)
+    return var
+
+
+@automation.register_action(
+    "shelly_blu_bridge.scan", ScanAction, SCAN_SCHEMA, synchronous=True
+)
+async def scan_to_code(config, action_id, template_arg, args):
+    var = cg.new_Pvariable(action_id, template_arg)
+    await cg.register_parented(var, config[CONF_ID])
+    cg.add(var.set_duration(await cg.templatable(config[CONF_DURATION], args, cg.uint32)))
+    if CONF_ON_COMPLETE in config:
+        conf = config[CONF_ON_COMPLETE]
+        trigger = cg.new_Pvariable(conf[CONF_TRIGGER_ID])
+        await automation.build_automation(trigger, [(cg.std_string, "x")], conf)
+        cg.add(var.set_complete_trigger(trigger))
     return var

@@ -12,6 +12,7 @@
 #include "connection_manager.h"
 #include "gatt_client.h"
 #include "rpc_channel.h"
+#include "shelly_scan_report.h"
 #include "shelly_blu_link.h"
 #include "thread_check.h"
 
@@ -29,6 +30,7 @@
 
 // NimBLE forward declarations
 struct ble_gap_event;
+struct ble_gap_disc_desc;
 
 namespace esphome {
 namespace shelly_blu_bridge {
@@ -92,6 +94,13 @@ class ShellyBluBridge : public Component, public ShellyBluLink, public RpcHost, 
   // `callback` gets success=false with a short reason in `result` when it did not work.
   void rpc_call(const uint8_t mac[6], const std::string &method, const std::string &params,
                 RpcCallback callback);
+  // --- Scan for Shelly devices ---
+  // Listens for `duration_ms` and hands the Shelly devices it heard (address, model, signal; one per line, at most
+  // 255 characters for a Home Assistant state) to `callback`. Every device is also logged on its own line. Works
+  // with what the bridge scans anyway, so it does not interrupt a connection, but a device that connects while it
+  // runs is heard less. One scan at a time.
+  void scan_for_devices(uint32_t duration_ms, std::function<void(const std::string &)> callback);
+
   // Called by ShellyBluRpcTarget.
   void on_rpc_target_connected();
   void on_rpc_target_disconnected();
@@ -240,6 +249,12 @@ class ShellyBluBridge : public Component, public ShellyBluLink, public RpcHost, 
 
   // The global pairing window (pairing_coordinator.h).
   PairingCoordinator pairing_;
+
+  // The running "scan for Shelly devices" (scan_for_devices). The NimBLE task feeds it, the main task starts and ends it.
+  void feed_scan_report_(const struct ble_gap_disc_desc &desc);
+  Mutex scan_mutex_;
+  ShellyScanReport scan_report_;
+  std::atomic<bool> scan_report_active_{false};
 
   // Registered devices
   std::vector<ShellyBluDevice *> devices_;

@@ -71,3 +71,24 @@ button:
             - logger.log:
                 format: "device info failed: %s"
                 args: [ 'x.c_str()' ]
+
+  # Lists the Shelly devices in range (address, model, signal) for ten seconds, in the log and in the text sensor
+  # below. The address shown is the one to enter above; a Bulb Gen3 shows its Bluetooth address, which is the
+  # number on its label plus 2.
+  - platform: template
+    name: "Scan for Shelly devices"
+    icon: "mdi:radar"
+    on_press:
+      - shelly_blu_bridge.scan:
+          id: ble_bridge
+          duration: 10s
+          on_complete:
+            - text_sensor.template.publish:
+                id: shelly_scan_result
+                state: !lambda 'return x;'
+
+text_sensor:
+  - platform: template
+    id: shelly_scan_result
+    name: "Shelly scan result"
+    icon: "mdi:bluetooth-search"

@@ -180,6 +180,64 @@ void ShellyBluBridge::rpc_call(const uint8_t mac[6], const std::string &method, 
   rpc_.rpc_call(mac, method, params, std::move(callback));
 }
 
+void ShellyBluBridge::scan_for_devices(uint32_t duration_ms, std::function<void(const std::string &)> callback) {
+  if (this->scan_report_active_.load()) {
+    ESP_LOGW(TAG, "scan: one is already running");
+    if (callback)
+      callback("a scan is already running");
+    return;
+  }
+  {
+    LockGuard guard(this->scan_mutex_);
+    this->scan_report_.start();
+  }
+  this->scan_report_active_.store(true);
+  ESP_LOGI(TAG, "scan: listening for Shelly devices for %u s", (unsigned) (duration_ms / 1000));
+  if (conn_.state == BridgeState::IDLE)
+    conn_.start_scan();  // does nothing when the scan is running
+  this->set_timeout("scan_for_devices", duration_ms, [this, callback]() {
+    this->scan_report_active_.store(false);
+    std::string full, capped;
+    size_t count = 0;
+    const auto model_name = [](uint16_t id) -> const char * {
+      const ShellyModel *m = shelly_model_by_id(id);
+      return m != nullptr ? m->name : nullptr;
+    };
+    const auto configured = [this](const uint8_t *mac) {
+      uint8_t le[6];
+      for (int i = 0; i < 6; i++)
+        le[i] = mac[5 - i];
+      for (auto *d : this->devices_) {
+        if (d->matches_mac(le))
+          return true;
+      }
+      return false;
+    };
+    {
+      LockGuard guard(this->scan_mutex_);
+      this->scan_report_.stop();
+      count = this->scan_report_.count();
+      full = this->scan_report_.format(model_name, configured);
+      capped = this->scan_report_.format(model_name, configured, 255);
+    }
+    if (count == 0) {
+      ESP_LOGI(TAG, "scan: no Shelly device heard");
+      full = capped = "no Shelly device heard";
+    } else {
+      ESP_LOGI(TAG, "scan: %u Shelly device(s) heard", (unsigned) count);
+      for (size_t pos = 0; pos < full.size();) {
+        size_t end = full.find('\n', pos);
+        if (end == std::string::npos)
+          end = full.size();
+        ESP_LOGI(TAG, "scan:   %.*s", (int) (end - pos), full.c_str() + pos);
+        pos = end + 1;
+      }
+    }
+    if (callback)
+      callback(capped);
+  });
+}
+
 void ShellyBluBridge::on_rpc_target_connected() { rpc_.on_target_connected(); }
 void ShellyBluBridge::on_rpc_target_disconnected() { rpc_.on_target_disconnected(); }
 

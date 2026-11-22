@@ -13,6 +13,7 @@
 #include "../../components/shelly_blu_bridge/button_state_cache.h"
 #include "../../components/shelly_blu_bridge/common_format.h"
 #include "../../components/shelly_blu_bridge/rpc_frame.h"
+#include "../../components/shelly_blu_bridge/shelly_scan_report.h"
 #include "../../components/shelly_blu_bridge/shelly_blu_uuids.h"
 
 using namespace esphome::shelly_blu_bridge;
@@ -144,12 +145,67 @@ static void test_text_helpers() {
   CHECK(long_s.size() == 400, "str_sprintf keeps long output (%u)", (unsigned) long_s.size());
 }
 
+static const char *scan_model_name(uint16_t id) { return id == 0x0002 ? "Shelly BLU Door/Window" : nullptr; }
+static bool scan_configured(const uint8_t *mac) { return mac[5] == 0x02; }
+
+static void test_scan_report() {
+  ShellyScanReport r;
+  const uint8_t dw[6] = {0xAA, 0xBB, 0xCC, 0x00, 0x20, 0x02};
+  const uint8_t bulb[6] = {0xAA, 0xBB, 0xCC, 0x00, 0x20, 0x03};
+  const uint8_t other[6] = {0x11, 0x22, 0x33, 0x44, 0x55, 0x66};
+
+  CHECK(!r.feed(dw, -60, true, true, 2, true, 0, nullptr, 0), "an inactive report takes nothing");
+  r.start();
+  CHECK(r.feed(dw, -70, true, true, 0x0002, true, 0x0001, nullptr, 0), "manufacturer data is a Shelly device");
+  CHECK(r.feed(dw, -55, false, false, 0, false, 0, "SBDW-002C", 9), "the same device again, with a name");
+  CHECK(r.count() == 1 && r.entry(0).rssi == -55, "one entry, the strongest signal: %d", (int) r.entry(0).rssi);
+  CHECK(std::strcmp(r.entry(0).name, "SBDW-002C") == 0, "name kept");
+  CHECK(r.feed(bulb, -42, false, false, 0, false, 0, "ShellyColorBlbG3-AABBCC002001", 29), "a Gen3 name counts");
+  CHECK(!r.feed(other, -30, false, false, 0, false, 0, "JBL Flip", 8), "any other device does not");
+  CHECK(!r.feed(other, -30, false, false, 0, false, 0, nullptr, 0), "no data at all does not");
+  CHECK(r.count() == 2, "two Shelly devices: %u", (unsigned) r.count());
+
+  CHECK(ShellyScanReport::is_shelly_name("SBBT-002C", 9), "BLU name");
+  CHECK(ShellyScanReport::is_shelly_name("Shelly", 6), "bare Shelly");
+  CHECK(!ShellyScanReport::is_shelly_name("SBX", 3), "too short");
+  CHECK(!ShellyScanReport::is_shelly_name("sbdw-1", 6), "lower case is not a Shelly name");
+
+  const std::string text = r.format(scan_model_name, scan_configured);
+  CHECK(text == "AA:BB:CC:00:20:03  ShellyColorBlbG3-AABBCC002001  -42 dBm\n"
+                "AA:BB:CC:00:20:02  Shelly BLU Door/Window  -55 dBm  configured",
+        "report, strongest first:\n%s", text.c_str());
+
+  // Pairing mode flag and an unknown model
+  ShellyScanReport p;
+  p.start();
+  const uint8_t unk[6] = {1, 2, 3, 4, 5, 6};
+  p.feed(unk, -80, true, true, 0x00FF, true, 0x0010, nullptr, 0);
+  CHECK(p.format(scan_model_name, scan_configured) == "01:02:03:04:05:06  Shelly model 0x00FF  -80 dBm  pairing mode",
+        "unknown model, pairing mode: %s", p.format(scan_model_name, scan_configured).c_str());
+
+  // More devices than room: counted, and a length limit cuts whole lines
+  ShellyScanReport many;
+  many.start();
+  for (int i = 0; i < 30; i++) {
+    const uint8_t m[6] = {0, 0, 0, 0, 0, (uint8_t) i};
+    many.feed(m, -50 - i, true, false, 0, false, 0, nullptr, 0);
+  }
+  CHECK(many.count() == ShellyScanReport::MAX_ENTRIES && many.overflow() == 6, "capacity: %u / %u",
+        (unsigned) many.count(), (unsigned) many.overflow());
+  const std::string cut = many.format(scan_model_name, scan_configured, 120);
+  CHECK(cut.size() <= 120, "cut to the limit: %u", (unsigned) cut.size());
+  CHECK(cut.find("more") != std::string::npos && cut.find("\n00:") != std::string::npos, "says how many are left: %s",
+        cut.c_str());
+  CHECK(ShellyScanReport().format(scan_model_name, scan_configured).empty(), "an empty report is empty");
+}
+
 int main() {
   test_uuids();
   test_base64url();
   test_rpc_frame();
   test_state_cache();
   test_text_helpers();
+  test_scan_report();
   std::printf("%d checks, %d failures\n", g_checks, g_failures);
   return g_failures == 0 ? 0 : 1;
 }

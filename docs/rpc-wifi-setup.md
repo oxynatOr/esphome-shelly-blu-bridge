@@ -39,3 +39,18 @@ the data characteristic. Passwords are never written to the log.
 The Bulb sends its own ATT MTU request right after the connect and answers nothing (ATT 0x0E) until it got a reply.
 NimBLE answers it only when built with a GATT server, which needs `CONFIG_BT_NIMBLE_ROLE_PERIPHERAL: "y"`.
 `packages/rpc_tools.yaml` sets it; with your own `sdkconfig_options` add it there. How this was found: `docs/debugging.md`.
+
+## Finding the device: scan for Shelly devices
+
+`packages/rpc_tools.yaml` has a button *Scan for Shelly devices*. It listens for ten seconds and lists every Shelly
+device it hears, one per line, in the log and in the text sensor *Shelly scan result*:
+
+```
+AA:BB:CC:00:20:02  Shelly BLU Door/Window  -55 dBm  configured
+AA:BB:CC:00:20:03  ShellyColorBlbG3-AABBCC002001  -42 dBm
+```
+
+The address is the one to enter in *Shelly device MAC* (a Bulb Gen3 shows its Bluetooth address, the number on its
+label plus 2). *pairing mode* marks a device that advertises that it is ready to be paired, *configured* one that is in
+your YAML. The same as an action: `shelly_blu_bridge.scan` with `duration:` (2 to 120 s) and `on_complete:` (the list as
+`x`, at most 255 characters). Devices that connect while it runs are heard less.

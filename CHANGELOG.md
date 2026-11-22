@@ -9,6 +9,8 @@ Unreleased
 
 ### Added
 
+- `shelly_blu_bridge.scan`: listens for Shelly devices for a while and lists them (address, model, signal, pairing mode,
+  configured). `packages/rpc_tools.yaml` has a button *Scan for Shelly devices* and a text sensor *Shelly scan result* for it.
 - A debugging aid for Bluetooth problems: with `CONFIG_BT_HCI_LOG_DEBUG_EN` the bridge prints the recorded HCI traffic
   after every RPC job, and `tools/hcilog_to_btsnoop.py` turns it into a btsnoop file for Wireshark. See
   `docs/debugging.md` and `examples/debug_hci_log.yaml`.

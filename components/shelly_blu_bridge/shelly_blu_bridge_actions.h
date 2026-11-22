@@ -65,5 +65,26 @@ template<typename... Ts> class WifiSetupAction : public RpcCallAction<Ts...> {
   }
 };
 
+// shelly_blu_bridge.scan: listens for Shelly devices for a while and hands over the list, one device per line:
+// "AA:BB:CC:DD:EE:FF  Shelly BLU Door/Window  -61 dBm  pairing mode  configured". The address is the one to give
+// rpc_call or wifi_setup.
+template<typename... Ts> class ScanAction : public Action<Ts...>, public Parented<ShellyBluBridge> {
+ public:
+  TEMPLATABLE_VALUE(uint32_t, duration)
+
+  void set_complete_trigger(Trigger<std::string> *t) { this->complete_ = t; }
+
+  void play(const Ts &...x) override {
+    Trigger<std::string> *t = this->complete_;
+    this->parent_->scan_for_devices(this->duration_.value(x...), [t](const std::string &report) {
+      if (t != nullptr)
+        t->trigger(report);
+    });
+  }
+
+ protected:
+  Trigger<std::string> *complete_{nullptr};
+};
+
 }  // namespace shelly_blu_bridge
 }  // namespace esphome
