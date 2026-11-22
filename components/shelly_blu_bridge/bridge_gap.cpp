@@ -13,15 +13,9 @@
 
 #include <cstring>
 
-// NimBLE keeps this one internal (ble_hs_hci_priv.h) but does not hide the symbol. Used to send the HCI command
-// "LE Read Remote Features", which the host API does not offer for the classic feature page.
-extern "C" int ble_hs_hci_cmd_tx(uint16_t opcode, const void *cmd, uint8_t cmd_len, void *rsp, uint8_t rsp_len);
-
 namespace esphome::shelly_blu_bridge {
 
 static const char *const TAG = "shelly_blu_bridge";
-
-static constexpr uint16_t HCI_OP_LE_READ_REMOTE_FEATURES = 0x2016;  // OGF 0x08 (LE), OCF 0x0016
 
 // GAP event handler: scan results, connection, encryption, notifications.
 
@@ -229,14 +223,6 @@ int ShellyBluBridge::on_gap_connect_(struct ble_gap_event *event) {
       ESP_LOGD(TAG, "state: encryption skipped=true conn_handle=%d", conn_.conn_handle);
       if (conn_.active_device->needs_rpc_channel()) {
         // Unencrypted RPC (generic rpc_call): the channel still has to be discovered.
-        // The official app asks for the remote features first. In the phone captures the device sends its MTU
-        // request about 1 ms after that exchange completes, and only answers the RPC characteristics once that
-        // MTU exchange is done. Without this call the device never asks (tested on ESP32 and ESP32-C5).
-        {
-          const uint8_t feat_cmd[2] = {(uint8_t) (conn_.conn_handle & 0xFF), (uint8_t) (conn_.conn_handle >> 8)};
-          int fr = ble_hs_hci_cmd_tx(HCI_OP_LE_READ_REMOTE_FEATURES, feat_cmd, sizeof(feat_cmd), nullptr, 0);
-          ESP_LOGI(TAG, "rpc: read_remote_features rc=%d", fr);
-        }
         // The official app asks for the longest data length right after connecting.
         int dl = ble_gap_set_data_len(conn_.conn_handle, 251, 2120);
         ESP_LOGD(TAG, "rpc: set_data_len rc=%d", dl);
