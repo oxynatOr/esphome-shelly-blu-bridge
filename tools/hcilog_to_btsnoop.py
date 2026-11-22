@@ -26,6 +26,7 @@ def records(text: str):
     """The record strings of the log: unwrap the log prefix, join continued lines, keep what is between begin and end."""
     inside = False
     pending = ""
+    last_seq = None
     for raw in text.splitlines():
         raw = re.sub(r"\x1b\[[0-9;]*m", "", raw).rstrip()
         m = LINE.search(raw)
@@ -33,11 +34,19 @@ def records(text: str):
             continue
         body = m.group(1) if m.group(1) is not None else m.group(2)
         if "HCI log begin" in body:
-            inside, pending = True, ""
+            inside, pending, last_seq = True, "", None
             continue
         if "HCI log end" in body:
             inside = False
             continue
+        seq = re.match(r"s=([0-9a-fA-F]{4}) ", body)
+        if seq:  # a numbered line: a gap means the log lost lines on the way
+            n = int(seq.group(1), 16)
+            if last_seq is not None and n != (last_seq + 1) & 0xFFFF:
+                print(f"warning: {(n - last_seq - 1) & 0xFFFF} log line(s) missing before line s={n:04x}",
+                      file=sys.stderr)
+            last_seq = n
+            body = body[seq.end():]
         if not inside:
             continue
         if body.endswith("\\"):

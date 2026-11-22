@@ -1,5 +1,6 @@
 #include "hci_log_dump.h"
 
+#include "esphome/core/application.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 
@@ -35,7 +36,8 @@ int capture_write(void *cookie, const char *data, int len) {
   return len;
 }
 
-constexpr size_t PART_LEN = 150;  // a log line must stay well under the logger's buffer
+constexpr size_t PART_LEN = 150;        // a log line must stay well under the logger's buffer
+constexpr uint32_t LINE_PAUSE_MS = 25;  // the API log drops lines that come faster than it can send them
 
 }  // namespace
 
@@ -54,22 +56,24 @@ void dump_hci_log() {
   fclose(capture);
 
   ESP_LOGI(TAG, "---- HCI log begin (%u bytes) ----", (unsigned) cap.text.size());
+  uint32_t seq = 0;
   size_t pos = 0;
   while (pos < cap.text.size()) {
     size_t end = cap.text.find('\n', pos);
-    const bool has_end = end != std::string::npos;
-    if (!has_end)
+    if (end == std::string::npos)
       end = cap.text.size();
-    // One record, in parts. The log is sent while the main loop waits, a little at a time, or lines get lost.
+    // One record, in parts. Every line carries a number, so lines lost on the way (the API log drops lines when it is
+    // sent too fast) show as a gap. The loop waits between the lines and keeps the watchdog fed.
     for (size_t part = pos; part < end; part += PART_LEN) {
       const size_t n = std::min(PART_LEN, end - part);
       const bool last = part + n >= end;
-      ESP_LOGI(TAG, "%.*s%s", (int) n, cap.text.c_str() + part, last ? "" : "\\");
-      delay(8);
+      ESP_LOGI(TAG, "s=%04x %.*s%s", (unsigned) (seq++ & 0xffff), (int) n, cap.text.c_str() + part, last ? "" : "\\");
+      App.feed_wdt();
+      delay(LINE_PAUSE_MS);
     }
     pos = end + 1;
   }
-  ESP_LOGI(TAG, "---- HCI log end ----");
+  ESP_LOGI(TAG, "---- HCI log end (%u lines) ----", (unsigned) seq);
 }
 
 #else
