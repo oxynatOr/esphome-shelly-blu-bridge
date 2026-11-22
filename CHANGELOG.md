@@ -7,6 +7,16 @@ versions follow [semantic versioning](https://semver.org/).
 Unreleased
 ----------
 
+### Added
+
+- A debugging aid for Bluetooth problems: with `CONFIG_BT_HCI_LOG_DEBUG_EN` the bridge prints the recorded HCI traffic
+  after every RPC job, and `tools/hcilog_to_btsnoop.py` turns it into a btsnoop file for Wireshark. See
+  `docs/debugging.md` and `examples/debug_hci_log.yaml`.
+
+### Changed
+
+- `rpc_call` / `wifi_setup` connect with the public own address instead of a static random one (what a PC does).
+
 ### Fixed
 
 - `packages/base.yaml`: OTA uses `encryption: key: !secret ota_encryption_key` instead of `password: !secret ota_password`.

@@ -84,6 +84,7 @@ only hold what is specific to one device.
 | `connection_manager.*` | The one connection: state machine, queue, scan, connect, bonds, timeouts |
 | `gatt_client.*` | Characteristic read/write by UUID |
 | `rpc_channel.*`, `rpc_frame.h` | The mOS RPC transport and the one-shot `rpc_call` / `wifi_setup` jobs |
+| `hci_log_dump.*` | Debug aid: prints ESP-IDF's HCI log (only with `CONFIG_BT_HCI_LOG_DEBUG_EN`, see `docs/debugging.md`) |
 | `pairing_coordinator.*` | The global pairing window and the model table |
 | `shelly_blu_device.h`, `shelly_blu_link.h` | What the bridge asks of a device, and what a device or task asks of the bridge |
 | `shelly_blu_bt_home_device*.{h,cpp}` | The generic device every BTHome model derives from (key, passkeys, announcements, config requests) |

@@ -1,0 +1,27 @@
+# Shelly BLU Bridge example: the Wi-Fi setup example with the HCI log switched on (a debugging aid)
+#
+# After every RPC call (rpc_call, wifi_setup) the bridge prints everything the Bluetooth controller and host exchanged
+# to the log: "hcilog: ..." lines between "HCI log begin" and "HCI log end". Save the log and turn it into a btsnoop
+# file to open it in Wireshark; see docs/debugging.md. Do not leave this on: it keeps a ring buffer in RAM and the
+# dump holds the main loop for a second or two.
+
+substitutions:
+  devicename: "shelly-blu-bridge-hcilog"
+  friendly_name: Shelly BLU Bridge HCI log
+
+external_components:
+  - source: github://oxynatOr/esphome-shelly-blu-bridge@main
+    components: [shelly_blu_bridge]
+
+packages:
+  board: !include ../boards/esp32dev.yaml
+  base: !include ../packages/base.yaml
+  bridge: !include ../packages/bridge.yaml
+  rpc_tools: !include ../packages/rpc_tools.yaml
+
+esp32:
+  framework:
+    sdkconfig_options:
+      CONFIG_BT_HCI_LOG_DEBUG_EN: "y"
+      CONFIG_BT_HCI_LOG_DATA_BUFFER_SIZE: "16"   # KiB of text, as hex; about 4 KiB of HCI traffic
+      CONFIG_BT_HCI_LOG_ADV_BUFFER_SIZE: "1"     # advertisement reports go into their own buffer; not needed

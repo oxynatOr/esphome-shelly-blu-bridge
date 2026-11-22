@@ -3,6 +3,7 @@
 #include "const.h"
 #include "common_format.h"
 #include "rpc_frame.h"
+#include "hci_log_dump.h"
 #include "esphome/core/log.h"
 #include "esphome/core/hal.h"
 
@@ -363,6 +364,7 @@ void RpcChannel::finish_job_(uint32_t seq, bool ok, const std::string &result) {
     // Still waiting for its turn (never got to connect): take it out of the queue
     this->host_.host_drop_queued(&this->target_);
     ESP_LOGI(TAG, "rpc: job done method=%s success=%s", this->cur_.method.c_str(), ok ? "yes" : "no");
+    dump_hci_log();  // only with CONFIG_BT_HCI_LOG_DEBUG_EN, see docs/debugging.md
     RpcCallback cb = std::move(this->cur_.callback);
     this->cur_ = RpcJob();
     if (cb)
