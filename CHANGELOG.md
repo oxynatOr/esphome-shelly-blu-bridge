@@ -38,6 +38,9 @@ Unreleased
 - Remote Control ZB: `device_info_button` says it is not supported. The read is made for the Button1 family and returned
   nonsense on this model and then never ended.
 
+- RC Button 4: the device info read gives the firmware, multiclick speed and mode flags and skips the JWT, BTHome key and
+  bootloader MAC, which sit at other handles on this model (it returned the start of a token as the "bootloader MAC").
+
 ### Changed (YAML option names)
 
 The option names are harmonised across the models. **The old names still work**: each one is renamed on load and the

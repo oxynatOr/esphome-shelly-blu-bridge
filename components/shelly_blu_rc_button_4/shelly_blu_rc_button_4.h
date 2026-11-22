@@ -26,6 +26,9 @@ class ShellyBluRcButton4 : public shelly_blu_bridge::ShellyBluButton {
 
  protected:
   bool dispatches_per_button_events_() const override { return true; }
+  // The info read gives the firmware, multiclick speed and mode flags right, but the JWT, key and bootloader MAC are
+  // at other handles on this model.
+  bool device_info_reads_identity_() const override { return false; }
   const char *pairing_mode_hint_() const override {
     return "hold a button for ~10 s until the remote enters pairing mode, then try again";
   }

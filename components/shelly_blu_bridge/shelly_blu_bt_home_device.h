@@ -236,6 +236,8 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   // Virtual: the fixed handles this reads are the Button1 layout. A model whose GATT table differs (the
   // Wall Switch 4) replaces it with a session that reads by UUID.
   virtual void trigger_device_info_read();
+  // False on a model whose JWT, key and bootloader MAC are not where the Button1 has them (RC Button 4).
+  virtual bool device_info_reads_identity_() const { return true; }
   void set_firmware_version_sensor(text_sensor::TextSensor *s) { ensure_device_info_().set_firmware_sensor(s); }
   void set_model_number_sensor(text_sensor::TextSensor *s) { ensure_device_info_().set_model_sensor(s); }
   void set_bootloader_mac_sensor(text_sensor::TextSensor *s) { ensure_device_info_().set_bootloader_mac_sensor(s); }

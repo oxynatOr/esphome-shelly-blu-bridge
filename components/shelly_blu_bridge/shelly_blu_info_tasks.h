@@ -114,6 +114,11 @@ class DeviceInfoTask : public ShellyBluTask {
 
   void set_multiclick(MulticlickTask *multiclick) { this->multiclick_ = multiclick; }
   void set_buzzer(SwitchSettingTask *buzzer) { this->buzzer_ = buzzer; }
+  // The JWT, the BTHome key and the bootloader MAC sit at fixed handles that differ between models; on a model
+  // whose layout is not the Button1's they come back as other data (the RC Button 4 returns the text of a token
+  // where the bootloader MAC should be). Such a model reads the firmware, the multiclick speed, the mode flags
+  // and the status only.
+  void set_skip_identity_read(bool skip) { this->skip_identity_read_ = skip; }
   void set_firmware_sensor(text_sensor::TextSensor *s) { this->firmware_sensor_ = s; }
   void set_model_sensor(text_sensor::TextSensor *s) { this->model_sensor_ = s; }
   void set_bootloader_mac_sensor(text_sensor::TextSensor *s) { this->bootloader_mac_sensor_ = s; }
@@ -172,6 +177,7 @@ class DeviceInfoTask : public ShellyBluTask {
   ShellyBluTaskHost *host_{nullptr};
 
   DeviceInfoReadStep step_{DeviceInfoReadStep::IDLE};
+  bool skip_identity_read_{false};
   bool full_session_{false};  // a device info read, as opposed to the firmware read on its own
   bool discovery_started_{false};
   bool connected_{false};  // the link came up during this run (otherwise the device refused us)

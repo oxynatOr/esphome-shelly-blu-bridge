@@ -8,8 +8,10 @@ namespace shelly_blu_bridge {
 // The device info task knows the multiclick and buzzer tasks of a model that has them (the Button
 // calls set_multiclick/set_buzzer when it creates them).
 DeviceInfoTask &ShellyBluBtHomeDevice::ensure_device_info_() {
-  if (device_info_task_ == nullptr)
+  if (device_info_task_ == nullptr) {
     device_info_task_ = new DeviceInfoTask(nullptr, nullptr, &beacon_task_);  // NOLINT(cppcoreguidelines-owning-memory)
+    device_info_task_->set_skip_identity_read(!this->device_info_reads_identity_());
+  }
   return *device_info_task_;
 }
 

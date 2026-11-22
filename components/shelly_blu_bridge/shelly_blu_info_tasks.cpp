@@ -332,7 +332,10 @@ void DeviceInfoTask::on_firmware_version_read(bool success, const uint8_t *data,
   }
 
   if (this->full_session_) {
-    this->read_jwt_part1_();
+    if (this->skip_identity_read_)
+      this->read_multiclick_speed();
+    else
+      this->read_jwt_part1_();
   } else {
     ShellyBluTaskHost *h = this->host_;
     h->task_set_timeout("disconnect_after_fw_read", 200, [h]() {
