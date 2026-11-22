@@ -180,7 +180,10 @@ class ShellyBluRpcTarget : public ShellyBluDevice {
   void set_active(bool active) { active_ = active; }
   bool needs_encryption() const override { return false; }
   bool rpc_poll_response() const override { return true; }
-  bool use_random_own_addr() const override { return true; }
+  // The public address, like a PC does (bleak on Windows, verified against a Bulb Gen3). A static random address made
+  // the Bulb answer every RPC characteristic with ATT 0x0E; the Bulb's own log shows our link as "..,2" (random)
+  // against "..,1" (public) for the PC that works. A phone uses a resolvable random address, which also works.
+  bool use_random_own_addr() const override { return false; }
   bool needs_connection() const override { return active_; }
   void on_connected() override;
   void on_disconnected() override;
