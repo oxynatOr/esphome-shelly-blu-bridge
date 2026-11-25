@@ -3,6 +3,7 @@
 // Small pure helpers of the TRV component (no ESPHome, no NimBLE), so the host tests cover them.
 
 #include <cstdint>
+#include <cstdlib>
 #include <string>
 
 namespace esphome::shelly_blu_trv {
@@ -37,9 +38,12 @@ struct TrvErrors {
   }
 };
 
+// The "trv" part is found by its own field "current_C" and not by the name of the object: the documentation shows
+// "trv", a Gen2-style firmware may name it "trv:0". The errors of the "temperature" part come before it and are not
+// looked at.
 inline TrvErrors parse_trv_errors(const std::string &status_json) {
   TrvErrors e;
-  const size_t trv = status_json.find("\"trv\":{");
+  const size_t trv = status_json.find("\"current_C\":");
   if (trv == std::string::npos)
     return e;
   e.seen = true;
@@ -57,6 +61,19 @@ inline TrvErrors parse_trv_errors(const std::string &status_json) {
   e.battery_low = has("battery_low");
   e.ext_temp_missing = has("ext_temp_missing");
   return e;
+}
+
+// The clock of the TRV from its status ("sys":{"time":"01:00","unixtime":5,...}), -1 when the status has none. A TRV
+// that restarted counts from 1970, so a value below this is "not set".
+inline constexpr long TRV_CLOCK_SET_MIN = 1000000000L;
+inline long parse_trv_unixtime(const std::string &status_json) {
+  const size_t key = status_json.find("\"unixtime\":");
+  if (key == std::string::npos)
+    return -1;
+  const char *p = status_json.c_str() + key + 11;
+  if (*p < '0' || *p > '9')
+    return -1;
+  return std::strtol(p, nullptr, 10);
 }
 
 // Offset of the local time from UTC in seconds, from the seconds since midnight of the same moment in both. The

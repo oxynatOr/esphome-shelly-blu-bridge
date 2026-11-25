@@ -432,6 +432,14 @@ void ShellyBluTrv::on_get_status_(bool success, const std::string &json) {
   if (!std::isnan(tC) && std::isnan(this->current_temp_)) this->current_temp_ = tC;
   if (pos >= 0) this->valve_pos_ = pos;
 
+  // A TRV that restarted (batteries, reset) has lost its clock: the status says so, and it is set again at once.
+  const long trv_time = parse_trv_unixtime(json);
+  if (this->time_ != nullptr && trv_time >= 0 && trv_time < TRV_CLOCK_SET_MIN) {
+    ESP_LOGI(TAG, "time sync: the TRV's clock is not set (unixtime=%ld), setting it", trv_time);
+    this->time_synced_ = false;
+    this->maybe_sync_time_();
+  }
+
   const TrvErrors errors = parse_trv_errors(json);
   if (errors.seen) {
     if (errors.text() != this->errors_.text() || !this->errors_.seen)

@@ -219,19 +219,31 @@ static void test_trv_status() {
   TrvErrors e = parse_trv_errors(clean);
   CHECK(e.seen && !e.any() && e.text() == "none", "clean status: %s", e.text().c_str());
 
-  const std::string bad = "{\"temperature\":{\"tC\":21.7},\"trv\":{\"id\":0,\"pos\":0,\"override\":{\"started_at\":1,"
+  const std::string bad = "{\"temperature\":{\"tC\":21.7},\"trv\":{\"id\":0,\"pos\":0,\"current_C\":21.7,\"override\":{\"started_at\":1,"
                           "\"duration\":200},\"errors\":[\"not_calibrated\",\"battery_low\"]}}";
   e = parse_trv_errors(bad);
   CHECK(e.seen && e.not_calibrated && e.battery_low && !e.not_mounted && !e.ext_temp_missing, "two errors");
   CHECK(e.any() && e.text() == "not_calibrated, battery_low", "text: %s", e.text().c_str());
 
-  e = parse_trv_errors("{\"trv\":{\"errors\":[\"not_mounted\",\"ext_temp_missing\"]}}");
+  e = parse_trv_errors("{\"trv\":{\"current_C\":20.0,\"errors\":[\"not_mounted\",\"ext_temp_missing\"]}}");
   CHECK(e.not_mounted && e.ext_temp_missing && e.text() == "not_mounted, ext_temp_missing", "other two");
 
   e = parse_trv_errors("{\"sys\":{},\"temperature\":{\"errors\":[\"disabled\"]}}");
   CHECK(!e.seen && !e.any(), "no trv part: nothing known");
-  e = parse_trv_errors("{\"trv\":{\"errors\":[\"not_cal");
+  e = parse_trv_errors("{\"trv\":{\"current_C\":20.0,\"errors\":[\"not_cal");
   CHECK(e.seen && !e.any(), "a cut array is ignored");
+
+  // The object may be called "trv:0" (the id is part of the name in the Gen2 style): found by its fields.
+  e = parse_trv_errors("{\"temperature:0\":{\"tC\":21.0,\"errors\":[\"disabled\"]},\"trv:0\":{\"id\":0,\"pos\":0,"
+                       "\"current_C\":21.0,\"target_C\":12.0,\"errors\":[\"battery_low\"]}}");
+  CHECK(e.seen && e.battery_low && !e.not_calibrated && e.text() == "battery_low", "trv:0: %s", e.text().c_str());
+  e = parse_trv_errors("{\"temperature:0\":{\"tC\":21.0,\"errors\":[\"not_mounted\"]},\"trv:0\":{\"current_C\":21.0}}");
+  CHECK(e.seen && !e.any(), "errors of the temperature part are not the TRV's: %s", e.text().c_str());
+
+  CHECK(parse_trv_unixtime("{\"sys\":{\"time\":\"01:00\",\"unixtime\":5,\"offset\":3600}}") == 5, "clock not set");
+  CHECK(parse_trv_unixtime("{\"sys\":{\"unixtime\":1795616700,\"offset\":3600}}") == 1795616700, "clock set");
+  CHECK(parse_trv_unixtime("{\"sys\":{\"unixtime\":null}}") == -1 && parse_trv_unixtime("{}") == -1, "no clock");
+  CHECK(parse_trv_unixtime("{\"unixtime\":5}") < TRV_CLOCK_SET_MIN, "5 s is below the limit");
 
   CHECK(utc_offset_seconds(13 * 3600, 12 * 3600) == 3600, "winter time in Germany");
   CHECK(utc_offset_seconds(14 * 3600, 12 * 3600) == 7200, "summer time in Germany");
