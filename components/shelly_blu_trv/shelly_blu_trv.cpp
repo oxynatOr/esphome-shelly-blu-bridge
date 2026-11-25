@@ -311,15 +311,20 @@ void ShellyBluTrv::probe_encryption() {
   this->queue_action_([this]() {
     ESP_LOGI(TAG, "probe: asking for the encryption key characteristic");
     this->bridge_->gatt_read_char(UUID_ENC_KEY_LE, [this](bool ok, const uint8_t *data, uint16_t len) {
-      // From the NimBLE task: the rest runs in the main loop.
-      this->defer([this, ok, len]() {
-        if (ok) {
-          ESP_LOGI(TAG, "probe: the TRV has the encryption key characteristic (%u bytes read, not shown): the way "
-                        "the other BLU devices switch on encrypted BTHome may work here",
-                   (unsigned) len);
-        } else {
+      // From the NimBLE task: the rest runs in the main loop. A value of 16 bytes would be a key and is never shown;
+      // any other length cannot be one, and its bytes say what the characteristic is.
+      const std::string value = (ok && data != nullptr && len != 16) ? hex_string(data, len) : std::string();
+      this->defer([this, ok, len, value]() {
+        if (!ok) {
           ESP_LOGI(TAG, "probe: no readable encryption key characteristic: the TRV most likely sends BTHome "
                         "unencrypted only");
+        } else if (len == 16) {
+          ESP_LOGI(TAG, "probe: the TRV has the encryption key characteristic (16 bytes read, not shown): the way "
+                        "the other BLU devices switch on encrypted BTHome may work here");
+        } else {
+          ESP_LOGI(TAG, "probe: a characteristic with the key's UUID exists, but it holds %u byte(s) (%s), not the 16 "
+                        "of a key: no key is set, the TRV probably sends BTHome unencrypted only",
+                   (unsigned) len, value.c_str());
         }
         this->process_queue_();
       });
