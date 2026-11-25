@@ -539,7 +539,8 @@ void ShellyBluTrv::update_entities_() {
   if (this->temperature_sensor_ && !std::isnan(this->current_temp_))
     this->temperature_sensor_->publish_state(this->current_temp_);
   if (this->errors_.seen) {
-    if (this->errors_sensor_)
+    // Every BTHome packet ends up here: publish only a change, not the same text again and again.
+    if (this->errors_sensor_ && (!this->errors_sensor_->has_state() || this->errors_sensor_->state != this->errors_.text()))
       this->errors_sensor_->publish_state(this->errors_.text());
     if (this->problem_sensor_)
       this->problem_sensor_->publish_state(this->errors_.any());
