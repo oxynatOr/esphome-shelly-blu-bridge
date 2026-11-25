@@ -16,14 +16,6 @@
 #             format: "reply: %s"
 #             args: [ 'x.c_str()' ]
 
-# A Bulb Gen3 asks the bridge for the ATT MTU right after the connect and answers nothing until it got a reply.
-# NimBLE only answers that request when it is built with a GATT server (the option depends on the peripheral role);
-# without it the request is dropped without a word and every access fails with ATT 0x0E (found with an HCI log).
-esp32:
-  framework:
-    sdkconfig_options:
-      CONFIG_BT_NIMBLE_ROLE_PERIPHERAL: "y"
-
 text:
   - platform: template
     id: rpc_target_mac

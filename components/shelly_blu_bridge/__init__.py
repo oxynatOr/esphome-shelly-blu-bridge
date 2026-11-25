@@ -185,6 +185,19 @@ WIFI_SETUP_SCHEMA = cv.Schema(
 )
 
 
+def _require_gatt_server():
+    """Builds NimBLE with a GATT server when the YAML calls a Shelly device over Bluetooth (rpc_call, wifi_setup).
+
+    A Bulb Gen3 asks the bridge for the ATT MTU right after the connect and refuses every access (ATT 0x0E) until
+    that is answered. NimBLE answers it only with a GATT server, which needs the peripheral role; packages/base.yaml
+    leaves both off, and nothing else in the bridge needs them. This runs after the esp32 component wrote its
+    sdkconfig_options, so it also overrides the "n" of base.yaml.
+    """
+    from esphome.components.esp32 import add_idf_sdkconfig_option
+
+    add_idf_sdkconfig_option("CONFIG_BT_NIMBLE_ROLE_PERIPHERAL", True)
+
+
 SCAN_SCHEMA = cv.Schema(
     {
         cv.GenerateID(): cv.use_id(ShellyBluBridge),
@@ -215,6 +228,7 @@ async def _result_triggers(var, config):
     "shelly_blu_bridge.rpc_call", RpcCallAction, RPC_CALL_SCHEMA, synchronous=True
 )
 async def rpc_call_to_code(config, action_id, template_arg, args):
+    _require_gatt_server()
     var = cg.new_Pvariable(action_id, template_arg)
     await cg.register_parented(var, config[CONF_ID])
     cg.add(var.set_mac(await cg.templatable(config[CONF_MAC], args, cg.std_string)))
@@ -228,6 +242,7 @@ async def rpc_call_to_code(config, action_id, template_arg, args):
     "shelly_blu_bridge.wifi_setup", WifiSetupAction, WIFI_SETUP_SCHEMA, synchronous=True
 )
 async def wifi_setup_to_code(config, action_id, template_arg, args):
+    _require_gatt_server()
     var = cg.new_Pvariable(action_id, template_arg)
     await cg.register_parented(var, config[CONF_ID])
     cg.add(var.set_mac(await cg.templatable(config[CONF_MAC], args, cg.std_string)))

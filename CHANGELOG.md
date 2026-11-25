@@ -18,11 +18,11 @@ Unreleased
 ### Changed
 
 - `rpc_call` / `wifi_setup` connect with the public own address instead of a static random one (what a PC does).
-- `packages/rpc_tools.yaml` builds NimBLE with a GATT server (`CONFIG_BT_NIMBLE_ROLE_PERIPHERAL`). The Bulb Gen3 asks the
-  bridge for the ATT MTU right after the connect and refuses every access until that is answered; a NimBLE without GATT
-  server drops the request silently. `rpc_call` / `wifi_setup` against a Bulb needs this; if your configuration does not
-  use `rpc_tools.yaml`, add the option to your `sdkconfig_options`. The bridge now also waits up to 4 s for such a request
-  before it asks for the MTU itself.
+- A configuration that uses `shelly_blu_bridge.rpc_call` or `shelly_blu_bridge.wifi_setup` is built with a NimBLE that has
+  a GATT server (`CONFIG_BT_NIMBLE_ROLE_PERIPHERAL`), switched on by the component itself; without such an action nothing
+  changes. The Bulb Gen3 asks the bridge for the ATT MTU right after the connect and refuses every access until that is
+  answered, and a NimBLE without GATT server drops the request silently. The bridge now also waits up to 4 s for such a
+  request before it asks for the MTU itself.
 
 ### Fixed
 

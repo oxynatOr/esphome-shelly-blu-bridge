@@ -38,7 +38,9 @@ the data characteristic. Passwords are never written to the log.
 
 The Bulb sends its own ATT MTU request right after the connect and answers nothing (ATT 0x0E) until it got a reply.
 NimBLE answers it only when built with a GATT server, which needs `CONFIG_BT_NIMBLE_ROLE_PERIPHERAL: "y"`.
-`packages/rpc_tools.yaml` sets it; with your own `sdkconfig_options` add it there. How this was found: `docs/debugging.md`.
+The component switches it on by itself when your configuration uses `shelly_blu_bridge.rpc_call` or
+`shelly_blu_bridge.wifi_setup`; you do not set it. Without such an action the bridge is built without it, as before.
+How this was found: `docs/debugging.md`.
 
 ## Finding the device: scan for Shelly devices
 
