@@ -29,6 +29,8 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   void on_connected() override;
   void on_disconnected() override;
   bool needs_connection() const override { return !command_queue_.empty() || pairing_requested_; }
+  // The pairing run creates the bond: "no bond yet" on its connect is expected, not a failure to announce.
+  bool is_bonding() const override { return pairing_requested_; }
 
   // --- GATT handle config (from YAML, applied to bridge when connecting) ---
   void set_handle_data(uint16_t h) { handle_data_ = h; }
