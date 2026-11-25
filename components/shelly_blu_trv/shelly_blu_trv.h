@@ -100,6 +100,7 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   float get_current_temperature() const { return current_temp_; }
   float get_target_temperature()  const { return target_temp_;  }
   bool  is_enabled()              const { return enabled_;       }
+  bool  is_boost_active()         const { return boost_active_;  }
 
   // --- Entity registration ---
   void set_climate(climate::Climate *c) { climate_ = c; }
@@ -154,6 +155,7 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   int   valve_pos_    = 0;
   bool  enabled_      = true;
   bool  calibrated_   = false;
+  bool  boost_active_ = false;
   std::string firmware_version_;
   std::string device_id_;
 
@@ -225,6 +227,8 @@ class ShellyBluTrvClimate : public climate::Climate, public Component {
     if (call.get_preset().has_value())
       if (*call.get_preset() == climate::CLIMATE_PRESET_BOOST)
         this->device_->set_boost();
+      else if (*call.get_preset() == climate::CLIMATE_PRESET_NONE)
+        this->device_->clear_boost();
     this->publish_state();
   }
 
@@ -235,6 +239,7 @@ class ShellyBluTrvClimate : public climate::Climate, public Component {
     float target  = this->device_->get_target_temperature();
     if (!std::isnan(current)) this->current_temperature = current;
     if (!std::isnan(target))  this->target_temperature  = target;
+    this->preset = this->device_->is_boost_active() ? climate::CLIMATE_PRESET_BOOST : climate::CLIMATE_PRESET_NONE;
     this->mode = this->device_->is_enabled() ? climate::CLIMATE_MODE_HEAT : climate::CLIMATE_MODE_OFF;
     this->publish_state();
   }

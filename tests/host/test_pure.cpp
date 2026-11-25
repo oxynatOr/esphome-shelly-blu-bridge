@@ -216,6 +216,9 @@ static void test_trv_status() {
   // The status of a TRV without errors: no errors array in the "trv" part, one in "temperature" that must be ignored.
   const std::string clean = "{\"sys\":{\"uptime\":27},\"temperature\":{\"id\":0,\"tC\":23.1,\"errors\":[\"disabled\"]},"
                             "\"trv\":{\"id\":0,\"pos\":0,\"steps\":0,\"current_C\":23.1,\"target_C\":4.0}}";
+  CHECK(!parse_trv_boost(clean), "no boost object");
+  CHECK(parse_trv_boost("{\"trv\":{\"current_C\":21.0,\"boost\":{\"started_at\":5,\"duration\":1800}}}"), "boost");
+  CHECK(!parse_trv_boost("{\"trv\":{\"current_C\":21.0,\"boost\":null}}") && !parse_trv_boost("{}"), "boost null");
   TrvErrors e = parse_trv_errors(clean);
   CHECK(e.seen && !e.any() && e.text() == "none", "clean status: %s", e.text().c_str());
 

@@ -63,6 +63,16 @@ inline TrvErrors parse_trv_errors(const std::string &status_json) {
   return e;
 }
 
+// Whether a boost is running: the "trv" part has a "boost" object then ("boost":{"started_at":..,"duration":..}) and
+// none (or null) otherwise. false as well when the status has no "trv" part.
+inline bool parse_trv_boost(const std::string &status_json) {
+  const size_t trv = status_json.find("\"current_C\":");
+  if (trv == std::string::npos)
+    return false;
+  const size_t key = status_json.find("\"boost\":{", trv);
+  return key != std::string::npos;
+}
+
 // How long to wait before the next status poll: the normal interval, or the shorter one while the TRV reports an
 // error (it is only in the status, not in the BTHome packets). A "shorter" interval that is longer than the normal one
 // does not make the polling slower.

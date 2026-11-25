@@ -446,6 +446,9 @@ void ShellyBluTrv::on_get_status_(bool success, const std::string &json) {
     this->maybe_sync_time_();
   }
 
+  if (json.find("\"current_C\":") != std::string::npos)
+    this->boost_active_ = parse_trv_boost(json);
+
   const TrvErrors errors = parse_trv_errors(json);
   if (errors.seen) {
     if (errors.text() != this->errors_.text() || !this->errors_.seen)
