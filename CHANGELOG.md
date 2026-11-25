@@ -9,6 +9,10 @@ Unreleased
 
 ### Added
 
+- TRV: `errors` (text) and `problem` (binary) sensors from the status, a `calibrate_button`, the TRV's clock set from the ESP
+  (`time_id`, `time_sync_button`; `Sys.SetTime` after the bridge started, then daily) and a diagnostic
+  `probe_encryption_button` that asks whether the TRV has the encryption key characteristic of the other BLU devices.
+  `show_message` is cut at 4 characters (the display's width), not 10.
 - `shelly_blu_bridge.scan`: listens for Shelly devices for a while and lists them (address, model, signal, pairing mode,
   configured). `packages/rpc_tools.yaml` has a button *Scan for Shelly devices* and a text sensor *Shelly scan result* for it.
 - A debugging aid for Bluetooth problems: with `CONFIG_BT_HCI_LOG_DEBUG_EN` the bridge prints the recorded HCI traffic

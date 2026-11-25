@@ -1,10 +1,5 @@
 # Shelly BLU TRV (SBTR-001AEU): thermostatic radiator valve with climate entity.
 #
-# KNOWN ISSUE: shelly_blu_trv does not build against ESPHome 2026.9 yet
-# (ClimateTraits::set_supports_current_temperature was removed, str_sprintf calls are
-# ambiguous). The configuration below validates, but compiling fails until the component is
-# ported. See ROADMAP.md.
-#
 #   packages:
 #     living_room_trv: !include
 #       file: packages/trv.yaml
@@ -15,6 +10,10 @@
 #
 # Pairing: factory-reset the TRV (remove the batteries, wait 10 s, reinsert) and press
 # "Start Pairing" of that device in Home Assistant.
+#
+# The TRV's clock starts at 00:00 after every restart and its schedules need the time: `time_id: sntp_time` below
+# sets it from the ESP (packages/time.yaml). If your time component has another id, change it here; drop the line
+# and the "Set Clock" button if you have none.
 
 # Home Assistant shows the valve as a device of its own (`${slug}_device`), named `name`. Every
 # entity below belongs to it, so entity names do not repeat the device name.
@@ -51,6 +50,25 @@ shelly_blu_trv:
     temperature:
       name: "Temperature"
       device_id: ${slug}_device
+    errors:
+      name: "Errors"
+      device_id: ${slug}_device
+    problem:
+      name: "Problem"
+      device_id: ${slug}_device
+    time_id: sntp_time
     pairing_button:
       name: "Start Pairing"
       device_id: ${slug}_device
+    calibrate_button:
+      name: "Calibrate"
+      device_id: ${slug}_device
+    time_sync_button:
+      name: "Set Clock"
+      device_id: ${slug}_device
+
+    # Diagnostic: asks whether the TRV has the encryption key characteristic of the other BLU devices (see
+    # docs/devices/trv.md). Switch it on for a test, the answer is in the log.
+    # probe_encryption_button:
+    #   name: "Check Encryption Support"
+    #   device_id: ${slug}_device

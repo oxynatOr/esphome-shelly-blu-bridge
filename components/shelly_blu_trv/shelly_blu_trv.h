@@ -5,15 +5,22 @@
 #include "esphome/components/climate/climate.h"
 #include "esphome/components/sensor/sensor.h"
 #include "esphome/components/button/button.h"
+#include "esphome/components/binary_sensor/binary_sensor.h"
+#include "esphome/components/text_sensor/text_sensor.h"
+#include "esphome/components/time/real_time_clock.h"
 #include "../shelly_blu_bridge/shelly_blu_bridge.h"
+#include "trv_status.h"
 
 namespace esphome {
 namespace shelly_blu_trv {
 
+// One step of the queue the TRV works through once it is connected: an RPC call, or (run set) something else that
+// needs the connection; that one has to end by calling process_queue_() or disconnect_if_idle_().
 struct QueuedCommand {
   std::string method;
   std::string params;
   shelly_blu_bridge::RpcCallback callback;
+  std::function<void()> run;
 };
 
 // ==================== ShellyBluTrv ====================
@@ -66,7 +73,15 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   void start_provisioning() override { this->start_pairing(); }
   void reboot();
   void factory_reset();
-  void show_message(const std::string &msg);  // max 10 chars
+  void show_message(const std::string &msg);  // up to 4 characters fit the display
+
+  // Sets the TRV's clock (Sys.SetTime): it starts at 00:00 after every restart, and its schedules need the time.
+  // Needs time_id in the YAML. Done by itself after a restart of the bridge and then once a day.
+  void sync_time();
+
+  // Diagnostic: asks whether the TRV has the encryption key characteristic of the other BLU devices (the one that
+  // holds the key for encrypted BTHome advertisements) and logs the answer. The key itself is never logged.
+  void probe_encryption();
 
   // --- Flag control (floor_heating, accel, auto_calibrate, anticlog, silent_mode) ---
   void set_flag(const std::string &flag);
@@ -89,6 +104,9 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   void set_battery_sensor(sensor::Sensor *s)     { battery_sensor_     = s; }
   void set_valve_sensor(sensor::Sensor *s)       { valve_sensor_       = s; }
   void set_temperature_sensor(sensor::Sensor *s) { temperature_sensor_ = s; }
+  void set_errors_sensor(text_sensor::TextSensor *s) { errors_sensor_ = s; }
+  void set_problem_sensor(binary_sensor::BinarySensor *s) { problem_sensor_ = s; }
+  void set_time_component(time::RealTimeClock *t) { time_ = t; }
 
   void add_on_state_callback(std::function<void()> &&cb) { state_callbacks_.add(std::move(cb)); }
 
@@ -96,6 +114,8 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   // --- Command queue ---
   void queue_command_(const std::string &method, const std::string &params = "",
                       shelly_blu_bridge::RpcCallback callback = nullptr);
+  void queue_action_(std::function<void()> run);
+  void maybe_sync_time_();
   void process_queue_();
   void refresh_remote_state_();
 
@@ -150,6 +170,12 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   sensor::Sensor   *battery_sensor_     = nullptr;
   sensor::Sensor   *valve_sensor_       = nullptr;
   sensor::Sensor   *temperature_sensor_ = nullptr;
+  text_sensor::TextSensor *errors_sensor_ = nullptr;
+  binary_sensor::BinarySensor *problem_sensor_ = nullptr;
+  time::RealTimeClock *time_ = nullptr;
+  TrvErrors errors_;
+  bool     time_synced_ = false;      // the clock was set since the bridge started
+  uint32_t last_time_sync_ms_ = 0;
 
   CallbackManager<void()> state_callbacks_;
 
@@ -215,6 +241,9 @@ class ShellyBluTrvClimate : public climate::Climate, public Component {
 // ==================== ShellyBluTrvPairingButton ====================
 // Generated via the shared generic macro; exposes set_button_device(ShellyBluTrv*).
 SHELLY_BLU_DEVICE_ACTION_BUTTON(ShellyBluTrvPairingButton, ShellyBluTrv, start_pairing)
+SHELLY_BLU_DEVICE_ACTION_BUTTON(ShellyBluTrvCalibrateButton, ShellyBluTrv, calibrate)
+SHELLY_BLU_DEVICE_ACTION_BUTTON(ShellyBluTrvTimeSyncButton, ShellyBluTrv, sync_time)
+SHELLY_BLU_DEVICE_ACTION_BUTTON(ShellyBluTrvProbeEncryptionButton, ShellyBluTrv, probe_encryption)
 
 }  // namespace shelly_blu_trv
 }  // namespace esphome

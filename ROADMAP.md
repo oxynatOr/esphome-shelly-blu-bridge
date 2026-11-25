@@ -13,7 +13,7 @@ Shelly BLU Bridge is a hobby project; this list shows direction, not promises or
 | RC Button 4 | SBBT-004CUS | Events, secure mode, provisioning |
 | Wall Switch 4 | SBBT-104CEU | Scaffolded from a capture, awaiting a hardware test |
 | Remote Control ZB | SBRC-005B | Buttons and wheel; Just-Works bond, no encrypted advertisements |
-| TRV | SBTR-001AEU | Builds again on ESPHome 2026.10 / 2026.11 (climate API ported); awaiting a hardware test |
+| TRV | SBTR-001AEU | Pairing and status verified on hardware (2026.11, firmware v1.5.2); commands, errors, clock and schedules to follow |
 
 ## Next
 

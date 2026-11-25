@@ -37,7 +37,7 @@ external_components:
       - shelly_blu_wall_switch_4
       - shelly_blu_remote_control_zb
       - shelly_blu_ht
-      # - shelly_blu_trv   # does not build on the pinned ESPHome yet, see the TRV block below
+      # - shelly_blu_trv   # for the TRV block below
 
 packages:
   # --- node ----------------------------------------------------------------------------
@@ -106,9 +106,8 @@ packages:
       name: Living Room
       mac: "AA:BB:CC:00:00:11"
 
-  # TRV (SBTR-001AEU). Validates, but the component does not compile against ESPHome 2026.9
-  # or newer yet (see ROADMAP.md). Enable it together with `shelly_blu_trv` in the
-  # external_components list above once it is ported.
+  # TRV (SBTR-001AEU). Enable it together with `shelly_blu_trv` in the external_components list above
+  # (the demo has the sntp time the TRV's clock is set from).
   # living_room_trv: !include
   #   file: ../packages/trv.yaml
   #   vars:

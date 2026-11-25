@@ -26,7 +26,7 @@ and no cloud needed**.
 | [Shelly BLU RC Button 4](docs/devices/rc-button-4.md) | SBBT-004CUS | 🟡 | yes | 4 buttons, secure mode, provisioning |
 | [Shelly BLU Wall Switch 4](docs/devices/wall-switch-4.md) | SBBT-104CEU | ✅ | yes | 4 buttons, secure mode, provisioning, press/double/triple/long/hold (confirmed on hardware) |
 | [Shelly BLU Remote Control ZB](docs/devices/remote-control-zb.md) | SBRC-005B | 🟡 | no, use its own button | Buttons, wheel, channel and magic wand received (no encrypted advertisements, no pairing needed to receive) |
-| [Shelly BLU TRV](docs/devices/trv.md) | SBTR-001AEU | 🟡 | no, use its own button | Climate control. Builds on ESPHome 2026.10 and 2026.11 again after the port to the current climate API; not yet run on hardware since |
+| [Shelly BLU TRV](docs/devices/trv.md) | SBTR-001AEU | 🟡 | no, use its own button | Climate control. Pairing, status, target temperature and boost run on hardware (ESPHome 2026.11, firmware v1.5.2); errors, calibration and the clock are new and untested |
 | Shelly Gen3 devices (e.g. Bulb Gen3) | – | ✅ | not needed | [Generic BLE RPC and Wi-Fi setup](#generic-rpc-and-wi-fi-setup-over-ble). Verified on an ESP32-C5 with a Bulb Gen3 (`Shelly.GetDeviceInfo`, `WiFi.SetConfig`). Needs the GATT server in NimBLE, which the component switches on when the YAML uses `rpc_call` or `wifi_setup` ([why](docs/rpc-wifi-setup.md#build-option-for-the-bulb-gen3)) |
 
 The *global pair button* only works for models that announce pairing mode in their advertisements
@@ -138,7 +138,7 @@ the log or the pairing status sensor. Button1 events need no pairing at all.
 
 | Device | Firmware | Status |
 |--------|----------|--------|
-| Shelly BLU TRV (SBTR-001AEU) | v1.0.1 | 🟡 builds on ESPHome 2026.10 / 2026.11 after the climate API port, not yet run on hardware since |
+| Shelly BLU TRV (SBTR-001AEU) | v1.5.2 | 🟡 pairing and status verified; the rest of the commands not yet |
 | Shelly BLU Button1 (SBBT-002C) | v1.0.23 | ✅ Fully tested |
 | Other firmware versions | — | Should work (GATT handles may differ) |
 

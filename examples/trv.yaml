@@ -18,6 +18,7 @@ packages:
   board: !include ../boards/esp32dev.yaml
   base: !include ../packages/base.yaml
   bridge: !include ../packages/bridge.yaml
+  time: !include ../packages/time.yaml       # the TRV's clock is set from it (time_id: sntp_time)
   living_room_trv: !include
     file: ../packages/trv.yaml
     vars:

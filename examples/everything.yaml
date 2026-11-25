@@ -4,7 +4,7 @@
 # keeps the entities it wants. Everything marked "optional" can be left out. It is checked with
 # `esphome config` and compiled like the other examples (docker\check.ps1).
 #
-# Not in here: shelly_blu_trv (does not build on the pinned ESPHome, see ROADMAP.md).
+# Not in here: shelly_blu_trv (it has its own example, trv.yaml).
 #
 # Copy this file next to your secrets.yaml (see ../secrets.yaml.example) and change every MAC.
 

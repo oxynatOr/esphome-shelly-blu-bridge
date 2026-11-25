@@ -1,5 +1,5 @@
-# Wall-clock time. Only needed by devices with a time-sync button (Button1, Button Tough 1):
-# they set `time_id: sntp_time` and write the ESP's time into the device.
+# Wall-clock time. Only needed by devices that get the ESP's time written into them (Button1, Button Tough 1, the TRV):
+# they set `time_id: sntp_time`.
 #
 # Override the time zone in your node:
 #   substitutions:

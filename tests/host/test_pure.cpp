@@ -15,6 +15,7 @@
 #include "../../components/shelly_blu_bridge/rpc_frame.h"
 #include "../../components/shelly_blu_bridge/shelly_scan_report.h"
 #include "../../components/shelly_blu_bridge/shelly_blu_uuids.h"
+#include "../../components/shelly_blu_trv/trv_status.h"
 
 using namespace esphome::shelly_blu_bridge;
 
@@ -210,6 +211,38 @@ static void test_scan_report() {
         "nothing left over from the first scan: %s", again.format(scan_model_name, scan_configured).c_str());
 }
 
+static void test_trv_status() {
+  using namespace esphome::shelly_blu_trv;
+  // The status of a TRV without errors: no errors array in the "trv" part, one in "temperature" that must be ignored.
+  const std::string clean = "{\"sys\":{\"uptime\":27},\"temperature\":{\"id\":0,\"tC\":23.1,\"errors\":[\"disabled\"]},"
+                            "\"trv\":{\"id\":0,\"pos\":0,\"steps\":0,\"current_C\":23.1,\"target_C\":4.0}}";
+  TrvErrors e = parse_trv_errors(clean);
+  CHECK(e.seen && !e.any() && e.text() == "none", "clean status: %s", e.text().c_str());
+
+  const std::string bad = "{\"temperature\":{\"tC\":21.7},\"trv\":{\"id\":0,\"pos\":0,\"override\":{\"started_at\":1,"
+                          "\"duration\":200},\"errors\":[\"not_calibrated\",\"battery_low\"]}}";
+  e = parse_trv_errors(bad);
+  CHECK(e.seen && e.not_calibrated && e.battery_low && !e.not_mounted && !e.ext_temp_missing, "two errors");
+  CHECK(e.any() && e.text() == "not_calibrated, battery_low", "text: %s", e.text().c_str());
+
+  e = parse_trv_errors("{\"trv\":{\"errors\":[\"not_mounted\",\"ext_temp_missing\"]}}");
+  CHECK(e.not_mounted && e.ext_temp_missing && e.text() == "not_mounted, ext_temp_missing", "other two");
+
+  e = parse_trv_errors("{\"sys\":{},\"temperature\":{\"errors\":[\"disabled\"]}}");
+  CHECK(!e.seen && !e.any(), "no trv part: nothing known");
+  e = parse_trv_errors("{\"trv\":{\"errors\":[\"not_cal");
+  CHECK(e.seen && !e.any(), "a cut array is ignored");
+
+  CHECK(utc_offset_seconds(13 * 3600, 12 * 3600) == 3600, "winter time in Germany");
+  CHECK(utc_offset_seconds(14 * 3600, 12 * 3600) == 7200, "summer time in Germany");
+  CHECK(utc_offset_seconds(1 * 3600, 23 * 3600) == 7200, "across midnight, east");
+  CHECK(utc_offset_seconds(23 * 3600, 1 * 3600) == -7200, "across midnight, west");
+  CHECK(utc_offset_seconds(12 * 3600, 12 * 3600) == 0, "UTC");
+  CHECK(utc_offset_seconds(17 * 3600 + 30 * 60, 12 * 3600) == 5 * 3600 + 30 * 60, "India, half an hour");
+  CHECK(set_time_params(1795345617, 3600) == "{\"unixtime\":1795345617,\"offset\":3600}", "params: %s",
+        set_time_params(1795345617, 3600).c_str());
+}
+
 int main() {
   test_uuids();
   test_base64url();
@@ -217,6 +250,7 @@ int main() {
   test_state_cache();
   test_text_helpers();
   test_scan_report();
+  test_trv_status();
   std::printf("%d checks, %d failures\n", g_checks, g_failures);
   return g_failures == 0 ? 0 : 1;
 }

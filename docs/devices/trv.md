@@ -2,13 +2,16 @@
 
 [← Back to the README](../../README.md) · [All devices](../../README.md#supported-devices)
 
-> **Status:** 🟡 builds on ESPHome 2026.10 and 2026.11 again (climate API ported), not yet run on hardware since · Global pair button: no, use its own pairing.
+> **Status:** 🟡 pairing, status and the BTHome values run on hardware (ESPHome 2026.11, firmware v1.5.2); target temperature and boost are written but the rest of the commands has not been tried on the device yet · Global pair button: no, use its own pairing.
 
 ## Features
 
 - Direct BLE connection to the TRV (no cloud, no gateway)
 - Climate entity in Home Assistant (set temperature, on/off, boost)
 - Battery, valve position, and temperature sensors
+- What the TRV reports as wrong (not calibrated, back cover open, battery low, external temperature missing), as text
+  and as a problem sensor; a button to start the calibration
+- The TRV's clock is set from the ESP (it starts at 00:00 after every restart, and its schedules need the time)
 - Passive BTHome broadcast reception (no connection needed for temp/battery updates)
 - One-button pairing from Home Assistant
 - On-demand BLE connections (preserves TRV battery life)
@@ -26,6 +29,26 @@ climate:
     name: "Living Room TRV"
     trv_id: my_trv
 ```
+
+Optional entities of `shelly_blu_trv:` (see `packages/trv.yaml` for all of them in use):
+
+| Key | What it is |
+|-----|------------|
+| `errors` | text sensor: `none`, or `not_calibrated`, `not_mounted`, `battery_low`, `ext_temp_missing` |
+| `problem` | binary sensor, on while any of those is reported |
+| `calibrate_button` | starts the calibration (up to 10 s; the status is read again afterwards) |
+| `time_id` | a `time:` component (`packages/time.yaml`): the TRV's clock is set from it after the bridge started and then daily |
+| `time_sync_button` | sets the clock now (needs `time_id`) |
+| `probe_encryption_button` | diagnostic, see below |
+
+## Encryption
+
+The link is encrypted: the TRV is bonded, and every control characteristic is "write bonded". The BTHome
+advertisements are another matter. The other BLU devices switch them to AES-CCM by writing a passkey to a
+characteristic and reading the key from another one. The TRV page of the Shelly BLE documentation lists neither
+characteristic, and its BTHome data has no mention of encryption, so the TRV most likely sends in the clear only.
+`probe_encryption_button` asks the paired TRV for the key characteristic (`eb0fb41b-af4b-4724-a6f9-974f55aba81a`) and
+logs whether it is there (`probe: ...`); the key itself is never logged.
 
 ## How it works
 
@@ -49,4 +72,4 @@ The component reverse-engineers the Shelly BLU TRV's BLE protocol:
 
 ## Compatibility
 
-Shelly BLU TRV (SBTR-001AEU), firmware v1.0.1: worked on older ESPHome, does not build on ESPHome 2026.9 yet.
+Shelly BLU TRV (SBTR-001AEU), firmware v1.5.2 on ESPHome 2026.11: pairing and status verified. Firmware v1.0.1 worked on older ESPHome.

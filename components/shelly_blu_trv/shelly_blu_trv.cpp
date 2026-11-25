@@ -1,6 +1,7 @@
 #include "shelly_blu_trv.h"
 #include "../shelly_blu_bridge/const.h"
 #include "../shelly_blu_bridge/common_format.h"
+#include "../shelly_blu_bridge/shelly_blu_uuids.h"
 #include "esphome/core/log.h"
 #include "esphome/core/hal.h"
 
@@ -179,10 +180,13 @@ void ShellyBluTrv::clear_override() {
 }
 
 void ShellyBluTrv::calibrate() {
+  // The calibration takes up to 10 s, and the TRV answers nothing else meanwhile: the status is read afterwards.
   this->queue_command_("TRV.Calibrate", "{\"id\":0}", [this](bool ok, const std::string &json) {
     if (ok) {
-      ESP_LOGI(TAG, "Calibration command sent to TRV");
-      this->refresh_remote_state_();
+      ESP_LOGI(TAG, "Calibration started, the status follows in 15 s");
+      this->set_timeout("trv_after_calibrate", 15000, [this]() { this->request_status_update(); });
+    } else {
+      ESP_LOGW(TAG, "Calibration command failed");
     }
     this->disconnect_if_idle_();
   });
@@ -237,7 +241,7 @@ void ShellyBluTrv::factory_reset() {
 }
 
 void ShellyBluTrv::show_message(const std::string &msg) {
-  std::string m = msg.size() > 10 ? msg.substr(0, 10) : msg;
+  std::string m = msg.size() > 4 ? msg.substr(0, 4) : msg;  // the display takes 4 characters
   std::string params = "{\"id\":0,\"message\":\"" + m + "\"}";
   this->queue_command_("Trv.ShowMessage", params, [this](bool ok, const std::string &json) {
     ESP_LOGD(TAG, "ShowMessage %s", ok ? "sent" : "failed");
@@ -260,7 +264,70 @@ void ShellyBluTrv::set_external_temperature(float temp_c) {
   });
 }
 
+// The TRV's clock restarts at 00:00 with every restart of the TRV. Set once after the bridge started, then daily.
+void ShellyBluTrv::maybe_sync_time_() {
+  if (this->time_ == nullptr || !this->is_paired_)
+    return;
+  const uint32_t now = millis();
+  if (this->time_synced_ && now - this->last_time_sync_ms_ < 24UL * 3600UL * 1000UL)
+    return;
+  this->sync_time();
+}
+
+void ShellyBluTrv::sync_time() {
+  if (this->time_ == nullptr) {
+    ESP_LOGW(TAG, "time sync: no time_id in the YAML");
+    return;
+  }
+  const ESPTime local = this->time_->now();
+  if (!local.is_valid()) {
+    ESP_LOGW(TAG, "time sync: the time is not known yet");
+    return;
+  }
+  const ESPTime utc = ESPTime::from_epoch_utc(local.timestamp);
+  const int offset = utc_offset_seconds(local.hour * 3600 + local.minute * 60 + local.second,
+                                        utc.hour * 3600 + utc.minute * 60 + utc.second);
+  const uint32_t unixtime = static_cast<uint32_t>(local.timestamp);
+  this->queue_command_("Sys.SetTime", set_time_params(unixtime, offset),
+                       [this, unixtime, offset](bool ok, const std::string &json) {
+                         if (ok) {
+                           ESP_LOGI(TAG, "time sync: the TRV's clock is set (unixtime=%u offset=%d s)",
+                                    (unsigned) unixtime, offset);
+                           this->time_synced_ = true;
+                           this->last_time_sync_ms_ = millis();
+                         } else {
+                           ESP_LOGW(TAG, "time sync: the TRV refused the time");
+                         }
+                         this->disconnect_if_idle_();
+                       });
+}
+
+void ShellyBluTrv::probe_encryption() {
+  if (!this->is_paired_) {
+    ESP_LOGW(TAG, "probe: pair the TRV first, the characteristic can only be read on a bonded link");
+    return;
+  }
+  this->queue_action_([this]() {
+    ESP_LOGI(TAG, "probe: asking for the encryption key characteristic");
+    this->bridge_->gatt_read_char(UUID_ENC_KEY_LE, [this](bool ok, const uint8_t *data, uint16_t len) {
+      // From the NimBLE task: the rest runs in the main loop.
+      this->defer([this, ok, len]() {
+        if (ok) {
+          ESP_LOGI(TAG, "probe: the TRV has the encryption key characteristic (%u bytes read, not shown): the way "
+                        "the other BLU devices switch on encrypted BTHome may work here",
+                   (unsigned) len);
+        } else {
+          ESP_LOGI(TAG, "probe: no readable encryption key characteristic: the TRV most likely sends BTHome "
+                        "unencrypted only");
+        }
+        this->process_queue_();
+      });
+    });
+  });
+}
+
 void ShellyBluTrv::request_status_update() {
+  this->maybe_sync_time_();
   this->queue_command_("Shelly.GetStatus", "",
       [this](bool ok, const std::string &json) { this->on_get_status_(ok, json); });
   //this->disconnect_if_idle_();
@@ -299,8 +366,17 @@ void ShellyBluTrv::queue_command_(const std::string &method, const std::string &
     this->bridge_->request_connection(this);
 }
 
+void ShellyBluTrv::queue_action_(std::function<void()> run) {
+  QueuedCommand cmd;
+  cmd.run = std::move(run);
+  this->command_queue_.push_back(std::move(cmd));
+
+  if (this->bridge_)
+    this->bridge_->request_connection(this);
+}
+
 void ShellyBluTrv::process_queue_() {
-  if (this->command_queue_.empty()) { 
+  if (this->command_queue_.empty()) {
     this->disconnect_if_idle_();
     return;
   }
@@ -308,6 +384,11 @@ void ShellyBluTrv::process_queue_() {
 
   auto cmd = this->command_queue_.front();
   this->command_queue_.pop_front();
+
+  if (cmd.run) {
+    cmd.run();
+    return;
+  }
 
   ESP_LOGD(TAG, "Sending queued command: %s", cmd.method.c_str());
   this->bridge_->send_rpc(cmd.method, cmd.params, cmd.callback);
@@ -350,6 +431,14 @@ void ShellyBluTrv::on_get_status_(bool success, const std::string &json) {
   if (!std::isnan(target))  this->target_temp_  = target;
   if (!std::isnan(tC) && std::isnan(this->current_temp_)) this->current_temp_ = tC;
   if (pos >= 0) this->valve_pos_ = pos;
+
+  const TrvErrors errors = parse_trv_errors(json);
+  if (errors.seen) {
+    if (errors.text() != this->errors_.text() || !this->errors_.seen)
+      ESP_LOGI(TAG, "state: trv errors=%s", errors.text().c_str());
+    this->errors_ = errors;
+    this->calibrated_ = !errors.not_calibrated;
+  }
 
   this->initial_status_done_ = true;
   this->last_status_poll_    = millis();
@@ -441,6 +530,12 @@ void ShellyBluTrv::update_entities_() {
     this->valve_sensor_->publish_state(this->valve_pos_);
   if (this->temperature_sensor_ && !std::isnan(this->current_temp_))
     this->temperature_sensor_->publish_state(this->current_temp_);
+  if (this->errors_.seen) {
+    if (this->errors_sensor_)
+      this->errors_sensor_->publish_state(this->errors_.text());
+    if (this->problem_sensor_)
+      this->problem_sensor_->publish_state(this->errors_.any());
+  }
   this->state_callbacks_.call();
 }
 
