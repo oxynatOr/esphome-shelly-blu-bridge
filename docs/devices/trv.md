@@ -2,7 +2,7 @@
 
 [← Back to the README](../../README.md) · [All devices](../../README.md#supported-devices)
 
-> **Status:** 🟡 pairing, status and the BTHome values run on hardware (ESPHome 2026.11, firmware v1.5.2); target temperature and boost are written but the rest of the commands has not been tried on the device yet · Global pair button: no, use its own pairing.
+> **Status:** 🟡 pairing, status and the BTHome values run on hardware (ESPHome 2026.11, firmware v1.5.2); target temperature, boost (set and clear), on/off, calibrate and the clock sync are tried on the device · Global pair button: no, use its own pairing.
 
 ## Features
 
@@ -50,7 +50,9 @@ advertisements are another matter. The other BLU devices switch them to AES-CCM 
 characteristic and reading the key from another one. The TRV page of the Shelly BLE documentation lists neither
 characteristic, and its BTHome data has no mention of encryption, so the TRV most likely sends in the clear only.
 `probe_encryption_button` asks the paired TRV for the key characteristic (`eb0fb41b-af4b-4724-a6f9-974f55aba81a`) and
-logs whether it is there (`probe: ...`); the key itself is never logged.
+logs whether it is there (`probe: ...`); the key itself is never logged. On the tested TRV (firmware v1.5.2) the
+characteristic exists but holds a single byte `00`, not a 16-byte key: no key is set, and the advertisements are
+unencrypted.
 
 ## How it works
 
