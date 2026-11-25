@@ -40,9 +40,10 @@ void ShellyBluTrv::loop() {
   uint32_t now = millis();
 
 
-  // Periodic status poll
-//  if (!this->initial_status_done_ || now - this->last_status_poll_ > STATUS_POLL_INTERVAL_MS) {
-    if (!this->connection_active_ && (!this->initial_status_done_ || now - this->last_status_poll_ > STATUS_POLL_INTERVAL_MS)) {
+  // Periodic status poll, more often while the TRV reports an error (the errors are only in the status)
+  const uint32_t interval =
+      trv_poll_interval_ms(this->errors_.any(), this->status_interval_ms_, this->problem_status_interval_ms_);
+  if (!this->connection_active_ && (!this->initial_status_done_ || now - this->last_status_poll_ > interval)) {
     if (this->command_queue_.empty()) { // don't double-queue
       this->request_status_update();
     }

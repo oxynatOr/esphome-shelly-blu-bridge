@@ -245,6 +245,10 @@ static void test_trv_status() {
   CHECK(parse_trv_unixtime("{\"sys\":{\"unixtime\":null}}") == -1 && parse_trv_unixtime("{}") == -1, "no clock");
   CHECK(parse_trv_unixtime("{\"unixtime\":5}") < TRV_CLOCK_SET_MIN, "5 s is below the limit");
 
+  CHECK(trv_poll_interval_ms(false, 300000, 60000) == 300000, "no error: the normal interval");
+  CHECK(trv_poll_interval_ms(true, 300000, 60000) == 60000, "an error: the short interval");
+  CHECK(trv_poll_interval_ms(true, 60000, 300000) == 60000, "a short interval above the normal one does not slow down");
+
   CHECK(utc_offset_seconds(13 * 3600, 12 * 3600) == 3600, "winter time in Germany");
   CHECK(utc_offset_seconds(14 * 3600, 12 * 3600) == 7200, "summer time in Germany");
   CHECK(utc_offset_seconds(1 * 3600, 23 * 3600) == 7200, "across midnight, east");

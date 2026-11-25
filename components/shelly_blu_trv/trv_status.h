@@ -63,6 +63,13 @@ inline TrvErrors parse_trv_errors(const std::string &status_json) {
   return e;
 }
 
+// How long to wait before the next status poll: the normal interval, or the shorter one while the TRV reports an
+// error (it is only in the status, not in the BTHome packets). A "shorter" interval that is longer than the normal one
+// does not make the polling slower.
+inline uint32_t trv_poll_interval_ms(bool error_active, uint32_t normal_ms, uint32_t error_ms) {
+  return (error_active && error_ms < normal_ms) ? error_ms : normal_ms;
+}
+
 // The clock of the TRV from its status ("sys":{"time":"01:00","unixtime":5,...}), -1 when the status has none. A TRV
 // that restarted counts from 1970, so a value below this is "not set".
 inline constexpr long TRV_CLOCK_SET_MIN = 1000000000L;

@@ -43,6 +43,8 @@ ShellyBluTrvProbeEncryptionButton = shelly_blu_trv_ns.class_(
 
 CONF_BRIDGE_ID = "bridge_id"
 CONF_BTHOME_FORCE_UPDATE_COUNT = "bthome_force_update_count" 
+CONF_STATUS_INTERVAL = "status_interval"
+CONF_PROBLEM_STATUS_INTERVAL = "problem_status_interval"
 CONF_CLIMATE = "climate"
 CONF_BATTERY = "battery"
 CONF_VALVE_POSITION = "valve_position"
@@ -110,6 +112,14 @@ CONFIG_SCHEMA = cv.Schema(
         cv.Optional(CONF_RPC_RX_CCCD_HANDLE, default=41): cv.int_range(min=1, max=65535),
         cv.Optional(CONF_RPC_TX_HANDLE, default=43): cv.int_range(min=1, max=65535),
         cv.Optional(CONF_BTHOME_FORCE_UPDATE_COUNT, default=0): cv.int_range(min=0, max=200),
+        # How often the bridge connects to read the status (valve position, errors, clock). Every connection costs
+        # battery: keep it long. While the TRV reports an error (it is only in the status) it is read this often.
+        cv.Optional(CONF_STATUS_INTERVAL, default="5min"): cv.All(
+            cv.positive_time_period_milliseconds, cv.Range(min=cv.TimePeriod(seconds=30))
+        ),
+        cv.Optional(CONF_PROBLEM_STATUS_INTERVAL, default="1min"): cv.All(
+            cv.positive_time_period_milliseconds, cv.Range(min=cv.TimePeriod(seconds=15))
+        ),
     }
 ).extend(cv.COMPONENT_SCHEMA)
 
@@ -130,6 +140,8 @@ async def to_code(config):
     cg.add(var.set_handle_tx(config[CONF_RPC_TX_HANDLE]))
 
     cg.add(var.set_bthome_force_update(config[CONF_BTHOME_FORCE_UPDATE_COUNT]))
+    cg.add(var.set_status_interval(config[CONF_STATUS_INTERVAL]))
+    cg.add(var.set_problem_status_interval(config[CONF_PROBLEM_STATUS_INTERVAL]))
 
     if CONF_CLIMATE in config:
         clim_cfg = config[CONF_CLIMATE]

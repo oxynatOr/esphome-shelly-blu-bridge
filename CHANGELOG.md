@@ -12,6 +12,8 @@ Unreleased
 - TRV: `errors` (text) and `problem` (binary) sensors from the status, a `calibrate_button`, the TRV's clock set from the ESP
   (`time_id`, `time_sync_button`; `Sys.SetTime` after the bridge started, then daily) and a diagnostic
   `probe_encryption_button` that asks whether the TRV has the encryption key characteristic of the other BLU devices.
+  `status_interval` (default 5 min) and `problem_status_interval` (default 1 min, used while the TRV reports an error)
+  set how often the bridge reads the TRV's status; the errors are only in the status.
   `show_message` is cut at 4 characters (the display's width), not 10.
 - `shelly_blu_bridge.scan`: listens for Shelly devices for a while and lists them (address, model, signal, pairing mode,
   configured). `packages/rpc_tools.yaml` has a button *Scan for Shelly devices* and a text sensor *Shelly scan result* for it.

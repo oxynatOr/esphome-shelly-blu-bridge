@@ -34,6 +34,8 @@ Optional entities of `shelly_blu_trv:` (see `packages/trv.yaml` for all of them 
 
 | Key | What it is |
 |-----|------------|
+| `status_interval` | how often the bridge connects to read the status (valve position, errors, clock); default `5min`, at least `30s`. Every connection costs battery |
+| `problem_status_interval` | the same while the TRV reports an error, default `1min`, at least `15s`. The errors are only in the status, not in the BTHome packets |
 | `errors` | text sensor: `none`, or `not_calibrated`, `not_mounted`, `battery_low`, `ext_temp_missing` |
 | `problem` | binary sensor, on while any of those is reported |
 | `calibrate_button` | starts the calibration (up to 10 s; the status is read again afterwards) |
