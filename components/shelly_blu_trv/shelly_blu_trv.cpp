@@ -120,12 +120,14 @@ void ShellyBluTrv::on_connected() {
 }
 
 void ShellyBluTrv::on_disconnected() {
+  this->refreshing_ = false;
   // for notfy we need to set false
   this->connection_active_ = false;
 }
 
 void ShellyBluTrv::disconnect_if_idle_() {
   if (!this->is_paired_) return;  // Während Pairing nicht trennen
+  if (this->refreshing_) return;    // the refresh chain disconnects at its end
   if (this->bridge_) {
     ESP_LOGD(TAG, "Disconnecting after operation (queue size = %d)", (int)command_queue_.size());
     this->set_timeout(100, [this]() {
@@ -143,8 +145,9 @@ void ShellyBluTrv::set_target_temperature(float temp_c) {
     if (ok) {
       ESP_LOGI(TAG, "Target temperature set");
       this->refresh_remote_state_();
+    } else {
+      this->disconnect_if_idle_();
     }
-    this->disconnect_if_idle_();
   });
 }
 
@@ -153,30 +156,38 @@ void ShellyBluTrv::set_boost(uint16_t duration_s) {
       ? shelly_blu_bridge::str_sprintf("{\"id\":0,\"duration\":%u}", duration_s)
       : std::string("{\"id\":0}");
   this->queue_command_("TRV.SetBoost", params, [this](bool ok, const std::string &json) {
-    if (ok) this->refresh_remote_state_();
-    this->disconnect_if_idle_();
+    if (ok)
+      this->refresh_remote_state_();  // ends with the disconnect
+    else
+      this->disconnect_if_idle_();
   });
 }
 
 void ShellyBluTrv::clear_boost() {
   this->queue_command_("TRV.ClearBoost", "{\"id\":0}", [this](bool ok, const std::string &json) {
-    if (ok) this->refresh_remote_state_();
-    this->disconnect_if_idle_();
+    if (ok)
+      this->refresh_remote_state_();  // ends with the disconnect
+    else
+      this->disconnect_if_idle_();
   });
 }
 
 void ShellyBluTrv::set_override(float temp_c, uint16_t duration_s) {
   std::string params = shelly_blu_bridge::str_sprintf("{\"id\":0,\"target_C\":%.1f,\"duration\":%u}", temp_c, duration_s);
   this->queue_command_("TRV.SetOverride", params, [this](bool ok, const std::string &json) {
-    if (ok) this->refresh_remote_state_();
-    this->disconnect_if_idle_();
+    if (ok)
+      this->refresh_remote_state_();  // ends with the disconnect
+    else
+      this->disconnect_if_idle_();
   });
 }
 
 void ShellyBluTrv::clear_override() {
   this->queue_command_("TRV.ClearOverride", "{\"id\":0}", [this](bool ok, const std::string &json) {
-    if (ok) this->refresh_remote_state_();
-    this->disconnect_if_idle_();
+    if (ok)
+      this->refresh_remote_state_();  // ends with the disconnect
+    else
+      this->disconnect_if_idle_();
   });
 }
 
@@ -196,16 +207,20 @@ void ShellyBluTrv::calibrate() {
 void ShellyBluTrv::set_flag(const std::string &flag) {
   std::string params = "{\"id\":0,\"flag\":\"" + flag + "\"}";
   this->queue_command_("TRV.SetFlag", params, [this](bool ok, const std::string &json) {
-    if (ok) this->refresh_remote_state_();
-    this->disconnect_if_idle_();
+    if (ok)
+      this->refresh_remote_state_();  // ends with the disconnect
+    else
+      this->disconnect_if_idle_();
   });
 }
 
 void ShellyBluTrv::clear_flag(const std::string &flag) {
   std::string params = "{\"id\":0,\"flag\":\"" + flag + "\"}";
   this->queue_command_("TRV.ClearFlag", params, [this](bool ok, const std::string &json) {
-    if (ok) this->refresh_remote_state_();
-    this->disconnect_if_idle_();
+    if (ok)
+      this->refresh_remote_state_();  // ends with the disconnect
+    else
+      this->disconnect_if_idle_();
   });
 }
 
@@ -213,8 +228,10 @@ void ShellyBluTrv::set_valve_position(uint8_t percent) {
   if (percent > 100) percent = 100;
   std::string params = shelly_blu_bridge::str_sprintf("{\"id\":0,\"pos\":%u}", percent);
   this->queue_command_("TRV.SetPosition", params, [this](bool ok, const std::string &json) {
-    if (ok) this->refresh_remote_state_();
-    this->disconnect_if_idle_();
+    if (ok)
+      this->refresh_remote_state_();  // ends with the disconnect
+    else
+      this->disconnect_if_idle_();
   });
 }
 
@@ -222,8 +239,10 @@ void ShellyBluTrv::set_min_valve_position(uint8_t percent) {
   if (percent > 100) percent = 100;
   std::string params = shelly_blu_bridge::str_sprintf("{\"id\":0,\"config\":{\"min_valve_position\":%u}}", percent);
   this->queue_command_("Trv.SetConfig", params, [this](bool ok, const std::string &json) {
-    if (ok) this->refresh_remote_state_();
-    this->disconnect_if_idle_();
+    if (ok)
+      this->refresh_remote_state_();  // ends with the disconnect
+    else
+      this->disconnect_if_idle_();
   });
 }
 
@@ -253,8 +272,10 @@ void ShellyBluTrv::show_message(const std::string &msg) {
 void ShellyBluTrv::set_enable(bool enable) {
   std::string params = shelly_blu_bridge::str_sprintf("{\"id\":0,\"config\":{\"enable\":%s}}", enable ? "true" : "false");
   this->queue_command_("Trv.SetConfig", params, [this](bool ok, const std::string &json) {
-    if (ok) this->refresh_remote_state_();
-    this->disconnect_if_idle_();
+    if (ok)
+      this->refresh_remote_state_();  // ends with the disconnect
+    else
+      this->disconnect_if_idle_();
   });
 }
 
@@ -400,17 +421,34 @@ void ShellyBluTrv::process_queue_() {
   this->bridge_->send_rpc(cmd.method, cmd.params, cmd.callback);
 }
 
+// Reads config, status and device info one after the other on the open connection. The steps must not disconnect on
+// their own (a disconnect 100 ms after the first answer cut the chain off): refreshing_ holds that back, and the chain
+// disconnects once at its end or when a step fails.
 void ShellyBluTrv::refresh_remote_state_() {
+  this->refreshing_ = true;
   this->bridge_->send_rpc("Shelly.GetConfig", "", [this](bool ok, const std::string &json) {
     this->on_get_config_(ok, json);
-    if (!ok) return;
+    if (!ok) {
+      this->finish_refresh_();
+      return;
+    }
     this->bridge_->send_rpc("Shelly.GetStatus", "", [this](bool ok2, const std::string &json2) {
       this->on_get_status_(ok2, json2);
-      if (!ok2) return;
-      this->bridge_->send_rpc("Shelly.GetDeviceInfo", "",
-          [this](bool ok3, const std::string &json3) { this->on_get_device_info_(ok3, json3); });
+      if (!ok2) {
+        this->finish_refresh_();
+        return;
+      }
+      this->bridge_->send_rpc("Shelly.GetDeviceInfo", "", [this](bool ok3, const std::string &json3) {
+        this->on_get_device_info_(ok3, json3);
+        this->finish_refresh_();
+      });
     });
   });
+}
+
+void ShellyBluTrv::finish_refresh_() {
+  this->refreshing_ = false;
+  this->disconnect_if_idle_();
 }
 
 // ==================== Preferences ====================

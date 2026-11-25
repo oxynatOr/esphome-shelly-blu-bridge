@@ -121,6 +121,7 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   void maybe_sync_time_();
   void process_queue_();
   void refresh_remote_state_();
+  void finish_refresh_();
 
   // --- RPC response handlers ---
   void on_get_status_(bool success, const std::string &json);
@@ -156,6 +157,7 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   bool  enabled_      = true;
   bool  calibrated_   = false;
   bool  boost_active_ = false;
+  bool  refreshing_   = false;  // a refresh chain is running: no disconnect in between
   std::string firmware_version_;
   std::string device_id_;
 
