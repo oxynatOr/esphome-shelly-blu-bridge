@@ -39,11 +39,10 @@ class ShellyBluBridge;
 // ==================== ShellyBluDevice (abstract base) ====================
 
 // Flags block (0x01) of the Allterco manufacturer data. Bit 4 is set while the device
-// advertises in pairing mode; see local/_logs/Shelly BLU Door Window/SPEC.md section 3.
+// advertises in pairing mode.
 inline constexpr uint16_t SHELLY_ADV_FLAG_PAIRING_MODE  = 0x0010;
 
-// Model ids from block 0x0B of the same manufacturer data. Transcribed from the verified
-// capture tooling (local/_logs/Shelly BLU Door Window/bthome_sbdw.py and the SBRC equivalent).
+// Model ids from block 0x0B of the same manufacturer data, verified against captures.
 // Note 0x0006 and 0x0007 are different products, not EU/US variants of one: 0x0006 is the
 // Wall Switch 4, 0x0007 the RC Button 4.
 struct ShellyModel {

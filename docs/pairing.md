@@ -2,8 +2,8 @@
 
 [← Back to the README](../README.md)
 
-How the bridge pairs with devices and reads their encryption key. Applies to Door/Window, RC Button 4, Wall Switch 4,
-Remote Control ZB and Button Tough 1; Button1 events need no pairing. For what the resulting key is used for, see [Encryption](encryption.md).
+How the bridge pairs with devices and reads their encryption key. Applies to Door/Window, H&T ZB, RC Button 4, Wall Switch 4,
+Button Tough 1 and (not needed to receive it) the Remote Control ZB; Button1 events need no pairing. For what the resulting key is used for, see [Encryption](encryption.md).
 
 ## One button for every device
 
@@ -40,8 +40,8 @@ would be nowhere to store it and no entities for its values.
 
 **The per-device `provisioning_button` stays.** The pairing-mode flag is confirmed on the
 Button1, the Door/Window, the RC Button 4, the Wall Switch 4 and the Button Tough 1; it has never been observed
-on the Remote Control ZB and is untested on the TRV. Those two models need their own
-button. It is also still the way to re-provision one specific device on purpose.
+on the Remote Control ZB, the H&T ZB sends it too rarely for the bridge to see, and it is untested on the TRV.
+These three models need their own button. It is also still the way to re-provision one specific device on purpose.
 
 `passkey` on the bridge is the **new** PIN to write, inherited by any device that does not
 set its own. Only that one is global: `ble_passkey` is the PIN a device currently expects,

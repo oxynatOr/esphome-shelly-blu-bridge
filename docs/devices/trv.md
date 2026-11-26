@@ -20,15 +20,21 @@
 
 ```yaml
 # Minimal configuration
-shelly_blu_trv:
-  id: my_trv
-  ble_client_id: trv_ble
+shelly_blu_bridge:
+  id: ble_bridge
 
-climate:
-  - platform: shelly_blu_trv
-    name: "Living Room TRV"
-    trv_id: my_trv
+shelly_blu_trv:
+  - id: my_trv
+    bridge_id: ble_bridge
+    mac_address: "AA:BB:CC:00:00:04"
+    climate:
+      name: "Living Room TRV"
+    pairing_button:
+      name: "Living Room TRV Start Pairing"
 ```
+
+Pairing: factory-reset the TRV (remove the batteries, wait 10 s, reinsert) and press *Start Pairing*. A complete
+node: [`examples/trv.yaml`](../../examples/trv.yaml).
 
 Optional entities of `shelly_blu_trv:` (see `packages/trv.yaml` for all of them in use):
 
@@ -70,9 +76,12 @@ The component reverse-engineers the Shelly BLU TRV's BLE protocol:
 |---------|-------------|
 | Set temperature | 4°C – 31°C in 0.5°C steps |
 | On / Off | Enable or disable the TRV |
-| Boost mode | Temporary heating boost |
-| Temperature offset | Calibrate the temperature sensor |
-| External temperature | Push an external sensor reading |
+| Boost | Climate preset *Boost* starts it, preset *None* ends it |
+| Calibrate | `calibrate_button` |
+| Set clock | `time_id`, `time_sync_button` |
+
+The C++ class also has methods for override, valve position, external temperature and the TRV's flags. They have
+no YAML option and are not tested on the device.
 
 ## Compatibility
 

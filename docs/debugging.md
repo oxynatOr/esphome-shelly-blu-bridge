@@ -1,5 +1,7 @@
 # Debugging Bluetooth problems: the HCI log
 
+[← Back to the README](../README.md)
+
 When a device behaves differently on the bridge than in the official app, the log of the bridge shows the result
 (an error code) but not what was sent on the way. The HCI log shows it: every command, event and data packet between
 the Bluetooth host and the controller, in both directions. That is the same kind of record an Android phone writes

@@ -32,10 +32,8 @@ shelly_blu_remote_control_zb:
     mac_address: ${mac}
 
     # passkey: the NEW BTHome passkey provisioning writes to the device.
-    # ble_passkey: the device's CURRENT passkey, used for the MITM bond. Defaults to the factory value of
-    # the family (526527); set it only if your device uses another one. The SBRC-005B requires an
-    # authenticated (MITM) bond; the component requests it automatically, and the bond only
-    # succeeds if ble_passkey matches the device.
+    # ble_passkey: only used by the provisioning flow. Defaults to the factory value of the family (526527) and
+    # is normally not needed: the bond of this model is Just Works (see docs/devices/remote-control-zb.md).
     passkey: 123456
     # ble_passkey: 526527
 

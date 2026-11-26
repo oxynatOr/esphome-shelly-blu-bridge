@@ -2,7 +2,7 @@
 
 [← Back to the README](../../README.md) · [All devices](../../README.md#supported-devices)
 
-> **Status:** Button1 ✅ (firmware v1.0.23) · Button Tough 1 🟡 (found by the global pair button, bonded, key read; events after pairing and settings not yet confirmed) · Global pair button: works for both; not needed for plain events.
+> **Status:** Button1 ✅ (firmware v1.0.23) · Button Tough 1 🟡 (found by the global pair button, bonded, key read; also provisioning with key rotation, device info, time sync, locate, multiclick and buzzer level confirmed; events after pairing not yet confirmed) · Global pair button: works for both; not needed for plain events.
 
 Also covers the **Button Tough 1** (`shelly_blu_button_tough_1`), which uses the same protocol.
 
@@ -13,7 +13,9 @@ Also covers the **Button Tough 1** (`shelly_blu_button_tough_1`), which uses the
 - **Configure button settings** from Home Assistant:
   - **Multiclick Speed**: Adjust double/triple-click detection speed (800ms -> 55ms)
   - **Max Clicks** is currently reserved/undocumented on firmware v1.0.23 and intentionally disabled
-  - More settings coming soon (buzzer, beacon mode, etc.)
+  - **Buzzer** and **Beacon Mode** switches, **Find** (locate) and **Sync Time** buttons: see
+    [`packages/button1.yaml`](../../packages/button1.yaml) and
+    [`packages/button_tough_1.yaml`](../../packages/button_tough_1.yaml)
 - No pairing needed for button events (BTHome broadcasts)
 - Optional connection for configuration changes
 
@@ -78,8 +80,8 @@ The component leverages the button's BLE protocol:
 |  | `4`: 90ms | Very fast |
 |  | `5`: 55ms | Fastest (quick consecutive clicks) |
 | **Max Clicks** | Reserved/disabled | Firmware v1.0.23 uses reserved/undocumented behavior; config is intentionally disabled |
-| **Buzzer** | *Coming soon* | Enable/disable beep on press |
-| **Beacon Mode** | *Coming soon* | Enable/disable BLE beacon |
+| **Buzzer** | `buzzer_switch` | Enable/disable beep on press |
+| **Beacon Mode** | `beacon_switch` | Enable/disable the BLE beacon (locate needs it on) |
 
 ## Compatibility
 

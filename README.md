@@ -26,8 +26,8 @@ and no cloud needed**.
 | [Shelly BLU RC Button 4](docs/devices/rc-button-4.md) | SBBT-004CUS | 🟡 | yes | 4 buttons, secure mode, provisioning |
 | [Shelly BLU Wall Switch 4](docs/devices/wall-switch-4.md) | SBBT-104CEU | ✅ | yes | 4 buttons, secure mode, provisioning, press/double/triple/long/hold (confirmed on hardware) |
 | [Shelly BLU Remote Control ZB](docs/devices/remote-control-zb.md) | SBRC-005B | 🟡 | no, use its own button | Buttons, wheel, channel and magic wand received (no encrypted advertisements, no pairing needed to receive) |
-| [Shelly BLU TRV](docs/devices/trv.md) | SBTR-001AEU | 🟡 | no, use its own button | Climate control. Pairing, status, target temperature and boost run on hardware (ESPHome 2026.11, firmware v1.5.2); errors, calibration and the clock are new and untested |
-| Shelly Gen3 devices (e.g. Bulb Gen3) | – | ✅ | not needed | [Generic BLE RPC and Wi-Fi setup](#generic-rpc-and-wi-fi-setup-over-ble). Verified on an ESP32-C5 with a Bulb Gen3 (`Shelly.GetDeviceInfo`, `WiFi.SetConfig`). Needs the GATT server in NimBLE, which the component switches on when the YAML uses `rpc_call` or `wifi_setup` ([why](docs/rpc-wifi-setup.md#build-option-for-the-bulb-gen3)) |
+| [Shelly BLU TRV](docs/devices/trv.md) | SBTR-001AEU | 🟡 | no, use its own button | Climate control. Pairing, status, target temperature, boost, on/off, calibration, error sensors and clock sync run on hardware (ESPHome 2026.11, firmware v1.5.2) |
+| Shelly Gen3 devices (e.g. Bulb Gen3) | – | ✅ | not needed | [Generic BLE RPC and Wi-Fi setup](docs/rpc-wifi-setup.md). Verified on an ESP32-C5 with a Bulb Gen3 (`Shelly.GetDeviceInfo`, `WiFi.SetConfig`). Needs the GATT server in NimBLE, which the component switches on when the YAML uses `rpc_call` or `wifi_setup` ([why](docs/rpc-wifi-setup.md#build-option-for-the-bulb-gen3)) |
 
 The *global pair button* only works for models that announce pairing mode in their advertisements
 (flag confirmed on Button1, Door/Window, RC Button 4 and Wall Switch 4). For the others, use the device's own
@@ -39,7 +39,7 @@ A node is built from small building blocks that you include with `packages:`:
 
 | Folder | What it is |
 |---|---|
-| `boards/` | The hardware: `esp32dev`, `esp32-c6-devkit`, `esp32-c5-devkitc1` |
+| `boards/` | The hardware: `esp32dev`, `esp32-c6-devkit`, `esp32-c5-devkitc1`, `esp32-c5-case` |
 | `packages/base.yaml` | Logging, API, OTA, Wi-Fi and the NimBLE settings |
 | `packages/bridge.yaml` | The bridge itself, with one pair button for every device (always required) |
 | `packages/<device>.yaml` | One file per device type; include it once per physical device |
@@ -73,7 +73,7 @@ packages:
 Include the same package again with different `vars` for every further device of that type.
 Component names: `shelly_blu_bridge` (the bridge, always required), `shelly_blu_trv`, `shelly_blu_button1`,
 `shelly_blu_button_tough_1`, `shelly_blu_rc_button_4`, `shelly_blu_wall_switch_4`, `shelly_blu_remote_control_zb`,
-`shelly_blu_door_window`. The packages are plain YAML; if you prefer to write the component
+`shelly_blu_door_window`, `shelly_blu_ht`. The packages are plain YAML; if you prefer to write the component
 blocks yourself, each device page under [Documentation](#documentation) shows them in full.
 
 **Encryption:** once set up, Shelly BLU devices encrypt their BTHome advertisements. Home Assistant's
@@ -81,10 +81,11 @@ BTHome integration then asks for the device's bindkey before it will add it. The
 from the device during pairing, stores it in flash (NVS) and prints it to the log, so you can copy it
 into Home Assistant. See [Encryption](docs/encryption.md).
 
-**Devices that need pairing** (Door/Window, RC Button 4, Wall Switch 4, Button Tough 1; the Remote Control ZB sends
-unencrypted and needs none to be received):
+**Pairing for encryption** (Door/Window, H&T, RC Button 4, Wall Switch 4, Button Tough 1):
 press the pair button first, then put the device into pairing mode and follow the prompts in
-the log or the pairing status sensor. Button1 events need no pairing at all.
+the log or the pairing status sensor. The H&T uses its own provisioning button instead of the
+global one. Button1 events need no pairing at all, and the Remote Control ZB sends unencrypted
+and needs none to be received.
 
 ## How the pieces fit together
 
@@ -110,7 +111,7 @@ the log or the pairing status sensor. Button1 events need no pairing at all.
 
 | Topic | |
 |---|---|
-| Door/Window, Button1 / Button Tough 1, RC Button 4, Wall Switch 4, Remote Control ZB, TRV | one page each, see [Supported devices](#supported-devices) |
+| Door/Window, H&T ZB, Button1 / Button Tough 1, RC Button 4, Wall Switch 4, Remote Control ZB, TRV | one page each, see [Supported devices](#supported-devices) |
 | [Encryption](docs/encryption.md) | The BTHome key: where it comes from, Home Assistant, YAML |
 | [Pairing and provisioning](docs/pairing.md) | One pair button for every device, pairing outcome triggers, reading the bindkey |
 | [Several devices on one bridge](docs/multi-device.md) | Multiple packages, Home Assistant sub-devices |
@@ -138,7 +139,7 @@ the log or the pairing status sensor. Button1 events need no pairing at all.
 
 | Device | Firmware | Status |
 |--------|----------|--------|
-| Shelly BLU TRV (SBTR-001AEU) | v1.5.2 | 🟡 pairing and status verified; the rest of the commands not yet |
+| Shelly BLU TRV (SBTR-001AEU) | v1.5.2 | 🟡 pairing, status and the commands of the climate entity and buttons verified |
 | Shelly BLU Button1 (SBBT-002C) | v1.0.23 | ✅ Fully tested |
 | Other firmware versions | — | Should work (GATT handles may differ) |
 

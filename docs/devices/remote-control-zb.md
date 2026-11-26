@@ -18,7 +18,8 @@ A complete node: [`examples/remote_control_zb.yaml`](../../examples/remote_contr
 - The device advertises **plaintext BTHome only**, even after provisioning with the official app.
   An `encryption_key` is not needed (and provisioning always reads back an all-zero key; that is
   device behaviour, not a bug).
-- The bond is **Just Works**. The `ble_passkey` from the example is only used by the provisioning flow.
+- The bond is **Just Works**. `ble_passkey` is only used by the provisioning flow and normally not needed; the
+  package leaves it at the default.
 - Received on a live ESP32-C5 node without any pairing: both buttons (`press`), wheel (left and right),
   channel 0-3, battery and the three wand angles `rotation_x/y/z` (about -180 to +180 degrees, a new
   sample every few seconds, not a continuous stream). Which axis belongs to which movement has not been

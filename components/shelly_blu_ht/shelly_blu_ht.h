@@ -16,8 +16,6 @@ namespace shelly_blu_ht {
 // bindkey read-back, factory reset) and adds the device-specific BTHome dispatch:
 // temperature (0x45, 0.1 degC), humidity (0x2E, whole percent), button (0x3A), battery
 // (0x01) and the device-id frame (0xF0 / 0xF2, firmware as three bytes).
-//
-// Capture and findings: local/_logs/Shelly HT/
 class ShellyBluHt : public shelly_blu_bridge::ShellyBluBtHomeDevice {
  public:
   // BTHome device type id advertised in object 0xF0 (and as the model id in the Allterco

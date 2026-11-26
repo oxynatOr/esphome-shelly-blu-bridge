@@ -16,8 +16,6 @@ namespace shelly_blu_door_window {
 // provisioning, reading the bindkey from eb0fb41b-…, beacon mode, factory reset) and
 // adds the device-specific BTHome dispatch: window (0x2D), illuminance (0x05),
 // rotation (0x3F), button (0x3A) and the device-id frame (0xF0/0xF1).
-//
-// Protocol details and the capture they come from: local/_logs/Shelly BLU Door Window/SPEC.md
 class ShellyBluDoorWindow : public shelly_blu_bridge::ShellyBluBtHomeDevice {
  public:
   // BTHome device type id advertised in object 0xF0. Never match on the provisioning

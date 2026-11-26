@@ -7,21 +7,21 @@ Shelly BLU Bridge is a hobby project; this list shows direction, not promises or
 | Device | Model | Status |
 |---|---|---|
 | Door/Window | SBDW-002C | Passive BTHome (encrypted), pairing and key read-back |
-| H&T ZB | SBHT-203C | Passive BTHome (encrypted), decoded from a capture; not yet run on hardware |
+| H&T ZB | SBHT-203C | Passive BTHome, provisioning, key read-back and offsets on hardware; encrypted reception not confirmed yet |
 | Button1 | SBBT-002C | Events and settings |
 | Button Tough 1 | | Events, settings, provisioning |
 | RC Button 4 | SBBT-004CUS | Events, secure mode, provisioning |
-| Wall Switch 4 | SBBT-104CEU | Scaffolded from a capture, awaiting a hardware test |
+| Wall Switch 4 | SBBT-104CEU | Events, secure mode, provisioning, confirmed on hardware |
 | Remote Control ZB | SBRC-005B | Buttons and wheel; Just-Works bond, no encrypted advertisements |
-| TRV | SBTR-001AEU | Pairing and status verified on hardware (2026.11, firmware v1.5.2); commands, errors, clock and schedules to follow |
+| TRV | SBTR-001AEU | Pairing, status, target, boost, on/off, calibration, errors and clock on hardware (2026.11, firmware v1.5.2); schedules to follow |
 
 ## Next
 
 - [ ] Thread safety: run all device logic and entity updates in `loop()`, leaving only NimBLE calls and a small event queue in the BLE callbacks
-- [x] Port `shelly_blu_trv` to the current ESPHome climate and string APIs (compiles; hardware test pending)
-- [x] CI: `esphome config` for every example, compile for door_window and c5_case (`.github/workflows/ci.yml`; not yet run on GitHub, nothing is pushed)
+- [x] Port `shelly_blu_trv` to the current ESPHome climate and string APIs (tested on hardware)
+- [x] CI: `esphome config` for every example, compile for door_window and c5_case (`.github/workflows/ci.yml`)
 - [x] Host-side unit tests (BTHome parser, UUID tables, base64url, RPC frame, NVS record) that run in CI
-- [ ] A board file for a purpose-built case with status/pair LEDs and buttons
+- [x] A board file for a purpose-built case with status/pair LEDs and buttons (`boards/esp32-c5-case.yaml`)
 
 ## Later
 

@@ -137,11 +137,5 @@ Status markers in the docs: ✅ confirmed on hardware · 🟡 works in parts or 
 Releases
 --------
 
-- Version tags `vX.Y.Z` (semantic versioning). The README should point users at a tag, not at `@main`.
+- Version tags `vX.Y.Z` (semantic versioning). Once there is a release, the README should point users at its tag, not at `@main`.
 - Every user-visible change goes into [CHANGELOG.md](CHANGELOG.md) under *Unreleased*.
-
-Renaming
---------
-
-Renames go through the tool in `local/tools/rename_project.ps1` (dry run first), never through
-search and replace.

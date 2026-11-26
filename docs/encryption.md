@@ -110,5 +110,5 @@ Treat the key like a password: keep it in `secrets.yaml`
 
 - **Remote Control ZB (SBRC-005B)** always advertises in plaintext, even after provisioning with
   the official app. No key is needed or available; see its [device page](devices/remote-control-zb.md).
-- The **TRV** is configured over a bonded connection rather than encrypted advertisements; see its
-  [device page](devices/trv.md).
+- The **TRV** advertises unencrypted (no key is set on the tested device); it is controlled over a bonded,
+  encrypted connection. See its [device page](devices/trv.md).
