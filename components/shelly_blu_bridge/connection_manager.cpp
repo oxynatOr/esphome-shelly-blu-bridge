@@ -56,13 +56,14 @@ void ConnectionManager::start_scan() {
 void ConnectionManager::connect_(ShellyBluDevice *device) {
   uint32_t connect_start = millis();
 
-  ble_gap_disc_cancel();
-  this->scan_active = false;
-
+  // Checked first: the scan must keep running when nothing is going to connect.
   if (this->conn_handle != 0xFFFF) {
     ESP_LOGW(TAG, "Already connected (handle=%d), skipping", this->conn_handle);
     return;
   }
+
+  ble_gap_disc_cancel();
+  this->scan_active = false;
 
   // Load handles from the device (may be overwritten by discovery later)
   this->host_.conn_load_handles(device);
@@ -123,11 +124,11 @@ void ConnectionManager::connect_(ShellyBluDevice *device) {
   if (rc != 0) {
     const char *error_str = "Unknown error";
     switch (rc) {
-      case 1: error_str = "Already connecting"; break;  // BLE_HS_EALREADY
-      case 2: error_str = "Invalid parameters"; break;  // BLE_HS_EINVAL
-      case 11: error_str = "NimBLE not synced"; break;  // BLE_HS_ENOTSYNCED
-      case 4: error_str = "Busy"; break;                // BLE_HS_EBUSY
-      case 14: error_str = "Already connected"; break;  // BLE_HS_EDONE
+      case BLE_HS_EALREADY: error_str = "Already connecting"; break;
+      case BLE_HS_EINVAL: error_str = "Invalid parameters"; break;
+      case BLE_HS_ENOTSYNCED: error_str = "NimBLE not synced"; break;
+      case BLE_HS_EBUSY: error_str = "Busy"; break;
+      case BLE_HS_EDONE: error_str = "Already connected"; break;
     }
     ESP_LOGE(TAG, "ble_gap_connect failed: rc=%d (%s), scan_active=%d state=%s", rc, error_str,
              (int) this->scan_active, bridge_state_to_str(this->state));
@@ -180,6 +181,9 @@ void ConnectionManager::request_connection(ShellyBluDevice *device) {
 }
 
 void ConnectionManager::connect_next() {
+  // A link is still up: its device stays the active one and the queue waits for the disconnect.
+  if (this->conn_handle != 0xFFFF)
+    return;
   ShellyBluDevice *next = nullptr;
   {
     LockGuard guard(this->mutex_);

@@ -143,7 +143,9 @@ int ShellyBluBridge::on_gap_disc_(struct ble_gap_event *event) {
   uint16_t flags = 0;
   struct ble_hs_adv_fields fields;
   if (ble_hs_adv_parse_fields(&fields, desc.data, desc.length_data) == 0) {
-    if (fields.svc_data_uuid16 != nullptr && fields.svc_data_uuid16_len > 2) {
+    // Service data of the BTHome UUID 0xFCD2 (little endian on air); anything else is not ours to decode.
+    if (fields.svc_data_uuid16 != nullptr && fields.svc_data_uuid16_len > 2 && fields.svc_data_uuid16[0] == 0xD2 &&
+        fields.svc_data_uuid16[1] == 0xFC) {
       ESP_LOGV(TAG, "BTHome svc_data len=%d enc_key=%s",
                fields.svc_data_uuid16_len, found->get_encryption_key() ? "yes" : "no");
       parsed = BtHomeParser::parse(fields.svc_data_uuid16 + 2,
@@ -281,12 +283,15 @@ int ShellyBluBridge::on_gap_connect_(struct ble_gap_event *event) {
     int rc = ble_gap_security_initiate(conn_.conn_handle);
     if (rc == 0) {
       ESP_LOGD(TAG, "state: encryption_waiting_event=true");
-    } else if (rc == 2) {  // BLE_HS_EALREADY
+    } else if (rc == BLE_HS_EALREADY) {
       struct ble_gap_conn_desc desc;
       if (ble_gap_conn_find(conn_.conn_handle, &desc) == 0 && desc.sec_state.encrypted) {
         ESP_LOGD(TAG, "state: encryption_already_on=true reuse_bond=true");
-        vTaskDelay(pdMS_TO_TICKS(200));
-        this->nimble_exchange_mtu_();
+        // A pause before the MTU exchange, but not inside the NimBLE host task: that would stall the whole stack.
+        this->set_timeout("mtu_after_enc", 200, [this]() {
+          if (conn_.conn_handle != 0xFFFF && conn_.state == BridgeState::ENCRYPTING)
+            this->nimble_exchange_mtu_();
+        });
       } else {
         ESP_LOGD(TAG, "state: encryption_in_progress=true rc=2");
         // Add 10-second timeout for encryption
@@ -331,6 +336,9 @@ int ShellyBluBridge::on_gap_disconnect_(struct ble_gap_event *event) {
     expected_disconnect = conn_.active_device->on_status_19_disconnect();
   }
   conn_.conn_handle = 0xFFFF;
+  // Timers of this connection must not act on the next one.
+  this->cancel_timeout("encryption_timeout");
+  this->cancel_timeout("mtu_after_enc");
   gatt_.on_link_down();
   rpc_.on_disconnect();
 
@@ -377,8 +385,11 @@ int ShellyBluBridge::on_gap_enc_change_(struct ble_gap_event *event) {
       
       // Active encryption (state = ENCRYPTING) - used by TRV
       if (conn_.state == BridgeState::ENCRYPTING) {
-        vTaskDelay(pdMS_TO_TICKS(200));
-        this->nimble_exchange_mtu_();
+        // Pause before the MTU exchange, outside the NimBLE host task (a delay here stalls scan and ACL too).
+        this->set_timeout("mtu_after_enc", 200, [this]() {
+          if (conn_.conn_handle != 0xFFFF && conn_.state == BridgeState::ENCRYPTING)
+            this->nimble_exchange_mtu_();
+        });
       } else {
         ESP_LOGD(TAG, "Encryption detected in state=%s (no action needed)", 
                  bridge_state_to_str(conn_.state));
@@ -424,7 +435,10 @@ int ShellyBluBridge::on_gap_repeat_pairing_(struct ble_gap_event *event) {
   
   // Otherwise, delete old bond and retry pairing (normal provisioning flow)
   struct ble_gap_conn_desc desc;
-  ble_gap_conn_find(event->repeat_pairing.conn_handle, &desc);
+  if (ble_gap_conn_find(event->repeat_pairing.conn_handle, &desc) != 0) {
+    ESP_LOGW(TAG, "Re-pairing: connection not found, ignoring the request");
+    return BLE_GAP_REPEAT_PAIRING_IGNORE;
+  }
   ble_store_util_delete_peer(&desc.peer_id_addr);
   ESP_LOGI(TAG, "Re-pairing: deleted old bond, retrying");
   return BLE_GAP_REPEAT_PAIRING_RETRY;
@@ -450,9 +464,9 @@ int ShellyBluBridge::on_gap_passkey_action_(struct ble_gap_event *event) {
       // The peer asked for Passkey Entry, so the value actually matters here — name
       // where it came from, because a wrong one fails the bond with nothing else to
       // go on.
-      ESP_LOGI(TAG, "announce: pairing: passkey_entry inject=%06u source=%s",
-               (unsigned) passkey,
+      ESP_LOGI(TAG, "announce: pairing: passkey_entry source=%s",
                conn_.active_device ? conn_.active_device->ble_passkey_source() : "none");
+      ESP_LOGV(TAG, "announce: pairing: passkey_entry inject=%06u", (unsigned) passkey);
       break;
     }
     case BLE_SM_IOACT_NUMCMP:

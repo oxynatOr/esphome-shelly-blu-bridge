@@ -21,7 +21,7 @@ static const char *const TAG = "shelly_blu_trv";
 void ShellyBluTrv::setup() {
   // Restore is_paired_ across reboots
   this->pref_ = global_preferences->make_preference<bool>(0xA7F14128UL ^
-                    // XOR with first byte of MAC for uniqueness when multiple TRVs are used
+                    // XOR with four bytes of the address (little endian: its low part) so several TRVs do not share one slot
                     ((uint32_t)this->peer_addr_[0] << 24 | (uint32_t)this->peer_addr_[1] << 16 |
                      (uint32_t)this->peer_addr_[2] << 8  | (uint32_t)this->peer_addr_[3]));
   bool saved = false;
@@ -205,7 +205,7 @@ void ShellyBluTrv::calibrate() {
 }
 
 void ShellyBluTrv::set_flag(const std::string &flag) {
-  std::string params = "{\"id\":0,\"flag\":\"" + flag + "\"}";
+  std::string params = "{\"id\":0,\"flag\":\"" + json_escape(flag) + "\"}";
   this->queue_command_("TRV.SetFlag", params, [this](bool ok, const std::string &json) {
     if (ok)
       this->refresh_remote_state_();  // ends with the disconnect
@@ -215,7 +215,7 @@ void ShellyBluTrv::set_flag(const std::string &flag) {
 }
 
 void ShellyBluTrv::clear_flag(const std::string &flag) {
-  std::string params = "{\"id\":0,\"flag\":\"" + flag + "\"}";
+  std::string params = "{\"id\":0,\"flag\":\"" + json_escape(flag) + "\"}";
   this->queue_command_("TRV.ClearFlag", params, [this](bool ok, const std::string &json) {
     if (ok)
       this->refresh_remote_state_();  // ends with the disconnect
@@ -261,8 +261,11 @@ void ShellyBluTrv::factory_reset() {
 }
 
 void ShellyBluTrv::show_message(const std::string &msg) {
-  std::string m = msg.size() > 4 ? msg.substr(0, 4) : msg;  // the display takes 4 characters
-  std::string params = "{\"id\":0,\"message\":\"" + m + "\"}";
+  // The display takes 4 characters: cut at 4 bytes, but never inside a UTF-8 sequence.
+  size_t n = msg.size() > 4 ? 4 : msg.size();
+  while (n > 0 && n < msg.size() && (static_cast<uint8_t>(msg[n]) & 0xC0) == 0x80)
+    n--;
+  std::string params = "{\"id\":0,\"message\":\"" + json_escape(msg.substr(0, n)) + "\"}";
   this->queue_command_("Trv.ShowMessage", params, [this](bool ok, const std::string &json) {
     ESP_LOGD(TAG, "ShowMessage %s", ok ? "sent" : "failed");
     this->disconnect_if_idle_();
@@ -581,7 +584,7 @@ void ShellyBluTrv::update_entities_() {
   }
   if (this->battery_sensor_ && !std::isnan(this->battery_))
     this->battery_sensor_->publish_state(this->battery_);
-  if (this->valve_sensor_)
+  if (this->valve_sensor_ && this->valve_pos_ >= 0)
     this->valve_sensor_->publish_state(this->valve_pos_);
   if (this->temperature_sensor_ && !std::isnan(this->current_temp_))
     this->temperature_sensor_->publish_state(this->current_temp_);

@@ -23,7 +23,10 @@ void ShellyBluBtHomeDevice::trigger_device_info_read() {
   }
 
   ESP_LOGD(TAG, "config: device_info requested");
-  this->start_task_(device_info_task_, ButtonConfigPhase::READ_DEVICE_INFO);
+  if (!this->start_task_(device_info_task_, ButtonConfigPhase::READ_DEVICE_INFO)) {
+    ESP_LOGW(TAG, "config: device_info: busy reason=other_operation_in_progress");
+    return;
+  }
   request_config_press_("this wakes the device so it can be read");
 
   ensure_device_info_().begin_session();

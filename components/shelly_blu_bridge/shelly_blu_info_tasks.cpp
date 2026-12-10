@@ -553,9 +553,8 @@ void DeviceInfoTask::on_bthome_key_read(bool success, const uint8_t *data, uint1
     if (all_zero) {
       ESP_LOGI(TAG, "BTHome key: not configured (all zeros)");
     } else {
-      ESP_LOGI(TAG, "BTHome key: %02X%02X%02X%02X...%02X%02X (16 bytes)",
-               this->bthome_key_[0], this->bthome_key_[1], this->bthome_key_[2], this->bthome_key_[3],
-               this->bthome_key_[14], this->bthome_key_[15]);
+      // Never any part of the key: a log is posted, and a part of a key is still key material.
+      ESP_LOGI(TAG, "BTHome key: set (16 bytes, not shown)");
     }
   } else {
     ESP_LOGW(TAG, "device_info: bthome_key_read_failed skipped=true");
@@ -657,9 +656,11 @@ static int button_mode_flags_read_cb(uint16_t conn_handle, const struct ble_gatt
       task->on_mode_flags_read(flags);
     } else {
       ESP_LOGW(TAG, "Invalid mode flags data length: %u", len);
+      task->on_mode_flags_unavailable();
     }
   } else {
     ESP_LOGW(TAG, "Failed to read mode flags: status=%d", error ? error->status : -1);
+    task->on_mode_flags_unavailable();
   }
 
   return 0;
@@ -679,6 +680,11 @@ void DeviceInfoTask::read_mode_flags() {
     this->read_max_clicks_();
   }
 }
+
+// A read that failed must not end the chain: the session would otherwise wait for the watchdog.
+void DeviceInfoTask::on_mode_flags_unavailable() { this->read_max_clicks_(); }
+
+void DeviceInfoTask::on_status_unavailable() { this->complete_(); }
 
 void DeviceInfoTask::on_mode_flags_read(uint8_t flags) {
   if (this->buzzer_ != nullptr)
@@ -718,9 +724,11 @@ static int button_status_read_cb(uint16_t conn_handle, const struct ble_gatt_err
       task->on_status_read(status);
     } else {
       ESP_LOGW(TAG, "Invalid status data length: %u", len);
+      task->on_status_unavailable();
     }
   } else {
     ESP_LOGW(TAG, "Failed to read status: status=%d", error ? error->status : -1);
+    task->on_status_unavailable();
   }
 
   return 0;

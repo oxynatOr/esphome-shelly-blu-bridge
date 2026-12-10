@@ -259,6 +259,16 @@ void ShellyBluBtHomeDevice::release_config_gate_() {
   ESP_LOGD(TAG, "state: request_connection_ms=%u", (unsigned) (after_request - before_request));
 }
 
+// With the wrong key the press itself cannot be read, but a frame at all means the device is awake.
+// Without this a hard press gate would never open for a device whose key is stale.
+void ShellyBluBtHomeDevice::release_gate_on_unreadable_frame_() {
+  if (waiting_for_button_press_ && config_phase_ != ButtonConfigPhase::NONE && profile().press_gate_blocks_connect) {
+    ESP_LOGD(TAG, "config: %s: frame without a readable event, taking it as the press",
+             config_phase_to_str((uint8_t) config_phase_));
+    release_config_gate_();
+  }
+}
+
 void ShellyBluBtHomeDevice::on_bthome_data(const BtHomeData &data) {
   if (data.mic_failed) {
     // The frame did not verify: almost always a key that does not belong to this device. Say so once,
@@ -270,17 +280,12 @@ void ShellyBluBtHomeDevice::on_bthome_data(const BtHomeData &data) {
       ESP_LOGW(TAG, "hint: encryption_key does not match this device — pair it again with its provisioning "
                     "button (the device then reads its key out), or remove encryption_key from the YAML");
     }
-    // With the wrong key the press itself cannot be read, but a frame at all means the device is awake.
-    // Without this a hard press gate would never open for a device whose key is stale.
-    if (waiting_for_button_press_ && config_phase_ != ButtonConfigPhase::NONE && profile().press_gate_blocks_connect) {
-      ESP_LOGD(TAG, "config: %s: frame without a readable event, taking it as the press",
-               config_phase_to_str((uint8_t) config_phase_));
-      release_config_gate_();
-    }
+    this->release_gate_on_unreadable_frame_();
     return;
   }
   if (!data.valid)
     return;
+  mic_failure_count_ = 0;  // the key works: a later mismatch gets its hint again
 
   // Provisioning gate: the device applies the BTHome passkey only after a physical press.
   if (prov_task_.on_bthome_data(data))
@@ -343,7 +348,7 @@ void ShellyBluBtHomeDevice::load_state_cache_() {
 
   remembered_passkey_ = cache.remembered_passkey;
   if (remembered_passkey_ != 0) {
-    ESP_LOGI(TAG, "state: using the passkey from the last provisioning (%u)", (unsigned) remembered_passkey_);
+    ESP_LOGI(TAG, "state: using the passkey from the last provisioning");
   }
   beacon_task_.restore((cache.flags & CACHE_FLAG_BEACON_ENABLED) != 0);
   if (device_info_task_ != nullptr)

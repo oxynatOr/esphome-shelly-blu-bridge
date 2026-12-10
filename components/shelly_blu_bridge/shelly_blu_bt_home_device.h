@@ -386,6 +386,9 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   bool prov_gate_active_() const { return prov_task_.gate_active(); }
   // The press a config request waited for has arrived (or the device showed it is awake): connect.
   void release_config_gate_();
+  // A frame that did not verify (stale key) still shows the device is awake: opens a hard press gate. Models that
+  // handle `mic_failed` themselves call this too, or a config request would wait for a press it cannot read.
+  void release_gate_on_unreadable_frame_();
   // The model-specific wording of the very first step. Returns the headline shown in the
   // banner (e.g. "HOLD THE BUTTON ON THE DEVICE NOW") plus up to two explanatory lines.
   // Models override this instead of the whole start_provisioning().

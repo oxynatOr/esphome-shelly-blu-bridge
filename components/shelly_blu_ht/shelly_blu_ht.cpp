@@ -383,6 +383,7 @@ void ShellyBluHt::publish_mic_failure_() {
 void ShellyBluHt::on_bthome_data(const BtHomeData &data) {
   if (data.mic_failed) {
     publish_mic_failure_();
+    this->release_gate_on_unreadable_frame_();
     return;
   }
   if (!data.valid)
@@ -399,10 +400,13 @@ void ShellyBluHt::on_bthome_data(const BtHomeData &data) {
 
   // Burst dedupe: the device repeats every frame many times. Gaps and the 0xFF -> 0x00 wrap are
   // normal; the encryption counter restarts after a reboot and cannot be used for this.
-  if (!bthome_is_new_packet_id(has_last_packet_id_, last_packet_id_ht_, data.packet_id))
-    return;
-  last_packet_id_ht_ = data.packet_id;
-  has_last_packet_id_ = true;
+  // A frame without a packet id cannot be told from a repeat, so it always counts.
+  if (data.has_packet_id) {
+    if (!bthome_is_new_packet_id(has_last_packet_id_, last_packet_id_ht_, data.packet_id))
+      return;
+    last_packet_id_ht_ = data.packet_id;
+    has_last_packet_id_ = true;
+  }
 
   if (data.has_counter && counter_sensor_ != nullptr)
     counter_sensor_->publish_state(data.counter);

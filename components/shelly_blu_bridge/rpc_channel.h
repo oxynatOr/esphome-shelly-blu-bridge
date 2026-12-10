@@ -20,6 +20,7 @@ struct PendingRpc {
   uint32_t id;
   RpcCallback callback;
   uint32_t sent_at;
+  uint32_t link_gen;  // which connection it was sent on (RpcChannel::link_gen_)
 };
 
 // What the channel needs from the bridge. Named host_* so they cannot clash with the bridge's own methods.
@@ -117,11 +118,16 @@ class RpcChannel {
   // Safe from any thread; the work is deferred. No-op when `seq` is not the running job.
   void finish_job_(uint32_t seq, bool ok, const std::string &result);
   void send_current_();
+  // ESPHome thread: fails every pending call that was sent on an earlier connection.
+  void fail_stale_();
 
   RpcHost &host_;
   ShellyBluBridge *bridge_;  // for the target device (it calls back into the bridge)
 
   uint32_t next_id_{1};
+  // Counts connections that went down. on_disconnect() runs in the NimBLE task and only bumps this; the
+  // pending list itself belongs to the ESPHome thread.
+  std::atomic<uint32_t> link_gen_{0};
   std::vector<PendingRpc> pending_;
   std::string pending_tx_frame_;
 

@@ -157,6 +157,8 @@ class DeviceInfoTask : public ShellyBluTask {
   void on_bthome_key_read(bool success, const uint8_t *data, uint16_t len);
   void on_bootloader_mac_read(bool success, const uint8_t *data, uint16_t len);
   void on_mode_flags_read(uint8_t flags);
+  void on_mode_flags_unavailable();
+  void on_status_unavailable();
   void on_status_read(uint8_t status);
 
  protected:

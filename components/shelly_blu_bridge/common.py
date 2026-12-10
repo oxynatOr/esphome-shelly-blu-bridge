@@ -257,7 +257,7 @@ async def configure_device(config, var, default_ble_passkey=None):
     # Explicit setting wins, then the bridge-wide passkey, then the default. Resolved here rather than
     # as a schema default because the bridge-wide value only exists once the bridge's to_code has run,
     # which the get_variable() above guarantees.
-    passkey = config.get(CONF_PASSKEY, get_global_passkey() or DEFAULT_PASSKEY)
+    passkey = config.get(CONF_PASSKEY, DEFAULT_PASSKEY if get_global_passkey() is None else get_global_passkey())
     cg.add(var.set_passkey(passkey))
     # Explicit beats remembered beats factory default. The flag exists because at runtime an
     # explicitly written ble_passkey and an applied schema default look identical, and only the former

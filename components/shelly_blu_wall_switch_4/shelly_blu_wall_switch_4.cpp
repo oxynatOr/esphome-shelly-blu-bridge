@@ -198,10 +198,13 @@ void ShellyBluWallSwitch4::on_bthome_data(const BtHomeData &data) {
   // A press that the base consumed as the confirmation of a press-gated step is not a user event.
   const bool press_consumed_by_gate = read_wait_before && !this->is_waiting_for_button_press_();
 
-  if (!bthome_is_new_packet_id(this->has_last_packet_id_ws_, this->last_packet_id_ws_, data.packet_id))
-    return;
-  this->last_packet_id_ws_ = data.packet_id;
-  this->has_last_packet_id_ws_ = true;
+  // A frame without a packet id (object 0x00) cannot be told from a repeat, so it is never dropped.
+  if (data.has_packet_id) {
+    if (!bthome_is_new_packet_id(this->has_last_packet_id_ws_, this->last_packet_id_ws_, data.packet_id))
+      return;
+    this->last_packet_id_ws_ = data.packet_id;
+    this->has_last_packet_id_ws_ = true;
+  }
 
   const uint8_t event_count = data.button_event_count > BtHomeData::MAX_BUTTON_EVENTS
                                   ? BtHomeData::MAX_BUTTON_EVENTS

@@ -11,10 +11,6 @@ using namespace esphome::shelly_blu_bridge;
 
 static const char *const TAG = "shelly_blu_btn_rc4";
 
-// Slot order is the order of the callback table. 
-// On this model 0xFE is a release event and has its own YAML key (on_button_N_release). On the
-// other models 0xFE is the hold of firmware older than 1.0.20 (ShellyBluButton::ButtonEvent::HOLD_LEGACY).
-// Unverified against an RC Button 4 capture; do not unify the two meanings without one.
 // Slot order is the order of the callback table. 0xFE is a release event on this model and has its own
 // YAML key (on_button_N_release); on the other models 0xFE is the hold of firmware older than 1.0.20
 // (ShellyBluButton::ButtonEvent::HOLD_LEGACY). Unverified against an RC Button 4 capture; do not unify
@@ -62,10 +58,13 @@ void ShellyBluRcButton4::on_bthome_data(const BtHomeData &data) {
 
   const bool press_consumed_by_gate = read_wait_before && !this->is_waiting_for_button_press_();
 
-  if (!bthome_is_new_packet_id(has_last_packet_id_rc_, last_packet_id_rc_, data.packet_id))
-    return;
-  last_packet_id_rc_ = data.packet_id;
-  has_last_packet_id_rc_ = true;
+  // A frame without a packet id (object 0x00) cannot be told from a repeat, so it is never dropped.
+  if (data.has_packet_id) {
+    if (!bthome_is_new_packet_id(has_last_packet_id_rc_, last_packet_id_rc_, data.packet_id))
+      return;
+    last_packet_id_rc_ = data.packet_id;
+    has_last_packet_id_rc_ = true;
+  }
 
   const uint8_t event_count = data.button_event_count > BtHomeData::MAX_BUTTON_EVENTS
                                   ? BtHomeData::MAX_BUTTON_EVENTS

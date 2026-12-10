@@ -19,6 +19,8 @@ inline constexpr uint32_t RPC_TARGET_SEND_DELAY_MS = 500;
 // How long a generic RPC target gets to ask for the MTU itself before the bridge does (Bulb Gen3 asks after ~0.9 s).
 inline constexpr uint32_t RPC_DEVICE_MTU_WAIT_MS = 4000;
 inline constexpr uint32_t STATUS_POLL_INTERVAL_MS = 300000;
+// Largest RPC response the bridge accepts; the length comes from the device and sizes a heap buffer.
+inline constexpr uint32_t RPC_MAX_RESPONSE_BYTES = 16384;
 
 // Limits of the queues that hand data from the NimBLE task to loop(). They only fill up when
 // loop() stalls; past the limit the oldest entry goes, so a hung loop cannot eat the heap.

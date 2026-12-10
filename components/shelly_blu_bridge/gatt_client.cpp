@@ -51,11 +51,26 @@ static int gatt_disc_char_for_op_cb(uint16_t conn_handle, const struct ble_gatt_
         if (op.write_cb)
           op.write_cb(wr == 0);
       } else {
-        ble_gattc_write_flat(conn_handle, chr->val_handle, op.write_data.data(), (uint16_t) op.write_data.size(),
-                             gatt_simple_write_cb, arg);
+        const int wr = ble_gattc_write_flat(conn_handle, chr->val_handle, op.write_data.data(),
+                                            (uint16_t) op.write_data.size(), gatt_simple_write_cb, arg);
+        if (wr != 0) {
+          // No callback will come: end the operation here, or every later one is refused as "in progress".
+          ESP_LOGW(TAG, "gatt op: write start failed rc=%d", wr);
+          op.active = false;
+          op.disc_in_progress = false;
+          if (op.write_cb)
+            op.write_cb(false);
+        }
       }
     } else {
-      ble_gattc_read(conn_handle, chr->val_handle, gatt_simple_read_cb, arg);
+      const int rr = ble_gattc_read(conn_handle, chr->val_handle, gatt_simple_read_cb, arg);
+      if (rr != 0) {
+        ESP_LOGW(TAG, "gatt op: read start failed rc=%d", rr);
+        op.active = false;
+        op.disc_in_progress = false;
+        if (op.read_cb)
+          op.read_cb(false, nullptr, 0);
+      }
     }
     return 0;
   }

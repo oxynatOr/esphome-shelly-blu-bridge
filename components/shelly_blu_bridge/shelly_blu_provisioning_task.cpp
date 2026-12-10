@@ -45,7 +45,8 @@ void ProvisioningTask::start_gated_() {
     return;
   }
 
-  ESP_LOGD(TAG, "prov: requested passkey=%u", (unsigned) this->host_.passkey());
+  ESP_LOGD(TAG, "prov: requested");
+  ESP_LOGV(TAG, "prov: requested passkey=%u", (unsigned) this->host_.passkey());
 
   this->th_.link().report_pairing_started();
   this->th_.link().delete_bond(this->host_.mac());
@@ -271,7 +272,8 @@ void ProvisioningTask::on_connected(ShellyBluTaskHost &host) {
   } else if (this->phase_ == ProvPhase::WRITE_PASSKEY) {
     this->host_.cancel_action_reminder();  // the press the banner asked for has arrived
     const uint32_t passkey = this->host_.passkey();
-    ESP_LOGD(TAG, "prov: write_passkey: start value=%u", (unsigned) passkey);
+    ESP_LOGD(TAG, "prov: write_passkey: start");
+    ESP_LOGV(TAG, "prov: write_passkey: value=%u", (unsigned) passkey);
     uint8_t data[4] = {
         (uint8_t) (passkey & 0xFF),
         (uint8_t) ((passkey >> 8) & 0xFF),

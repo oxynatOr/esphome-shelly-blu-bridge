@@ -116,8 +116,20 @@ static void test_truncated_objects() {
   CHECK(std::isnan(d.humidity), "truncated humidity");
 }
 
+static void test_packet_id_presence() {
+  // A frame without the 0x00 object has no id: a caller must not dedupe it as "id 0".
+  BtHomeData d = parse_plain("40" "2e28");
+  CHECK(d.valid && !d.has_packet_id, "frame without a packet id");
+  d = parse_plain("40" "0000" "2e28");
+  CHECK(d.valid && d.has_packet_id && d.packet_id == 0, "an explicit packet id 0 is an id");
+  // The object cut short in front of the end must stop the parse, not hand its tail on as an object id.
+  d = parse_plain("40" "2e28" "00");
+  CHECK(d.valid && !d.has_packet_id && close_to(d.humidity, 40), "packet id object without its data");
+}
+
 int main() {
   std::printf("BtHomeParser host test (SBHT-203C)\n");
+  test_packet_id_presence();
   test_first_frame_after_boot();
   test_button_frame();
   test_negative_temperature();

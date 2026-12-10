@@ -68,23 +68,24 @@ void PairingCoordinator::close_window_(const char *status) {
 
 void PairingCoordinator::claim(ShellyBluDevice *device, uint16_t model_id) {
   // First device to raise the flag wins; later ones in the same window are ignored.
-  if (!this->window_open_ || this->pending_device_ != nullptr)
+  if (!this->window_open_.load())
     return;
-  this->pending_device_ = device;
-  this->pending_model_ = model_id;
+  portENTER_CRITICAL(&this->unknown_mux_);
+  if (this->pending_device_ == nullptr) {
+    this->pending_model_ = model_id;
+    this->pending_device_ = device;
+  }
+  portEXIT_CRITICAL(&this->unknown_mux_);
 }
 
+// NimBLE task: only queue. The "already named" list is the loop's, so nothing here touches it.
 void PairingCoordinator::report_unknown_device(const uint8_t *addr, uint16_t model_id) {
-  for (const auto &seen : this->unknown_reported_) {
-    if (memcmp(seen.addr, addr, 6) == 0)
-      return;  // already named this one in the current window
-  }
   UnknownDevice entry;
   memcpy(entry.addr, addr, 6);
   entry.model_id = model_id;
-  this->unknown_reported_.push_back(entry);
   portENTER_CRITICAL(&this->unknown_mux_);
-  this->unknown_queue_.push_back(entry);
+  if (this->unknown_queue_.size() < UNKNOWN_QUEUE_MAX)
+    this->unknown_queue_.push_back(entry);
   portEXIT_CRITICAL(&this->unknown_mux_);
 }
 
@@ -99,6 +100,17 @@ void PairingCoordinator::drain_unknown_queue_() {
     entry = this->unknown_queue_.front();
     this->unknown_queue_.pop_front();
     portEXIT_CRITICAL(&this->unknown_mux_);
+
+    bool already_named = false;
+    for (const auto &seen : this->unknown_reported_) {
+      if (memcmp(seen.addr, entry.addr, 6) == 0) {
+        already_named = true;
+        break;
+      }
+    }
+    if (already_named)
+      continue;
+    this->unknown_reported_.push_back(entry);
 
     const ShellyModel *model = shelly_model_by_id(entry.model_id);
     // Reported, never paired. There is no key of ours to push — the device generates its
@@ -121,10 +133,14 @@ void PairingCoordinator::drain_unknown_queue_() {
 // happens on the NimBLE task and start_provisioning() belongs on the ESPHome thread.
 void PairingCoordinator::run() {
   this->drain_unknown_queue_();
-  if (this->pending_device_ != nullptr) {
-    ShellyBluDevice *device = this->pending_device_;
-    const uint16_t model_id = this->pending_model_;
-    this->pending_device_ = nullptr;
+  ShellyBluDevice *device = nullptr;
+  uint16_t model_id = 0;
+  portENTER_CRITICAL(&this->unknown_mux_);
+  device = this->pending_device_;
+  model_id = this->pending_model_;
+  this->pending_device_ = nullptr;
+  portEXIT_CRITICAL(&this->unknown_mux_);
+  if (device != nullptr) {
     const ShellyModel *model = shelly_model_by_id(model_id);
     ESP_LOGI(TAG, "pair: %s is in pairing mode%s%s", format_mac(device->get_mac()).c_str(),
              model != nullptr ? " — " : "", model != nullptr ? model->sku : "");
@@ -135,8 +151,8 @@ void PairingCoordinator::run() {
     ESP_LOGW(TAG, "%s", "==================================================");
     ESP_LOGE(TAG, "   ***  NOTHING ENTERED PAIRING MODE  ***");
     ESP_LOGW(TAG, "   no device advertised pairing mode within %us", (unsigned) (GLOBAL_PAIR_WINDOW_MS / 1000));
-    // Not every model raises the flag: it is confirmed on the Button1, the Door/Window and
-    // the RC Button 4, never observed on the Remote Control ZB, and untested elsewhere.
+    // Not every model raises the flag: it is confirmed on the Button1, the Door/Window, the
+    // RC Button 4 and the Wall Switch 4, never observed on the Remote Control ZB, and untested elsewhere.
     ESP_LOGW(TAG, "   some models never advertise it — use that device's own");
     ESP_LOGW(TAG, "   provisioning button instead");
     ESP_LOGW(TAG, "%s", "==================================================");

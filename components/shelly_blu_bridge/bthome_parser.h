@@ -15,6 +15,8 @@ struct BtHomeData {
   // True when the payload was encrypted but no key/nonce combination produced a
   // valid MIC. Distinguishes "wrong key / foreign device" from "not a BTHome frame".
   bool mic_failed = false;
+  // BTHome 0x00. A frame without it has no id to dedupe on: has_packet_id stays false.
+  bool has_packet_id = false;
   uint8_t packet_id = 0;
   float battery = NAN;
   float target_temp = NAN;
@@ -146,10 +148,13 @@ class BtHomeParser {
 
       switch (obj_id) {
         case 0x00:  // packet_id (uint8)
-          if (pos < length) result.packet_id = data[pos++];
+          if (pos >= length) return;
+          result.packet_id = data[pos++];
+          result.has_packet_id = true;
           break;
         case 0x01:  // battery (uint8, %)
-          if (pos < length) result.battery = data[pos++];
+          if (pos >= length) return;
+          result.battery = data[pos++];
           break;
         case 0x05:  // illuminance (uint24 LE, factor 0.01 lx)
           if (pos + 2 < length) {
@@ -162,13 +167,13 @@ class BtHomeParser {
           }
           break;
         case 0x2D:  // window / opening (uint8): 0 = closed, 1 = open
-          if (pos < length) {
-            result.has_window  = true;
-            result.window_open = data[pos++] != 0;
-          }
+          if (pos >= length) return;
+          result.has_window  = true;
+          result.window_open = data[pos++] != 0;
           break;
         case 0x45:  // temperature (sint16, factor 0.1 °C)
-          if (pos + 1 < length) {
+          if (pos + 1 >= length) return;
+          {
             int16_t raw = (int16_t)(data[pos] | (data[pos + 1] << 8));
             float   t   = raw * 0.1f;
             pos += 2;
@@ -179,7 +184,8 @@ class BtHomeParser {
           }
           break;
         case 0x02:  // temperature (sint16, factor 0.01 °C)
-          if (pos + 1 < length) {
+          if (pos + 1 >= length) return;
+          {
             int16_t raw = (int16_t)(data[pos] | (data[pos + 1] << 8));
             float   t   = raw * 0.01f;
             pos += 2;
@@ -198,7 +204,8 @@ class BtHomeParser {
           }
           break;
         case 0x2E:  // humidity (uint8, whole %) — what the SBHT-203C sends
-          if (pos < length) result.humidity = data[pos++];
+          if (pos >= length) return;
+          result.humidity = data[pos++];
           break;
         case 0x3A:  // button event (uint8): 0x01=press 0x02=double 0x03=triple 0x04=long
                     //                       0x80=hold (FW >= 1.0.20), 0xFE=hold (older FW)
@@ -215,15 +222,15 @@ class BtHomeParser {
           }
           break;
         case 0x3C:  // dimmer / scroll wheel: byte0 = direction (1=left, 2=right), byte1 = steps
-          if (pos + 1 < length) {
-            result.has_dimmer       = true;
-            result.dimmer_direction = data[pos];
-            result.dimmer_steps     = data[pos + 1];
-            pos += 2;
-          }
+          if (pos + 1 >= length) return;
+          result.has_dimmer       = true;
+          result.dimmer_direction = data[pos];
+          result.dimmer_steps     = data[pos + 1];
+          pos += 2;
           break;
         case 0x3F:  // rotation angle (sint16, factor 0.1) — repeats for multi-axis magic wand
-          if (pos + 1 < length) {
+          if (pos + 1 >= length) return;
+          {
             int16_t raw = (int16_t)(data[pos] | (data[pos + 1] << 8));
             if (result.rotation_count < BtHomeData::MAX_ROTATION)
               result.rotation[result.rotation_count] = raw * 0.1f;
@@ -232,13 +239,13 @@ class BtHomeParser {
           }
           break;
         case 0x60:  // active channel (uint8)
-          if (pos < length) {
-            result.active_channel = data[pos++];
-            result.has_channel    = true;
-          }
+          if (pos >= length) return;
+          result.active_channel = data[pos++];
+          result.has_channel    = true;
           break;
         case 0x54:  // raw flags (uint8) — Shelly quirk, not the variable-length BTHome "raw"
-          if (pos < length) result.raw_flags = data[pos++];
+          if (pos >= length) return;
+          result.raw_flags = data[pos++];
           break;
         case 0xF0:  // device type id (uint16 LE)
           if (pos + 1 < length) {

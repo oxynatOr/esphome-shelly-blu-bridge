@@ -48,6 +48,10 @@ static int gattc_read_data_cb(uint16_t conn_handle, const struct ble_gatt_error 
   uint32_t want = rpc->expected_response_len;
   ESP_LOGD(TAG, "RX DATA chunk %u bytes, total %u/%u", len, (unsigned) got, (unsigned) want);
 
+  // An empty chunk means the device has nothing more to give: reading on would loop for ever.
+  if (got < want && len == 0)
+    want = got;
+
   if (got < want) {
     int rc = ble_gattc_read(conn_handle, rpc->host().host_handle_data(), gattc_read_data_cb, rpc);
     if (rc != 0) {
@@ -157,7 +161,8 @@ void RpcChannel::send_rpc(const std::string &method, const std::string &params, 
   pending.id = this->next_id_ - 1;
   pending.callback = std::move(callback);
   pending.sent_at = millis();
-  this->pending_.push_back(pending);
+  pending.link_gen = this->link_gen_.load();
+  this->pending_.push_back(std::move(pending));
   this->host_.host_touch_activity();
 
   this->send_frame_(frame);
@@ -228,7 +233,11 @@ void RpcChannel::dispatch_response_(const std::string &json) {
 
   for (auto it = this->pending_.begin(); it != this->pending_.end(); ++it) {
     if (it->id == id) {
-      bool success = json.find("\"error\"") == std::string::npos;
+      // A failure carries a top-level "error" instead of "result". A key called "error" inside a result must not
+      // turn a success into a failure, so only an "error" ahead of any "result" counts.
+      const size_t error_pos = json.find("\"error\"");
+      const size_t result_pos = json.find("\"result\"");
+      const bool success = error_pos == std::string::npos || (result_pos != std::string::npos && result_pos < error_pos);
       ESP_LOGD(TAG, "rpc: response id=%u success=%s", (unsigned) id, success ? "yes" : "no");
       RpcCallback cb = std::move(it->callback);
       this->pending_.erase(it);  // erase BEFORE callback (callback may push_back)
@@ -243,8 +252,13 @@ void RpcChannel::dispatch_response_(const std::string &json) {
 // A notification of RX_CTL starts a data read, a notification of DATA is an RPC response.
 void RpcChannel::on_notify(uint16_t handle, const std::string &data) {
   if (handle == this->host_.host_handle_rx() && data.size() == 4) {
-    uint32_t resp_len = ((uint8_t) data[0] << 24) | ((uint8_t) data[1] << 16) | ((uint8_t) data[2] << 8) |
-                        (uint8_t) data[3];
+    uint32_t resp_len = ((uint32_t) (uint8_t) data[0] << 24) | ((uint32_t) (uint8_t) data[1] << 16) |
+                        ((uint32_t) (uint8_t) data[2] << 8) | (uint32_t) (uint8_t) data[3];
+    if (resp_len > RPC_MAX_RESPONSE_BYTES) {
+      ESP_LOGW(TAG, "rpc: response of %u bytes announced, more than the %u allowed, ignored", (unsigned) resp_len,
+               (unsigned) RPC_MAX_RESPONSE_BYTES);
+      return;
+    }
     if (this->read_in_flight) {
       ESP_LOGD(TAG, "rx_ctl duplicate ignored (accumulating %u/%u)", (unsigned) this->rx_accumulated.size(),
                (unsigned) this->expected_response_len);
@@ -270,12 +284,28 @@ void RpcChannel::on_disconnect() {
   this->poll_in_flight = false;
   this->read_in_flight = false;
 
-  // Fail all pending RPCs
-  for (auto &rpc : this->pending_) {
+  // NimBLE task: do not touch the pending list from here. The calls sent on this connection are failed
+  // on the ESPHome thread; one sent on a later connection is left alone (link_gen).
+  this->link_gen_.fetch_add(1);
+  this->host_.host_defer([this]() { this->fail_stale_(); });
+}
+
+void RpcChannel::fail_stale_() {
+  const uint32_t gen = this->link_gen_.load();
+  std::vector<PendingRpc> failed;
+  for (auto it = this->pending_.begin(); it != this->pending_.end();) {
+    if (it->link_gen != gen) {
+      failed.push_back(std::move(*it));
+      it = this->pending_.erase(it);
+    } else {
+      ++it;
+    }
+  }
+  // Callbacks last: they may send a new call, which changes pending_.
+  for (auto &rpc : failed) {
     if (rpc.callback)
       rpc.callback(false, "");
   }
-  this->pending_.clear();
 }
 
 void RpcChannel::reset_service() {
@@ -299,17 +329,20 @@ void RpcChannel::check_timeouts(uint32_t now) {
   }
 
   // RPC timeouts
-  auto it = this->pending_.begin();
-  while (it != this->pending_.end()) {
+  // Collect first, call afterwards: a callback may send a new call and change pending_.
+  std::vector<RpcCallback> expired;
+  for (auto it = this->pending_.begin(); it != this->pending_.end();) {
     if (now - it->sent_at > RPC_TIMEOUT_MS) {
       ESP_LOGW(TAG, "RPC %u timed out", (unsigned) it->id);
-      RpcCallback cb = std::move(it->callback);
+      expired.push_back(std::move(it->callback));
       it = this->pending_.erase(it);
-      if (cb)
-        cb(false, "");
     } else {
       ++it;
     }
+  }
+  for (auto &cb : expired) {
+    if (cb)
+      cb(false, "");
   }
 }
 

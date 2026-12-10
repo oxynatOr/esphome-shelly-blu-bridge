@@ -153,7 +153,7 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   float current_temp_ = NAN;
   float target_temp_  = NAN;
   float battery_      = NAN;
-  int   valve_pos_    = 0;
+  int   valve_pos_    = -1;  // -1 = not read yet (the status carries it)
   bool  enabled_      = true;
   bool  calibrated_   = false;
   bool  boost_active_ = false;

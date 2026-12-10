@@ -66,10 +66,13 @@ void ShellyBluButton::on_bthome_events_(const BtHomeData &data) {
   if (!data.has_button_event)
     return;
 
-  if (!bthome_is_new_packet_id(has_last_packet_id_, last_packet_id_, data.packet_id))
-    return;
-  last_packet_id_ = data.packet_id;
-  has_last_packet_id_ = true;
+  // A frame without a packet id (object 0x00) cannot be told from a repeat, so it is never dropped.
+  if (data.has_packet_id) {
+    if (!bthome_is_new_packet_id(has_last_packet_id_, last_packet_id_, data.packet_id))
+      return;
+    last_packet_id_ = data.packet_id;
+    has_last_packet_id_ = true;
+  }
   last_event_ = data.button_event;
 
   if (data.button_event == static_cast<uint8_t>(ButtonEvent::NONE))

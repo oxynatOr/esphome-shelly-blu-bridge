@@ -59,6 +59,7 @@ void ShellyBluDoorWindow::publish_mic_failure_() {
 void ShellyBluDoorWindow::on_bthome_data(const BtHomeData &data) {
   if (data.mic_failed) {
     publish_mic_failure_();
+    this->release_gate_on_unreadable_frame_();
     return;
   }
   if (!data.valid)
@@ -76,10 +77,13 @@ void ShellyBluDoorWindow::on_bthome_data(const BtHomeData &data) {
 
   // Burst dedupe. Gaps and the 0xFF -> 0x00 wrap are normal; the encryption counter is
   // NOT usable here because it restarts at 0 after every reboot (SPEC section 6).
-  if (!bthome_is_new_packet_id(has_last_packet_id_, last_packet_id_dw_, data.packet_id))
-    return;
-  last_packet_id_dw_ = data.packet_id;
-  has_last_packet_id_ = true;
+  // A frame without a packet id cannot be told from a repeat, so it always counts.
+  if (data.has_packet_id) {
+    if (!bthome_is_new_packet_id(has_last_packet_id_, last_packet_id_dw_, data.packet_id))
+      return;
+    last_packet_id_dw_ = data.packet_id;
+    has_last_packet_id_ = true;
+  }
 
   if (data.has_counter && counter_sensor_ != nullptr)
     counter_sensor_->publish_state(data.counter);

@@ -12,6 +12,8 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/portmacro.h"
 
+#include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <deque>
 #include <vector>
@@ -27,7 +29,7 @@ class PairingCoordinator {
 
   // Opens the window; false when it is already open. (The bridge reports the start of the run afterwards.)
   bool open_window();
-  bool window_open() const { return this->window_open_; }
+  bool window_open() const { return this->window_open_.load(); }
 
   // Fires once when a run begins, whoever started it. Further starts are ignored until it has finished.
   void report_started();
@@ -57,17 +59,21 @@ class PairingCoordinator {
   LazyCallbackManager<void()> started_cb_;
   LazyCallbackManager<void(bool)> finished_cb_;
   bool active_{false};  // between report_started() and report_finished()
-  bool window_open_{false};
+  // Read by the NimBLE task (scan callback), written by the main loop.
+  std::atomic<bool> window_open_{false};
   uint32_t window_until_ms_{0};
 
+  // Written by the NimBLE task (claim), taken by the main loop (run). Both fields move together under the mux.
   ShellyBluDevice *pending_device_{nullptr};
   uint16_t pending_model_{0};
 
-  // Unknown devices seen in pairing mode during the current window. Reported once each, and handed to the
-  // ESPHome loop rather than logged from the NimBLE task so the lines do not carry the bold red task marker.
+  // Unknown devices seen in pairing mode during the current window. The NimBLE task only queues them (bounded,
+  // under the mux); the dedupe list below belongs to the ESPHome loop alone. They are logged from the loop rather
+  // than the NimBLE task so the lines do not carry the bold red task marker.
+  static constexpr size_t UNKNOWN_QUEUE_MAX = 16;
   portMUX_TYPE unknown_mux_ = portMUX_INITIALIZER_UNLOCKED;
   std::deque<UnknownDevice> unknown_queue_;
-  std::vector<UnknownDevice> unknown_reported_;
+  std::vector<UnknownDevice> unknown_reported_;  // main loop only
 };
 
 }  // namespace shelly_blu_bridge

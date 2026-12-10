@@ -104,7 +104,8 @@ void ShellyBluButtonTough::on_connected() {
         set_prov_phase_(ProvPhase::KEY_ROTATION_1);
         dynamic_passkey_retry_count_ = 0;
         key_rotation_passkey_1_ = ::esp_random() % 1000000;
-        ESP_LOGI(TAG, "prov: key rotation phase 1 passkey=%06u", (unsigned) key_rotation_passkey_1_);
+        ESP_LOGI(TAG, "prov: key rotation phase 1");
+        ESP_LOGV(TAG, "prov: key rotation phase 1 passkey=%06u", (unsigned) key_rotation_passkey_1_);
         // Start on next tick to avoid overlap with previous gatt_read_char discovery EDONE callback.
         this->set_timeout("tough_key_rotation_1_write", 50, [this]() {
           write_dynamic_passkey_(key_rotation_passkey_1_);
@@ -123,7 +124,8 @@ void ShellyBluButtonTough::on_connected() {
     set_prov_phase_(ProvPhase::KEY_ROTATION_2);
     dynamic_passkey_retry_count_ = 0;
     key_rotation_passkey_2_ = ::esp_random() % 1000000;
-    ESP_LOGI(TAG, "prov: key rotation phase 2 passkey=%06u", (unsigned) key_rotation_passkey_2_);
+    ESP_LOGI(TAG, "prov: key rotation phase 2");
+    ESP_LOGV(TAG, "prov: key rotation phase 2 passkey=%06u", (unsigned) key_rotation_passkey_2_);
     write_dynamic_passkey_(key_rotation_passkey_2_);
     return;
   }

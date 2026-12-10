@@ -57,10 +57,13 @@ void ShellyBluRemoteControlZb::on_bthome_data(const BtHomeData &data) {
 
   const bool press_consumed_by_gate = read_wait_before && !this->is_waiting_for_button_press_();
 
-  if (!bthome_is_new_packet_id(has_last_packet_id_rc_, last_packet_id_rc_, data.packet_id))
-    return;
-  last_packet_id_rc_ = data.packet_id;
-  has_last_packet_id_rc_ = true;
+  // A frame without a packet id (object 0x00) cannot be told from a repeat, so it is never dropped.
+  if (data.has_packet_id) {
+    if (!bthome_is_new_packet_id(has_last_packet_id_rc_, last_packet_id_rc_, data.packet_id))
+      return;
+    last_packet_id_rc_ = data.packet_id;
+    has_last_packet_id_rc_ = true;
+  }
 
   // Active channel (0x60)
   if (data.has_channel && active_channel_sensor_ != nullptr)

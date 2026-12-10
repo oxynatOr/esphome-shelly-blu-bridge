@@ -34,6 +34,22 @@ Unreleased
 
 ### Fixed
 
+- Review fixes (buttons). Button1, RC Button 4, Wall Switch 4 and Remote Control ZB no longer drop a frame that has no
+  packet id as a repeat. Factory reset, BTHome sample read and device info refuse to start while another task runs
+  (factory reset used to forget the remembered passkey first).
+- Review fixes (device info). A failed read of the mode flags or the status no longer stalls the Button1 info task
+  until the watchdog, and the log no longer shows any part of the BTHome key.
+- Review fixes. RPC: the calls still pending when a link drops are failed on the ESPHome thread (the NimBLE task used to
+  walk the list), a callback that sends a new call can no longer upset the timeout loop, an RPC answer is a failure only
+  when its top-level `error` comes before any `result`, and an announced response above 16 KiB (or an empty read) ends
+  the read instead of growing the buffer. Pairing window: unknown devices and the claimed device are handed over
+  without data races. Connection: the encryption timer of a dead link no longer acts on the next one, the 200 ms pauses
+  no longer block the NimBLE host task, `connect_()` leaves the scan alone when it does not connect, and error codes use
+  the `BLE_HS_E*` names. GATT: a read or write that cannot start ends the operation instead of blocking all later ones.
+  BTHome: service data counts only with the 0xFCD2 UUID, a frame without a packet id is never dropped as a repeat,
+  and a stale key still opens the press gate on the Door/Window and the H&T. TRV: no "0 %" valve value before the first
+  status, `show_message` and flags are JSON-escaped. Passkeys are no longer logged above VERBOSE. The pre-commit hook
+  handles paths with spaces.
 - `packages/base.yaml`: OTA uses `encryption: key: !secret ota_encryption_key` instead of `password: !secret ota_password`.
   Replace `ota_password` in your secrets.yaml with `ota_encryption_key` (base64, 32 bytes, generate it like the API key).
 - The `devices:` entries of every package now carry `relation: child`. A current ESPHome rejects them without it
@@ -228,7 +244,7 @@ Entity ids in Home Assistant come from the entity names, not from these option n
 
 - `docker/check.sh` / `docker/check.ps1`: host test, `esphome config` and `esphome compile` in the
   pinned ESPHome image, with the toolchains and build output cached in Docker volumes.
-- `tests/bthome/run_tests.sh`, the Linux counterpart of `run_tests.ps1`.
+- `tests/host/bthome/run_tests.sh`, the Linux counterpart of `run_tests.ps1`.
 
 ### Fixed
 

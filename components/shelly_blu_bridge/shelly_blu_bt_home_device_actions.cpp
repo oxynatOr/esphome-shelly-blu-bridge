@@ -75,9 +75,12 @@ void ShellyBluBtHomeDevice::trigger_factory_reset() {
     return;
   }
   ESP_LOGI(TAG, "announce: factory_reset: requested");
+  if (!this->start_task_(&factory_reset_task_, ButtonConfigPhase::FACTORY_RESET)) {
+    ESP_LOGW(TAG, "announce: factory_reset: busy reason=other_operation_in_progress");
+    return;
+  }
   // The device goes back to its factory PIN, so anything we remembered is now wrong.
   remember_passkey_(0);
-  this->start_task_(&factory_reset_task_, ButtonConfigPhase::FACTORY_RESET);
   if (this->wait_for_device_to_connect_("this wakes the device so it can be reset, which cannot be undone"))
     return;
   announce_notice_("FACTORY RESET", "the bridge connects now and resets the device, this cannot be undone",
@@ -94,7 +97,10 @@ void ShellyBluBtHomeDevice::trigger_bthome_sample_read() {
     return;
   }
   ESP_LOGI(TAG, "announce: bthome_sample: requested");
-  this->start_task_(&sample_read_task_, ButtonConfigPhase::BTHOME_SAMPLE);
+  if (!this->start_task_(&sample_read_task_, ButtonConfigPhase::BTHOME_SAMPLE)) {
+    ESP_LOGW(TAG, "announce: bthome_sample: busy reason=other_operation_in_progress");
+    return;
+  }
   if (this->wait_for_device_to_connect_("this wakes the device so its BTHome sample can be read"))
     return;
   announce_notice_("READING THE BTHOME SAMPLE", "the bridge connects now, this can take a few seconds",
