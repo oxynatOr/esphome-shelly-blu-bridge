@@ -7,6 +7,13 @@ versions follow [semantic versioning](https://semver.org/).
 Unreleased
 ----------
 
+Nothing yet.
+
+0.1.0 - 2026-12-10
+------------------
+
+First public release.
+
 ### Added
 
 - TRV: `errors` (text) and `problem` (binary) sensors from the status, a `calibrate_button`, the TRV's clock set from the ESP
