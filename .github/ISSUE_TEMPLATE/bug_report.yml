@@ -1,0 +1,39 @@
+name: Bug report
+description: Something does not work with a device that is listed as supported
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Remove before posting:** Wi-Fi name and password, API/OTA keys, BTHome bindkeys, passkeys.
+        Shorten MAC addresses if you do not want them public.
+  - type: input
+    id: device
+    attributes:
+      label: Shelly BLU model and firmware
+      placeholder: "e.g. SBBT-104CEU, firmware 1.0.x"
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: ESPHome version, board, component version or commit
+      placeholder: "e.g. ESPHome 2026.11, ESP32-C6, main @ abc1234"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: yaml
+    attributes:
+      label: YAML (secrets removed)
+      render: yaml
+  - type: textarea
+    id: log
+    attributes:
+      label: Log (logger level DEBUG, keys removed)
+      render: text

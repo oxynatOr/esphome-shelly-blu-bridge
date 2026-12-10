@@ -1,0 +1,22 @@
+name: New device or capture
+description: Ask for support of another Shelly BLU model
+labels: [device]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Support needs a capture of the device (see [docs/debugging.md](https://github.com/oxynatOr/esphome-shelly-blu-bridge/blob/main/docs/debugging.md)).
+        Strip Wi-Fi data, keys and passkeys from any capture before you share it.
+  - type: input
+    id: model
+    attributes:
+      label: Model code and name
+      placeholder: "e.g. SBMO-003Z Motion"
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: What should it do in Home Assistant? Can you provide a capture?
+    validations:
+      required: true
