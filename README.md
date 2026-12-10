@@ -28,23 +28,23 @@ An **unofficial ESPHome component** that lets an ESP32 receive, pair with and co
 
 ## Supported devices
 
-> **Status:** ✅ confirmed on hardware · 🟡 works in parts, or checked by capture analysis only · 🧪 not tested · ❌ known not to work
+✅ confirmed on hardware · 🟡 works in parts, or capture-verified only · 🧪 not tested · ❌ does not work
 
-| Device | Model | Status | Global pair button | What you get |
-|---|---|---|---|---|
-| [Shelly BLU Door/Window](docs/devices/door-window.md) | SBDW-002C | 🟡 | yes | Contact, lux, tilt, button, battery; encrypted advertisements; pairing and key read-back |
-| [Shelly BLU H&T ZB](docs/devices/ht.md) | SBHT-203C | 🟡 | no, use its own button | Temperature, humidity, battery, button received (confirmed); provisioning and key read-back confirmed; encrypted advertisements capture-verified |
-| [Shelly BLU Button1](docs/devices/button1.md) | SBBT-002C | ✅ | not needed | Press/double/triple/long events, battery, multiclick settings |
-| [Shelly BLU Button Tough 1](docs/devices/button1.md) | – | 🟡 | yes | Events, settings, provisioning |
-| [Shelly BLU RC Button 4](docs/devices/rc-button-4.md) | SBBT-004CUS | 🟡 | yes | 4 buttons, secure mode, provisioning |
-| [Shelly BLU Wall Switch 4](docs/devices/wall-switch-4.md) | SBBT-104CEU | ✅ | yes | 4 buttons, secure mode, provisioning, press/double/triple/long/hold (confirmed on hardware) |
-| [Shelly BLU Remote Control ZB](docs/devices/remote-control-zb.md) | SBRC-005B | 🟡 | no, use its own button | Buttons, wheel, channel and magic wand received (no encrypted advertisements, no pairing needed to receive) |
-| [Shelly BLU TRV](docs/devices/trv.md) | SBTR-001AEU | 🟡 | no, use its own button | Climate control. Pairing, status, target temperature, boost, on/off, calibration, error sensors and clock sync run on hardware (ESPHome 2026.11, firmware v1.5.2) |
-| Shelly Gen3 devices (e.g. Bulb Gen3) | – | ✅ | not needed | [Generic BLE RPC and Wi-Fi setup](docs/rpc-wifi-setup.md). Verified on an ESP32-C5 with a Bulb Gen3 (`Shelly.GetDeviceInfo`, `WiFi.SetConfig`). Needs the GATT server in NimBLE, which the component switches on when the YAML uses `rpc_call` or `wifi_setup` ([why](docs/rpc-wifi-setup.md#build-option-for-the-bulb-gen3)) |
+| Device | Model | Status | Pairing | Highlights |
+|---|---|:-:|---|---|
+| [Button1](docs/devices/button1.md) | SBBT-002C | ✅ | not needed | Press, double, triple, long; multiclick settings |
+| [Wall Switch 4](docs/devices/wall-switch-4.md) | SBBT-104CEU | ✅ | global button | 4 buttons, hold, secure mode |
+| [Door/Window](docs/devices/door-window.md) | SBDW-002C | 🟡 | global button | Contact, lux, tilt, battery; encrypted |
+| [H&T ZB](docs/devices/ht.md) | SBHT-203C | 🟡 | own button | Temperature, humidity, battery; key read-back |
+| [Button Tough 1](docs/devices/button1.md) | – | 🟡 | global button | Events, settings, provisioning |
+| [RC Button 4](docs/devices/rc-button-4.md) | SBBT-004CUS | 🟡 | global button | 4 buttons, secure mode |
+| [Remote Control ZB](docs/devices/remote-control-zb.md) | SBRC-005B | 🟡 | own button | Buttons, wheel, channel, magic wand; unencrypted |
+| [TRV](docs/devices/trv.md) | SBTR-001AEU | 🟡 | own button | Climate entity, boost, calibration, errors, clock sync |
+| [Gen3 devices](docs/rpc-wifi-setup.md) (Bulb Gen3) | – | ✅ | not needed | Generic BLE RPC and Wi-Fi setup |
 
-The *global pair button* only works for models that announce pairing mode in their advertisements
-(flag confirmed on Button1, Door/Window, RC Button 4 and Wall Switch 4). For the others, use the device's own
-provisioning button; see [Pairing and provisioning](docs/pairing.md).
+Click a device for its page: what you get, the YAML, tested firmware and known limits. The *global pair
+button* only works for models that announce pairing mode in their advertisements; the others use the
+device's own provisioning button. See [Pairing and provisioning](docs/pairing.md).
 
 ## Quick Start
 
