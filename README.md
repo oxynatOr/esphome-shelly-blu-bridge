@@ -138,16 +138,20 @@ their component to `components:` (`shelly_blu_trv`, `shelly_blu_button1`, `shell
 
 ## Documentation
 
-| Topic | |
-|---|---|
-| Door/Window, H&T ZB, Button1 / Button Tough 1, RC Button 4, Wall Switch 4, Remote Control ZB, TRV | one page each, see [Supported devices](#supported-devices) |
-| [Encryption](docs/encryption.md) | The BTHome key: where it comes from, Home Assistant, YAML |
-| [Pairing and provisioning](docs/pairing.md) | One pair button for every device, pairing outcome triggers, reading the bindkey |
-| [Several devices on one bridge](docs/multi-device.md) | Multiple packages, Home Assistant sub-devices |
-| [Generic RPC and Wi-Fi setup](docs/rpc-wifi-setup.md) | Wi-Fi provisioning for Shelly Gen3 devices over BLE |
-| [Debugging](docs/debugging.md) | Recording the Bluetooth traffic (HCI log) for Wireshark |
-| [How this was built](docs/how-this-was-built.md) | Where the protocol knowledge comes from |
-| [Roadmap](ROADMAP.md) | Where this is going |
+**Per device:** [Door/Window](docs/devices/door-window.md) · [H&T ZB](docs/devices/ht.md) ·
+[Button1 / Button Tough 1](docs/devices/button1.md) · [RC Button 4](docs/devices/rc-button-4.md) ·
+[Wall Switch 4](docs/devices/wall-switch-4.md) · [Remote Control ZB](docs/devices/remote-control-zb.md) ·
+[TRV](docs/devices/trv.md)
+
+| | Guide | What you will find |
+|:-:|---|---|
+| 🔐 | [Encryption](docs/encryption.md) | Where the BTHome key comes from and how to give it to Home Assistant |
+| 🤝 | [Pairing and provisioning](docs/pairing.md) | One pair button for all devices, outcome triggers, reading the bindkey |
+| 🧩 | [Several devices](docs/multi-device.md) | Multiple packages on one bridge, Home Assistant sub-devices |
+| 📶 | [RPC and Wi-Fi setup](docs/rpc-wifi-setup.md) | Wi-Fi provisioning for Shelly Gen3 devices over BLE |
+| 🐞 | [Debugging](docs/debugging.md) | Record the Bluetooth traffic (HCI log) for Wireshark |
+| 🛠️ | [How this was built](docs/how-this-was-built.md) | Where the protocol knowledge comes from |
+| 🗺️ | [Roadmap](ROADMAP.md) | Where this is going |
 
 ## Hardware and compatibility
 
