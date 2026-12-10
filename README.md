@@ -116,6 +116,7 @@ and needs none to be received.
 | [Pairing and provisioning](docs/pairing.md) | One pair button for every device, pairing outcome triggers, reading the bindkey |
 | [Several devices on one bridge](docs/multi-device.md) | Multiple packages, Home Assistant sub-devices |
 | [Generic RPC and Wi-Fi setup](docs/rpc-wifi-setup.md) | Wi-Fi provisioning for Shelly Gen3 devices over BLE |
+| [Debugging](docs/debugging.md) | Recording the Bluetooth traffic (HCI log) for Wireshark |
 | [How this was built](docs/how-this-was-built.md) | Where the protocol knowledge comes from |
 | [Roadmap](ROADMAP.md) | Where this is going |
 
@@ -123,7 +124,7 @@ and needs none to be received.
 
 | Component | Notes |
 |-----------|-------|
-| ESP32-C6 DevKit | Recommended (~5 €). ESP32-C3 and C5 also work |
+| ESP32-C6 DevKit | Recommended (~5 €). ESP32-C5 also works; ESP32-C3 is untested |
 | One or more Shelly BLU devices | See [Supported devices](#supported-devices) |
 | Home Assistant | With the ESPHome integration |
 
@@ -132,7 +133,7 @@ and needs none to be received.
 | Board | Status |
 |-------|--------|
 | ESP32-C6 | ✅ Recommended |
-| ESP32-C3 | ✅ Tested (same arch as Shelly Gateway) |
+| ESP32-C3 | Should work (untested, no board file or example yet) |
 | ESP32-C5 | ✅ Tested |
 | ESP32 (original) | Should work (untested) |
 | ESP32-S3 | Should work (untested) |
