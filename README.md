@@ -1,17 +1,30 @@
-# Shelly BLU Bridge for ESPHome
+<div align="center">
+
+# Shelly BLU Bridge
+
+**Shelly BLU devices in Home Assistant with one ESP32. No gateway, no cloud.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/oxynatOr/esphome-shelly-blu-bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/oxynatOr/esphome-shelly-blu-bridge/actions/workflows/ci.yml)
 [![ESPHome](https://img.shields.io/badge/ESPHome-external%20component-black.svg)](https://esphome.io/components/external_components/)
 [![Unofficial](https://img.shields.io/badge/Shelly-unofficial%20%2F%20not%20affiliated-lightgrey.svg)](#legal-notice)
 
-An **unofficial ESPHome component** that lets an ESP32 receive, pair with and configure
-**Shelly BLU** Bluetooth devices and hand them to **Home Assistant** – **no Shelly BLU Gateway
-and no cloud needed**.
+[Quick start](#quick-start) · [Devices](#supported-devices) · [Documentation](#documentation) · [Changelog](CHANGELOG.md)
 
-> **Not affiliated with Shelly.** This is an independent, community-made open-source project. It is
-> not affiliated with, authorized, endorsed or supported by Shelly, Allterco Robotics or any of their
-> companies. "Shelly" and "Shelly BLU" are trademarks of their respective owner and are used here
-> only to state which devices this component is compatible with. See the [Legal notice](#legal-notice).
+<img src="docs/img/flow.svg" alt="Shelly BLU devices talk Bluetooth to the ESP32 bridge, which talks to Home Assistant over Wi-Fi" width="640">
+
+</div>
+
+An **unofficial ESPHome component** that lets an ESP32 receive, pair with and configure
+**Shelly BLU** Bluetooth devices and hand them to **Home Assistant**.
+
+| 🔒 Encrypted | 🎛️ Configurable | 📦 Plug and play |
+|---|---|---|
+| Pairing reads the device's bindkey and prints it for Home Assistant | Change device settings from Home Assistant, even on the TRV | One package per device: copy an example, set the MAC |
+
+> **Not affiliated with Shelly.** Independent, community-made open-source project; "Shelly" and
+> "Shelly BLU" are trademarks of their owners, used only to name compatible devices. See the
+> [Legal notice](#legal-notice).
 
 ## Supported devices
 
