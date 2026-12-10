@@ -20,6 +20,10 @@ MULTICLICK_OPTIONS = ["800 ms", "550 ms", "300 ms", "150 ms", "90 ms", "55 ms"]
 CONF_PASSKEY = "passkey"
 CONF_BLE_PASSKEY = "ble_passkey"
 
+# Source: the default PIN each model ships with, seen in the author's own devices' traffic (Shelly's BLE debug
+# app log and Bluetooth captures). It is the same on every unit of a model, so it is a published default like
+# a router's factory password; provisioning replaces it with a PIN of your own.
+#
 # The PIN each model expects for bonding while it is still unencrypted. Single source of
 # truth: the models take their ble_passkey default from here, and the validator below
 # checks new passkeys against all of them.

@@ -29,6 +29,14 @@ The key is created by the device when a passkey is set. The bridge fetches it fo
 
 Other ways: the Shelly BLE Debug App shows it, or factory-reset the device and run unencrypted.
 
+## Factory PINs
+
+Every model ships with the same BLE PIN on all units (for example 288466 on the Door/Window). The values in
+the component come from the traffic of the author's own devices, read from Shelly's BLE debug app log and
+Bluetooth captures. They are defaults, not secrets of your device, and anyone with the same model has them.
+That is why pairing writes a PIN of your own: the factory PIN protects nothing once the device is in range
+of someone else.
+
 ## Keeping the key, and getting it again
 
 The bridge keeps the key in the ESP's flash and reloads it at boot ("Loaded encryption key from flash").
