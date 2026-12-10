@@ -92,14 +92,36 @@ packages:
 esphome run examples/door_window.yaml
 ```
 
-**5. Pair.** Add the node to Home Assistant, then press **Pair a Shelly BLU device** and put the device
-into pairing mode. Unencrypted devices work without it; for the encrypted setup follow the prompts in the
-log, and see [Pairing](docs/pairing.md).
+**5. Pair.** Add the node to Home Assistant, press **Pair a Shelly BLU device** and put the device into
+pairing mode. Follow the prompts in the log; details in [Pairing](docs/pairing.md).
 
-Another device of the same type: include the same package again with different `vars`. Other types: add
-their component to `components:` (`shelly_blu_trv`, `shelly_blu_button1`, `shelly_blu_button_tough_1`,
-`shelly_blu_rc_button_4`, `shelly_blu_wall_switch_4`, `shelly_blu_remote_control_zb`, `shelly_blu_door_window`,
-`shelly_blu_ht`) and include its package. Prefer to write the blocks yourself? Each device page shows them in full.
+> [!TIP]
+> Shelly BLU devices encrypt their BTHome advertisements once set up, and Home Assistant's BTHome integration
+> then asks for the device's **bindkey**. The bridge reads it during pairing, keeps it in flash and prints it
+> to the log, ready to copy. See [Encryption](docs/encryption.md).
+
+### More devices
+
+Include the same package again with different `vars` for another device of that type. For another type,
+add its component to `components:` and include its package:
+
+| Device | Component | Package |
+|---|---|---|
+| Door/Window | `shelly_blu_door_window` | `packages/door_window.yaml` |
+| H&T ZB | `shelly_blu_ht` | `packages/ht.yaml` |
+| Button1 | `shelly_blu_button1` | `packages/button1.yaml` |
+| Button Tough 1 | `shelly_blu_button_tough_1` | `packages/button_tough_1.yaml` |
+| RC Button 4 | `shelly_blu_rc_button_4` | `packages/rc_button_4.yaml` |
+| Wall Switch 4 | `shelly_blu_wall_switch_4` | `packages/wall_switch_4.yaml` |
+| Remote Control ZB | `shelly_blu_remote_control_zb` | `packages/remote_control_zb.yaml` |
+| TRV | `shelly_blu_trv` | `packages/trv.yaml` |
+
+`shelly_blu_bridge` is always needed. The H&T, TRV and Remote Control ZB are paired with their own
+provisioning button instead of the global one; Button1 and the Remote Control ZB need no pairing to be
+received. Prefer to write the blocks yourself? Each device page shows them in full.
+
+<details>
+<summary>What is in this repository</summary>
 
 | Folder | What it is |
 |---|---|
@@ -109,12 +131,7 @@ their component to `components:` (`shelly_blu_trv`, `shelly_blu_button1`, `shell
 | `packages/<device>.yaml` | One file per device type; include it once per physical device |
 | `examples/` | A complete node for each device, and `multi_device.yaml` with several |
 
-> [!TIP]
-> **Encryption:** once set up, Shelly BLU devices encrypt their BTHome advertisements, and Home Assistant's
-> BTHome integration asks for the device's bindkey. The bridge reads that key during pairing, stores it in
-> flash (NVS) and prints it to the log, so you can copy it into Home Assistant. See
-> [Encryption](docs/encryption.md). The H&T, TRV and Remote Control ZB use their own provisioning button
-> instead of the global one; Button1 and the Remote Control ZB need no pairing to be received.
+</details>
 
 ## How the pieces fit together
 
