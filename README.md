@@ -75,7 +75,7 @@ external_components:        # the code is fetched from GitHub when you compile
     components: [shelly_blu_bridge, shelly_blu_door_window]
 
 packages:
-  board: !include ../boards/esp32-c6-devkit.yaml
+  board: !include ../boards/esp32dev.yaml
   base: !include ../packages/base.yaml
   bridge: !include ../packages/bridge.yaml
   office_window: !include
@@ -156,9 +156,9 @@ runs the NimBLE stack, so it needs a Bluetooth LE chip with ESP-IDF support; any
 
 | Board | Board file | In CI | Status |
 |---|---|:-:|---|
-| ESP32-C6 DevKit | `esp32-c6-devkit` | – | ✅ Recommended (~5 €) |
 | ESP32-C5 DevKit | `esp32-c5-devkitc1` | config only | ✅ Tested |
 | ESP32-C5 case (LEDs, buttons) | `esp32-c5-case` | ✅ | ✅ Tested |
+| ESP32-C6 DevKit | `esp32-c6-devkit` | – | Should work (~5 €), untested on hardware |
 | ESP32 (original) | `esp32dev` | ✅ | Should work, untested on hardware |
 | ESP32-S3 | – | – | Should work, untested, no board file yet |
 | ESP32-C3 | – | – | Should work, untested, no board file yet |

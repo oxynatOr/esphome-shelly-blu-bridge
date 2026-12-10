@@ -1,3 +1,3 @@
-# ESP32-C6 DevKit (ESP32-C6-DevKitM-1 or compatible). Recommended for a small bridge.
+# ESP32-C6 DevKit (ESP32-C6-DevKitM-1 or compatible). Untested on hardware so far; the ESP32-C5 boards are the tested ones.
 esp32:
   board: esp32-c6-devkitm-1
