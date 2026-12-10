@@ -46,9 +46,60 @@ Click a device for its page: what you get, the YAML, tested firmware and known l
 button* only works for models that announce pairing mode in their advertisements; the others use the
 device's own provisioning button. See [Pairing and provisioning](docs/pairing.md).
 
-## Quick Start
+## Quick start
 
-A node is built from small building blocks that you include with `packages:`:
+You need an ESP32 board (see [Hardware](#hardware-requirements)), [ESPHome](https://esphome.io/guides/installing_esphome/)
+and a Shelly BLU device.
+
+**1. Get the files.** The node is built from small YAML packages, so work from a copy of this repository:
+
+```bash
+git clone https://github.com/oxynatOr/esphome-shelly-blu-bridge.git
+cd esphome-shelly-blu-bridge
+```
+
+**2. Add your secrets.** Copy `secrets.yaml.example` to `secrets.yaml` next to the example you build and fill it
+in (Wi-Fi, API key, OTA key).
+
+**3. Pick an example and make it yours.** Copy a file from [`examples/`](examples/) (one per device, plus
+`multi_device.yaml`), set the `mac:` of your device and the board line (`esp32dev`, `esp32-c6-devkit`,
+`esp32-c5-devkitc1` or `esp32-c5-case`). This is the whole node for a Door/Window sensor:
+
+```yaml
+substitutions:
+  devicename: "shelly-blu-door-window"
+  friendly_name: Shelly BLU Bridge Door Window
+
+external_components:        # the code is fetched from GitHub when you compile
+  - source: github://oxynatOr/esphome-shelly-blu-bridge@main
+    components: [shelly_blu_bridge, shelly_blu_door_window]
+
+packages:
+  board: !include ../boards/esp32-c6-devkit.yaml
+  base: !include ../packages/base.yaml
+  bridge: !include ../packages/bridge.yaml
+  office_window: !include
+    file: ../packages/door_window.yaml
+    vars:
+      slug: office_window          # unique id fragment
+      name: Office Window          # name of the device in Home Assistant
+      mac: "AA:BB:CC:00:00:02"     # your device's MAC
+```
+
+**4. Flash it.**
+
+```bash
+esphome run examples/door_window.yaml
+```
+
+**5. Pair.** Add the node to Home Assistant, then press **Pair a Shelly BLU device** and put the device
+into pairing mode. Unencrypted devices work without it; for the encrypted setup follow the prompts in the
+log, and see [Pairing](docs/pairing.md).
+
+Another device of the same type: include the same package again with different `vars`. Other types: add
+their component to `components:` (`shelly_blu_trv`, `shelly_blu_button1`, `shelly_blu_button_tough_1`,
+`shelly_blu_rc_button_4`, `shelly_blu_wall_switch_4`, `shelly_blu_remote_control_zb`, `shelly_blu_door_window`,
+`shelly_blu_ht`) and include its package. Prefer to write the blocks yourself? Each device page shows them in full.
 
 | Folder | What it is |
 |---|---|
@@ -58,47 +109,12 @@ A node is built from small building blocks that you include with `packages:`:
 | `packages/<device>.yaml` | One file per device type; include it once per physical device |
 | `examples/` | A complete node for each device, and `multi_device.yaml` with several |
 
-1. Copy `secrets.yaml.example` to `secrets.yaml` next to your node file and fill it in.
-2. Copy an example from `examples/` and change the MAC address (`mac:`) to your device's.
-3. Pick your board in the `boards/` line, flash, and press **Pair a Shelly BLU device** in Home Assistant.
-
-```yaml
-substitutions:
-  devicename: "shelly-blu-bridge"
-  friendly_name: Shelly BLU Bridge
-
-external_components:
-  - source: github://oxynatOr/esphome-shelly-blu-bridge@main
-    components: [shelly_blu_bridge, shelly_blu_door_window]   # plus the device components you use
-
-packages:
-  board: !include boards/esp32-c6-devkit.yaml
-  base: !include packages/base.yaml
-  bridge: !include packages/bridge.yaml
-  office_window: !include
-    file: packages/door_window.yaml
-    vars:
-      slug: office_window          # unique id fragment
-      name: Office Window          # name of the device in Home Assistant
-      mac: "AA:BB:CC:00:00:02"
-```
-
-Include the same package again with different `vars` for every further device of that type.
-Component names: `shelly_blu_bridge` (the bridge, always required), `shelly_blu_trv`, `shelly_blu_button1`,
-`shelly_blu_button_tough_1`, `shelly_blu_rc_button_4`, `shelly_blu_wall_switch_4`, `shelly_blu_remote_control_zb`,
-`shelly_blu_door_window`, `shelly_blu_ht`. The packages are plain YAML; if you prefer to write the component
-blocks yourself, each device page under [Documentation](#documentation) shows them in full.
-
-**Encryption:** once set up, Shelly BLU devices encrypt their BTHome advertisements. Home Assistant's
-BTHome integration then asks for the device's bindkey before it will add it. The bridge reads that key
-from the device during pairing, stores it in flash (NVS) and prints it to the log, so you can copy it
-into Home Assistant. See [Encryption](docs/encryption.md).
-
-**Pairing for encryption** (Door/Window, H&T, RC Button 4, Wall Switch 4, Button Tough 1):
-press the pair button first, then put the device into pairing mode and follow the prompts in
-the log or the pairing status sensor. The H&T uses its own provisioning button instead of the
-global one. Button1 events need no pairing at all, and the Remote Control ZB sends unencrypted
-and needs none to be received.
+> [!TIP]
+> **Encryption:** once set up, Shelly BLU devices encrypt their BTHome advertisements, and Home Assistant's
+> BTHome integration asks for the device's bindkey. The bridge reads that key during pairing, stores it in
+> flash (NVS) and prints it to the log, so you can copy it into Home Assistant. See
+> [Encryption](docs/encryption.md). The H&T, TRV and Remote Control ZB use their own provisioning button
+> instead of the global one; Button1 and the Remote Control ZB need no pairing to be received.
 
 ## How the pieces fit together
 
