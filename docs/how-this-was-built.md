@@ -15,3 +15,17 @@ Two findings that matter when using it:
 - **Pairing:** devices that support it announce pairing mode in their advertisements (manufacturer
   data, flags bit 4) and refuse connections outside it, so the bridge waits for that flag before it
   connects.
+
+AI assistance
+-------------
+
+Much of the code and documentation was written with the help of an AI coding assistant
+([Claude Code](https://claude.com/claude-code) by Anthropic). The author decides what gets built, runs the
+result on their own devices and owns the repository. Commits that had AI help carry a `Co-Authored-By:` line.
+
+What backs the code up, so you do not have to take it on trust:
+- Host-side unit tests (BTHome parser, pairing and provisioning logic against fakes) and CI that checks
+  every example with `esphome config` and compiles two of them.
+- The device pages say what was confirmed on hardware and what was only checked against captures; the
+  status markers in the README follow that.
+- Bug reports with a log and the device model are the most useful kind of review.
