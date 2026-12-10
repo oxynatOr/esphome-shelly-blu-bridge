@@ -4,14 +4,18 @@
 
 fail=0
 
-for f in $(git diff --cached --name-only --diff-filter=ACM); do
+# Read line by line (paths may contain spaces). The here-doc keeps the loop in this shell, so `fail` survives.
+staged=$(git diff --cached --name-only --diff-filter=ACM)
+while IFS= read -r f; do
   case "$f" in
     secrets.yaml|*/secrets.yaml|local/*|.local/*|.claude/*|docs/logo/*|*.btsnoop*|*.log|*.pcap*)
       echo "pre-commit: refusing to commit '$f' (private or capture data)"
       fail=1
       ;;
   esac
-done
+done <<EOF
+$staged
+EOF
 
 # Added lines only, the example secrets file excluded.
 added=$(git diff --cached -U0 --no-color -- . ':(exclude)secrets.yaml.example' | grep -E '^\+[^+]')
