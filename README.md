@@ -48,7 +48,7 @@ device's own provisioning button. See [Pairing and provisioning](docs/pairing.md
 
 ## Quick start
 
-You need an ESP32 board (see [Hardware](#hardware-requirements)), [ESPHome](https://esphome.io/guides/installing_esphome/)
+You need an ESP32 board (see [Hardware](#hardware-and-compatibility)), [ESPHome](https://esphome.io/guides/installing_esphome/)
 and a Shelly BLU device.
 
 **1. Get the files.** The node is built from small YAML packages, so work from a copy of this repository:
@@ -149,29 +149,30 @@ their component to `components:` (`shelly_blu_trv`, `shelly_blu_button1`, `shell
 | [How this was built](docs/how-this-was-built.md) | Where the protocol knowledge comes from |
 | [Roadmap](ROADMAP.md) | Where this is going |
 
-## Hardware requirements
+## Hardware and compatibility
 
-| Component | Notes |
-|-----------|-------|
-| ESP32-C6 DevKit | Recommended (~5 €). ESP32-C5 also works; ESP32-C3 is untested |
-| One or more Shelly BLU devices | See [Supported devices](#supported-devices) |
-| Home Assistant | With the ESPHome integration |
+You need an ESP32 board, a Shelly BLU device and Home Assistant with the ESPHome integration. The bridge
+runs the NimBLE stack, so it needs a Bluetooth LE chip with ESP-IDF support; any of these will do:
 
-## Compatibility
+| Board | Board file | In CI | Status |
+|---|---|:-:|---|
+| ESP32-C6 DevKit | `esp32-c6-devkit` | – | ✅ Recommended (~5 €) |
+| ESP32-C5 DevKit | `esp32-c5-devkitc1` | config only | ✅ Tested |
+| ESP32-C5 case (LEDs, buttons) | `esp32-c5-case` | ✅ | ✅ Tested |
+| ESP32 (original) | `esp32dev` | ✅ | Should work, untested on hardware |
+| ESP32-S3 | – | – | Should work, untested, no board file yet |
+| ESP32-C3 | – | – | Should work, untested, no board file yet |
 
-| Board | Status |
-|-------|--------|
-| ESP32-C6 | ✅ Recommended |
-| ESP32-C3 | Should work (untested, no board file or example yet) |
-| ESP32-C5 | ✅ Tested |
-| ESP32 (original) | Should work (untested) |
-| ESP32-S3 | Should work (untested) |
+> [!NOTE]
+> *In CI* means the example is compiled (✅) or only checked with `esphome config`. A bridge node cannot also be a
+> Bluetooth proxy, see [How the pieces fit together](#how-the-pieces-fit-together).
+
+Shelly firmware that has been tested; other versions should work, but GATT handles may differ:
 
 | Device | Firmware | Status |
-|--------|----------|--------|
-| Shelly BLU TRV (SBTR-001AEU) | v1.5.2 | 🟡 pairing, status and the commands of the climate entity and buttons verified |
-| Shelly BLU Button1 (SBBT-002C) | v1.0.23 | ✅ Fully tested |
-| Other firmware versions | — | Should work (GATT handles may differ) |
+|---|---|---|
+| TRV (SBTR-001AEU) | v1.5.2 | 🟡 pairing, status and the commands of the climate entity and buttons verified |
+| Button1 (SBBT-002C) | v1.0.23 | ✅ fully tested |
 
 ## Contributing
 
