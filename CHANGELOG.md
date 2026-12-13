@@ -7,7 +7,10 @@ versions follow [semantic versioning](https://semver.org/).
 Unreleased
 ----------
 
-Nothing yet.
+### Changed
+
+- The Docker checks and node builds use ESPHome 2026.11.3 (was 2026.10.0). The packages no longer validate with
+  2026.10, and the `--without-relation` option of the node build is gone.
 
 0.1.0 - 2026-12-10
 ------------------
@@ -60,8 +63,8 @@ First public release.
 - `packages/base.yaml`: OTA uses `encryption: key: !secret ota_encryption_key` instead of `password: !secret ota_password`.
   Replace `ota_password` in your secrets.yaml with `ota_encryption_key` (base64, 32 bytes, generate it like the API key).
 - The `devices:` entries of every package now carry `relation: child`. A current ESPHome rejects them without it
-  ("'relation' is a required option for [devices]"). ESPHome 2026.10 does not know the option.
-- The Docker checks and node builds use ESPHome 2026.11.3 (was 2026.10.0).
+  ("'relation' is a required option for [devices]"). The pinned Docker image does not know the option yet, so
+  `docker/run-checks.sh` drops it in its own copy.
 
 - Provisioning a model that never encrypts (Remote Control ZB, SBRC-005B) ends as a success after the first all-zero key
   read: `prov: DONE  (this model has no key)`. It used to retry five times and then abort.
