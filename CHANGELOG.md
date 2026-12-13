@@ -7,7 +7,10 @@ versions follow [semantic versioning](https://semver.org/).
 Unreleased
 ----------
 
-Nothing yet.
+### Changed
+
+- The Docker checks and node builds use ESPHome 2026.11.3 (was 2026.10.0). The packages no longer validate with
+  2026.10, and the `--without-relation` option of the node build is gone.
 
 0.1.0 - 2026-12-10
 ------------------
