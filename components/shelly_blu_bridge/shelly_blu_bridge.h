@@ -145,6 +145,7 @@ class ShellyBluBridge : public Component, public ShellyBluLink, public RpcHost, 
   void nimble_discover_services_();
   void nimble_subscribe_notifications_();
   void on_cccd_subscribed_();
+  void on_cccd_written_();
   void queue_notify_(uint16_t handle, const std::string &data);
 
   // The mOS RPC transport and the generic RPC jobs (rpc_channel.h).

@@ -31,8 +31,13 @@ struct Capture {
   std::string text;
 };
 
+// ESP-IDF 6 builds with picolibc, older versions with newlib: their funopen() write callbacks differ.
+#ifdef __PICOLIBC__
+ssize_t capture_write(void *cookie, const void *data, size_t len) {
+#else
 int capture_write(void *cookie, const char *data, int len) {
-  static_cast<Capture *>(cookie)->text.append(data, static_cast<size_t>(len));
+#endif
+  static_cast<Capture *>(cookie)->text.append(static_cast<const char *>(data), static_cast<size_t>(len));
   return len;
 }
 

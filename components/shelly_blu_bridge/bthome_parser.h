@@ -4,7 +4,7 @@
 #include <cmath>
 #include <cstring>
 
-#include "mbedtls/ccm.h"
+#include <psa/crypto.h>
 #include "esphome/core/log.h"
 
 namespace esphome {
@@ -15,6 +15,9 @@ struct BtHomeData {
   // True when the payload was encrypted but no key/nonce combination produced a
   // valid MIC. Distinguishes "wrong key / foreign device" from "not a BTHome frame".
   bool mic_failed = false;
+  // True when the frame carried the encryption flag (decrypted or not). A plain frame is only to be
+  // trusted from a device without a key, see bthome_is_trusted().
+  bool encrypted = false;
   // BTHome 0x00. A frame without it has no id to dedupe on: has_packet_id stays false.
   bool has_packet_id = false;
   uint8_t packet_id = 0;
@@ -68,6 +71,10 @@ struct BtHomeData {
 // as 0xFE on older firmware — a decoder must accept both or devices on old firmware
 // fall through the cracks (SBDW-002C SPEC section 4, confirmed in the capture).
 inline bool bthome_is_hold_event(uint8_t event) { return event == 0x80 || event == 0xFE; }
+
+// With a key configured only encrypted frames count. A plain one can be sent by anyone who imitates
+// the device's address, so it must not move a sensor or press a button.
+inline bool bthome_is_trusted(const BtHomeData &data, bool has_key) { return !has_key || data.encrypted; }
 
 // BTHome packet-id dedupe. A device repeats the identical advertisement in a burst for
 // every event, so only a change in packet id marks a new event. Gaps and the 0xFF->0x00
@@ -293,6 +300,33 @@ class BtHomeParser {
     }
   }
 
+  // AES-128-CCM with a 13-byte nonce and a 4-byte MIC through PSA Crypto (ESP-IDF 6 has no public
+  // mbedtls/ccm.h any more). ct_len must be <= 64. Returns false when the MIC does not match.
+  static bool ccm_auth_decrypt_(const uint8_t *key, const uint8_t *nonce, const uint8_t *aad, size_t aad_len,
+                                const uint8_t *ciphertext, size_t ct_len, const uint8_t *mic, uint8_t *plaintext) {
+    if (psa_crypto_init() != PSA_SUCCESS) return false;  // returns at once when already initialised
+
+    // PSA takes ciphertext and MIC as one buffer.
+    uint8_t sealed[64 + 4];
+    memcpy(sealed, ciphertext, ct_len);
+    memcpy(sealed + ct_len, mic, 4);
+
+    const psa_algorithm_t alg = PSA_ALG_AEAD_WITH_SHORTENED_TAG(PSA_ALG_CCM, 4);
+    psa_key_attributes_t attributes = PSA_KEY_ATTRIBUTES_INIT;
+    psa_set_key_type(&attributes, PSA_KEY_TYPE_AES);
+    psa_set_key_bits(&attributes, 128);
+    psa_set_key_usage_flags(&attributes, PSA_KEY_USAGE_DECRYPT);
+    psa_set_key_algorithm(&attributes, alg);
+
+    psa_key_id_t key_id;
+    if (psa_import_key(&attributes, key, 16, &key_id) != PSA_SUCCESS) return false;
+    size_t out_len = 0;
+    const psa_status_t status = psa_aead_decrypt(key_id, alg, nonce, 13, aad, aad_len, sealed, ct_len + 4,
+                                                 plaintext, ct_len, &out_len);
+    psa_destroy_key(key_id);
+    return status == PSA_SUCCESS && out_len == ct_len;
+  }
+
   // Decrypt AES-128-CCM payload, then parse the resulting object list.
   //
   // Advertisement layout (data[0..length-1], UUID already stripped):
@@ -304,6 +338,7 @@ class BtHomeParser {
   static BtHomeData decrypt_and_parse_(const uint8_t *data, uint16_t length,
                                         const uint8_t *mac, const uint8_t *key) {
     BtHomeData result;
+    result.encrypted = true;
 
     uint8_t         dev_info   = data[0];
     uint16_t        ct_len     = length - 9;         // ciphertext length
@@ -360,14 +395,7 @@ class BtHomeParser {
       // Try `preferred` first, then every other variant in order.
       uint8_t idx = (i == 0) ? preferred : ((i <= preferred) ? (uint8_t) (i - 1) : i);
       const Try &t = tries[idx];
-      mbedtls_ccm_context ctx;
-      mbedtls_ccm_init(&ctx);
-      int ret = mbedtls_ccm_setkey(&ctx, MBEDTLS_CIPHER_ID_AES, t.k, 128);
-      if (ret == 0)
-        ret = mbedtls_ccm_auth_decrypt(&ctx, ct_len, t.n, 13,
-                                       t.a, t.alen, ciphertext, plaintext, mic, 4);
-      mbedtls_ccm_free(&ctx);
-      if (ret == 0) {
+      if (ccm_auth_decrypt_(t.k, t.n, t.a, t.alen, ciphertext, ct_len, mic, plaintext)) {
         if (idx != 0) {
           ESP_LOGV("bthome", "CCM decrypt OK with non-standard variant %s", t.label);
         }

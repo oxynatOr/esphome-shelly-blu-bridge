@@ -1,6 +1,7 @@
 #include "shelly_blu_info_tasks.h"
 
 #include "common_format.h"
+#include "esphome/components/json/json_util.h"
 #include "esphome/components/select/select.h"
 #include "esphome/components/text_sensor/text_sensor.h"
 #include "esphome/core/log.h"
@@ -10,7 +11,6 @@
 #include "host/ble_hs.h"
 
 #include "mbedtls/base64.h"
-#include "cJSON.h"
 #include "base64url.h"
 #include "shelly_blu_uuids.h"
 
@@ -465,38 +465,29 @@ void DeviceInfoTask::parse_jwt_() {
 
   ESP_LOGI(TAG, "JWT Payload (JSON): %s", payload_json.c_str());
 
-  cJSON *root = cJSON_Parse(payload_json.c_str());
-  if (root == nullptr) {
-    ESP_LOGW(TAG, "Failed to parse JWT JSON");
-    return;
-  }
-
-  cJSON *model = cJSON_GetObjectItem(root, "m");
-  if (model && cJSON_IsString(model)) {
-    std::string model_str = model->valuestring;
-    ESP_LOGD(TAG, "device_info: model=%s", model_str.c_str());
-
-    if (this->model_sensor_) {
-      this->model_sensor_->publish_state(model_str);
+  const bool parsed = json::parse_json(payload_json, [this](JsonObject root) -> bool {
+    const char *model = root["m"];
+    if (model != nullptr) {
+      ESP_LOGD(TAG, "device_info: model=%s", model);
+      if (this->model_sensor_)
+        this->model_sensor_->publish_state(model);
     }
-  }
 
-  cJSON *mac = cJSON_GetObjectItem(root, "mac");
-  if (mac && cJSON_IsString(mac)) {
-    ESP_LOGD(TAG, "device_info: mac=%s", mac->valuestring);
-  }
+    const char *mac = root["mac"];
+    if (mac != nullptr)
+      ESP_LOGD(TAG, "device_info: mac=%s", mac);
 
-  cJSON *bootloader = cJSON_GetObjectItem(root, "b");
-  if (bootloader && cJSON_IsString(bootloader)) {
-    ESP_LOGD(TAG, "device_info: bootloader=%s", bootloader->valuestring);
-  }
+    const char *bootloader = root["b"];
+    if (bootloader != nullptr)
+      ESP_LOGD(TAG, "device_info: bootloader=%s", bootloader);
 
-  cJSON *fingerprint = cJSON_GetObjectItem(root, "fp");
-  if (fingerprint && cJSON_IsString(fingerprint)) {
-    ESP_LOGD(TAG, "device_info: fingerprint=%s", fingerprint->valuestring);
-  }
-
-  cJSON_Delete(root);
+    const char *fingerprint = root["fp"];
+    if (fingerprint != nullptr)
+      ESP_LOGD(TAG, "device_info: fingerprint=%s", fingerprint);
+    return true;
+  });
+  if (!parsed)
+    ESP_LOGW(TAG, "Failed to parse JWT JSON");
 }
 
 // --- step 4: BTHome key

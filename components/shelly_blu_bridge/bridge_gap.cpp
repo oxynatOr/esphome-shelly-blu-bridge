@@ -339,6 +339,7 @@ int ShellyBluBridge::on_gap_disconnect_(struct ble_gap_event *event) {
   // Timers of this connection must not act on the next one.
   this->cancel_timeout("encryption_timeout");
   this->cancel_timeout("mtu_after_enc");
+  this->cancel_timeout("cccd_settle");
   gatt_.on_link_down();
   rpc_.on_disconnect();
 
@@ -371,7 +372,7 @@ int ShellyBluBridge::on_gap_enc_change_(struct ble_gap_event *event) {
   
   if (event->enc_change.status == 0) {
     // Check actual encryption state (status==0 just means "change succeeded", not "encrypted")
-    struct ble_gap_conn_desc desc;
+    struct ble_gap_conn_desc desc = {};  // stays zero when the connection is not found
     bool encrypted = (ble_gap_conn_find(conn_.conn_handle, &desc) == 0) && desc.sec_state.encrypted;
     
      ESP_LOGD(TAG, "state: enc_change encrypted=%s authenticated=%s bonded=%s",
@@ -486,7 +487,7 @@ int ShellyBluBridge::on_gap_passkey_action_(struct ble_gap_event *event) {
 // any other event
 int ShellyBluBridge::on_gap_other_(struct ble_gap_event *event) {
   if (conn_.conn_handle != 0xFFFF) {
-    struct ble_gap_conn_desc desc;
+    struct ble_gap_conn_desc desc = {};  // stays zero when the connection is not found
     bool enc = (ble_gap_conn_find(conn_.conn_handle, &desc) == 0) && desc.sec_state.encrypted;
     
     // Better event identification

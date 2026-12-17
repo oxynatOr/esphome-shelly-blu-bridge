@@ -53,8 +53,12 @@ void ShellyBluBridge::drain_adv_queue_() {
     device->set_last_adv_seen_ms(item.seen_ms);
     if (item.has_flags)
       device->on_shelly_adv_flags(item.flags);
-    if (item.has_data)
-      device->on_bthome_data(item.data);
+    if (item.has_data) {
+      if (item.data.valid && !bthome_is_trusted(item.data, device->get_encryption_key() != nullptr))
+        device->on_unencrypted_frame(item.data);
+      else
+        device->on_bthome_data(item.data);
+    }
     if (conn_.state == BridgeState::IDLE || conn_.state == BridgeState::SCANNING) {
       if (device->needs_connection()) {
         ESP_LOGD(TAG, "state: device_needs_connection=true connecting=true");

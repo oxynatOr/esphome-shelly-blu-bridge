@@ -158,6 +158,7 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   bool is_bonding() const override { return prov_task_.phase() == ProvPhase::BOND; }
 
   void on_bthome_data(const BtHomeData &data)  override;
+  void on_unencrypted_frame(const BtHomeData &data) override;
   void on_shelly_adv_flags(uint16_t flags)      override;
   void on_connected()                           override;
   void on_disconnected()                        override;
@@ -326,6 +327,7 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
 
   float   battery_        = NAN;
   uint32_t mic_failure_count_ = 0;  // frames that failed verification; the models with a counter sensor keep their own
+  bool unencrypted_warned_ = false;
 
   // --- Encryption ---
   bool    has_encryption_key_ = false;

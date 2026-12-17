@@ -101,7 +101,9 @@ shelly_blu_door_window:
 Optional for every device component (`shelly_blu_door_window`, `shelly_blu_button1`,
 `shelly_blu_button_tough_1`, `shelly_blu_rc_button_4`, `shelly_blu_wall_switch_4`, `shelly_blu_remote_control_zb`). Without any
 key (none in the YAML, none in flash) only unencrypted advertisements are accepted, which is right
-for a factory-reset device.
+for a factory-reset device. With a key only encrypted advertisements are accepted: plain ones are ignored (one
+warning in the log), since anyone in range could send them. A device that was factory reset therefore stays
+silent until you pair it again.
 
 Treat the key like a password: keep it in `secrets.yaml`
 (`encryption_key: !secret office_window_key`) and never post it in issues, logs or screenshots.

@@ -9,8 +9,18 @@ Unreleased
 
 ### Changed
 
-- The Docker checks and node builds use ESPHome 2026.11.3 (was 2026.10.0). The packages no longer validate with
+- The Docker checks and node builds use ESPHome 2026.12.0 (was 2026.10.0). The packages no longer validate with
   2026.10, and the `--without-relation` option of the node build is gone.
+
+### Fixed
+
+- The component compiles with ESPHome 2026.12.0 (ESP-IDF 6.1): encrypted advertisements are decrypted through
+  PSA Crypto (no public `mbedtls/ccm.h` any more), the device info is parsed with ESPHome's `json` component
+  (no built-in cJSON any more), and the HCI log debugging aid matches the new C library.
+- Security: a device with a key no longer accepts unencrypted advertisements, which anyone in range could fake.
+  After a factory reset such a device has to be paired again (pairing itself still works with the old key stored).
+- The 200 ms pause after the notification subscription no longer blocks the NimBLE host task.
+- No uninitialised connection data is read when a GAP event arrives for a connection that is already gone.
 
 0.1.0 - 2026-12-10
 ------------------
