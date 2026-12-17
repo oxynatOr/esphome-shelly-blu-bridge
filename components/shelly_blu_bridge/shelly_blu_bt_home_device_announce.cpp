@@ -17,6 +17,7 @@
 // those, knowing which task produced the line is useful.
 
 #include "shelly_blu_bt_home_device.h"
+#include "common_format.h"
 #include "esphome/core/log.h"
 
 namespace esphome {
@@ -47,6 +48,19 @@ uint8_t ShellyBluBtHomeDevice::prov_step_total_() const {
   return prov_requires_pairing_mode_() ? 4 : 3;
 }
 
+// Which device a message is about: with several in one log, "press the button" alone does not say which. The name
+// is the one the user gave the provisioning status sensor ("Office Window - Provisioning"), plus the address.
+std::string ShellyBluBtHomeDevice::log_label_() const {
+  const std::string mac = format_mac(peer_addr_);
+  if (prov_status_sensor_ == nullptr)
+    return mac;
+  std::string name = prov_status_sensor_->get_name().str();
+  const size_t suffix = name.rfind(" - ");
+  if (suffix != std::string::npos)
+    name.resize(suffix);
+  return name + " (" + mac + ")";
+}
+
 // ==================== Queue ====================
 
 void ShellyBluBtHomeDevice::queue_announce_(const AnnounceMsg &msg) {
@@ -65,6 +79,7 @@ void ShellyBluBtHomeDevice::queue_announce_(const AnnounceMsg &msg) {
 }
 
 void ShellyBluBtHomeDevice::flush_announcements_() {
+  const std::string who = this->log_label_();
   while (true) {
     AnnounceMsg m;
     {
@@ -90,6 +105,7 @@ void ShellyBluBtHomeDevice::flush_announcements_() {
         // ERROR only for the headline: red is the point, but a pending action must not
         // drown every error filter the user has.
         ESP_LOGE(TAG, "   >>>  %s  <<<", m.a);
+        ESP_LOGW(TAG, "   device: %s", who.c_str());
         if (m.b != nullptr)
           ESP_LOGW(TAG, "   %s", m.b);
         if (m.c != nullptr)
@@ -105,6 +121,7 @@ void ShellyBluBtHomeDevice::flush_announcements_() {
       case AnnounceKind::NOTICE:
         ESP_LOGW(TAG, "%s", FRAME);
         ESP_LOGE(TAG, "   >>>  %s  <<<", m.a);
+        ESP_LOGW(TAG, "   device: %s", who.c_str());
         if (m.b != nullptr)
           ESP_LOGW(TAG, "   %s", m.b);
         if (m.c != nullptr)
@@ -113,7 +130,12 @@ void ShellyBluBtHomeDevice::flush_announcements_() {
         break;
 
       case AnnounceKind::REMINDER:
-        ESP_LOGE(TAG, ">>> %s <<< %us left", m.a, m.num);
+        // Framed like the banner it repeats, so both read as the same request.
+        ESP_LOGW(TAG, "%s", FRAME);
+        ESP_LOGE(TAG, "   >>>  %s  <<<", m.a);
+        ESP_LOGW(TAG, "   device: %s", who.c_str());
+        ESP_LOGW(TAG, "   %us left", m.num);
+        ESP_LOGW(TAG, "%s", FRAME);
         break;
 
       // a = the phase it stopped in, b = why, c = what to do about it.
@@ -122,6 +144,7 @@ void ShellyBluBtHomeDevice::flush_announcements_() {
         ESP_LOGW(TAG, "%s", FRAME);
         ESP_LOGE(TAG, "   ***  %s  ***", m.kind == AnnounceKind::ABORT ? "PROVISIONING ABORTED"
                                                                        : "NOT APPLIED");
+        ESP_LOGW(TAG, "   device: %s", who.c_str());
         if (m.step != 0) {
           ESP_LOGW(TAG, "   stopped at step %u/%u (%s)", m.step, prov_step_total_(), m.a);
         } else {
@@ -142,6 +165,7 @@ void ShellyBluBtHomeDevice::flush_announcements_() {
                  encryption_key_[8], encryption_key_[9], encryption_key_[10], encryption_key_[11],
                  encryption_key_[12], encryption_key_[13], encryption_key_[14], encryption_key_[15]);
         ESP_LOGW(TAG, "%s", FRAME);
+        ESP_LOGW(TAG, "   device: %s", who.c_str());
         // The common misunderstanding is that both of these have to be copied back into
         // the YAML. Neither does: the key and the passkey are both in flash now.
         ESP_LOGW(TAG, "   nothing to change in the YAML — the key and the passkey the");
@@ -166,11 +190,11 @@ void ShellyBluBtHomeDevice::flush_announcements_() {
         break;
 
       case AnnounceKind::HINT:
-        ESP_LOGI(TAG, "%s", m.a);
+        ESP_LOGI(TAG, "%s: %s", who.c_str(), m.a);
         break;
 
       case AnnounceKind::CONFIG_DONE:
-        ESP_LOGI(TAG, "config: %s %s", m.a, m.b);
+        ESP_LOGI(TAG, "config: %s %s (%s)", m.a, m.b, who.c_str());
         break;
     }
   }

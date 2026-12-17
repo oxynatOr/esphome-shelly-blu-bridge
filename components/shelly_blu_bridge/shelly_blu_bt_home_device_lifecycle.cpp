@@ -274,7 +274,7 @@ void ShellyBluBtHomeDevice::release_gate_on_unreadable_frame_() {
 void ShellyBluBtHomeDevice::on_unencrypted_frame(const BtHomeData &data) {
   if (!unencrypted_warned_) {
     unencrypted_warned_ = true;
-    ESP_LOGW(TAG, "announce: frame_ignored reason=unencrypted_with_key");
+    ESP_LOGW(TAG, "announce: frame_ignored reason=unencrypted_with_key mac=%s", format_mac(peer_addr_).c_str());
     ESP_LOGW(TAG, "hint: this device has a key but sends plain advertisements. After a factory reset pair it "
                   "again; if the key is from the YAML and the device never encrypts, remove encryption_key");
   }

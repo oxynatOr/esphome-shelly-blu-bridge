@@ -466,6 +466,7 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   uint8_t     announce_count_ = 0;
   void queue_announce_(const AnnounceMsg &msg);
   void flush_announcements_();
+  std::string log_label_() const;
   ProvPhase get_prov_phase_() const { return prov_task_.phase(); }
   ButtonConfigPhase get_config_phase_() const { return config_phase_; }
   // A model starts its settings session with this (then asks for the press with request_config_press_).

@@ -19,6 +19,8 @@ Unreleased
   (no built-in cJSON any more), and the HCI log debugging aid matches the new C library.
 - Security: a device with a key no longer accepts unencrypted advertisements, which anyone in range could fake.
   After a factory reset such a device has to be paired again (pairing itself still works with the old key stored).
+- The "press the button" banners, reminders and results name the device they are about. Button Tough 1 with key
+  rotation no longer keeps asking for a press while it rotates the key.
 - The 200 ms pause after the notification subscription no longer blocks the NimBLE host task.
 - No uninitialised connection data is read when a GAP event arrives for a connection that is already gone.
 
