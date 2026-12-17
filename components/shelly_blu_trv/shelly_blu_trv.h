@@ -226,11 +226,13 @@ class ShellyBluTrvClimate : public climate::Climate, public Component {
       this->device_->set_target_temperature(*call.get_target_temperature());
     if (call.get_mode().has_value())
       this->device_->set_enable(*call.get_mode() != climate::CLIMATE_MODE_OFF);
-    if (call.get_preset().has_value())
-      if (*call.get_preset() == climate::CLIMATE_PRESET_BOOST)
+    if (call.get_preset().has_value()) {
+      if (*call.get_preset() == climate::CLIMATE_PRESET_BOOST) {
         this->device_->set_boost();
-      else if (*call.get_preset() == climate::CLIMATE_PRESET_NONE)
+      } else if (*call.get_preset() == climate::CLIMATE_PRESET_NONE) {
         this->device_->clear_boost();
+      }
+    }
     this->publish_state();
   }
 
