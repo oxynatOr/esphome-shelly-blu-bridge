@@ -2,7 +2,7 @@
 
 [← Back to the README](../../README.md) · [All devices](../../README.md#supported-devices)
 
-> **Status:** Button1 ✅ (firmware v1.0.23) · Button Tough 1 🟡 (found by the global pair button, bonded, key read; also provisioning with key rotation, device info, time sync, locate, multiclick and buzzer level confirmed; events after pairing not yet confirmed) · Global pair button: works for both; not needed for plain events.
+> **Status:** Button1 ✅ (firmware v1.0.23) · Button Tough 1 ✅ (pairing with and without key rotation, device info, time sync, locate, multiclick, buzzer level and the encrypted events `press`, `double_press`, `triple_press` and `long_press` confirmed) · Global pair button: works for both; not needed for plain events.
 
 Also covers the **Button Tough 1** (`shelly_blu_button_tough_1`), which uses the same protocol.
 

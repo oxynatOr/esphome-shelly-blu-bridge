@@ -2,7 +2,7 @@
 
 [← Back to the README](../../README.md) · [All devices](../../README.md#supported-devices)
 
-> **Status:** 🟡 buttons, wheel, channel and magic wand received on a live node (2026-11-02) · Global pair button: no, use the device's own provisioning button (the pairing flag has never been seen on this model).
+> **Status:** ✅ both buttons (`press`), wheel, channel and magic wand received on a live node (2026-12-19); `hold` is not sent by the tested device · Global pair button: no, use the device's own provisioning button (the pairing flag has never been seen on this model).
 
 Two push buttons, a scroll wheel, a 3-axis "magic wand" orientation and four channels
 (not a 4-button pad).
@@ -24,6 +24,7 @@ A complete node: [`examples/remote_control_zb.yaml`](../../examples/remote_contr
   channel 0-3, battery and the three wand angles `rotation_x/y/z` (about -180 to +180 degrees, a new
   sample every few seconds, not a continuous stream). Which axis belongs to which movement has not been
   mapped.
-- `hold` was **not** seen in this test, also not when a button was held for 1-2 seconds. The option
-  `on_button_N_hold` exists from an earlier capture, but treat it as unconfirmed.
+- `hold` is listed in Shelly's API docs, but the device did not send it in our tests (bridge and Shelly debug
+  app). A press of up to about 3 s is reported as `press`, a longer one sends nothing. The option
+  `on_button_N_hold` stays for firmware that does send it.
 - Scroll wheel: `steps` is signed (positive = right/clockwise, negative = left/counter-clockwise).

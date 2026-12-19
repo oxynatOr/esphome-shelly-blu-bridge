@@ -4,8 +4,10 @@ Changelog
 All notable changes to this project. Format follows [Keep a Changelog](https://keepachangelog.com/);
 versions follow [semantic versioning](https://semver.org/).
 
-Unreleased
-----------
+0.2.0 - 2026-12-19
+------------------
+
+Needs ESPHome 2026.11.3 or newer. All supported device models were tested on an ESP32-C5 for this release.
 
 ### Changed
 
@@ -23,6 +25,9 @@ Unreleased
   rotation no longer keeps asking for a press while it rotates the key.
 - The 200 ms pause after the notification subscription no longer blocks the NimBLE host task.
 - No uninitialised connection data is read when a GAP event arrives for a connection that is already gone.
+- The BTHome raw object (`0x54`, sent by the TRV) is skipped by its length. Its bytes were read as measurements
+  and could show a wrong battery value.
+- No deprecation warning for the entity name with ESPHome 2026.11 and newer.
 
 0.1.0 - 2026-12-10
 ------------------

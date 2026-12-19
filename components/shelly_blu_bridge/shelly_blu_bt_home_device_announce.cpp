@@ -49,12 +49,19 @@ uint8_t ShellyBluBtHomeDevice::prov_step_total_() const {
 }
 
 // Which device a message is about: with several in one log, "press the button" alone does not say which. The name
-// is the one the user gave the provisioning status sensor ("Office Window - Provisioning"), plus the address.
+// is the one of the sub-device (the packages call the sensor just "Provisioning"), else the one of the
+// provisioning status sensor ("Office Window - Provisioning"), plus the address.
 std::string ShellyBluBtHomeDevice::log_label_() const {
   const std::string mac = format_mac(peer_addr_);
   if (prov_status_sensor_ == nullptr)
     return mac;
-  std::string name = prov_status_sensor_->get_name().str();
+#ifdef USE_DEVICES
+  auto *device = prov_status_sensor_->get_device();
+  if (device != nullptr)
+    return std::string(device->get_name()) + " (" + mac + ")";
+#endif
+  char buffer[ENTITY_NAME_BUF_SIZE];
+  std::string name = prov_status_sensor_->get_name_to(buffer).str();
   const size_t suffix = name.rfind(" - ");
   if (suffix != std::string::npos)
     name.resize(suffix);

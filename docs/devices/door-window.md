@@ -2,7 +2,7 @@
 
 [← Back to the README](../../README.md) · [All devices](../../README.md#supported-devices)
 
-> **Status:** 🟡 works in parts, checked on the author's device and by capture analysis · Global pair button: yes.
+> **Status:** ✅ pairing, device info and the encrypted values (contact, lux, tilt, battery) and button events confirmed on hardware (2026-12-19) · Global pair button: yes.
 
 ## Features
 

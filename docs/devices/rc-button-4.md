@@ -2,7 +2,7 @@
 
 [← Back to the README](../../README.md) · [All devices](../../README.md#supported-devices)
 
-> **Status:** 🟡 works in parts, checked on the author's device and by capture analysis · Global pair button: yes.
+> **Status:** ✅ pairing and the encrypted events `press`, `double_press`, `triple_press`, `long_press` and `hold` confirmed on hardware (2026-12-19) · Global pair button: yes.
 
 ## Features
 

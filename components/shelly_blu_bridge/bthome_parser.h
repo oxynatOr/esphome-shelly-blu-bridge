@@ -29,7 +29,6 @@ struct BtHomeData {
   float temperature = NAN;
   // Relative humidity in %: 0x2E (uint8, whole percent) or 0x03 (uint16, factor 0.01)
   float humidity = NAN;
-  uint8_t raw_flags = 0;
   // Encryption counter (BTHome 4-byte LE header field). NOT monotonic: it restarts
   // at 0 after every reboot/battery change, so it must never be used for replay checks.
   bool     has_counter = false;
@@ -250,9 +249,9 @@ class BtHomeParser {
           result.active_channel = data[pos++];
           result.has_channel    = true;
           break;
-        case 0x54:  // raw flags (uint8) — Shelly quirk, not the variable-length BTHome "raw"
-          if (pos >= length) return;
-          result.raw_flags = data[pos++];
+        case 0x54:  // raw: a length byte, then that many bytes (the TRV sends four). Nothing reads them.
+          if (pos >= length || pos + 1 + data[pos] > length) return;
+          pos += 1 + data[pos];
           break;
         case 0xF0:  // device type id (uint16 LE)
           if (pos + 1 < length) {
