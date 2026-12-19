@@ -34,12 +34,12 @@ An **unofficial ESPHome component** that lets an ESP32 receive, pair with and co
 |---|---|:-:|---|---|
 | [Button1](docs/devices/button1.md) | SBBT-002C | ✅ | not needed | Press, double, triple, long; multiclick settings |
 | [Wall Switch 4](docs/devices/wall-switch-4.md) | SBBT-104CEU | ✅ | global button | 4 buttons, hold, secure mode |
-| [Door/Window](docs/devices/door-window.md) | SBDW-002C | 🟡 | global button | Contact, lux, tilt, battery; encrypted |
-| [H&T ZB](docs/devices/ht.md) | SBHT-203C | 🟡 | own button | Temperature, humidity, battery; key read-back |
-| [Button Tough 1](docs/devices/button1.md) | – | 🟡 | global button | Events, settings, provisioning |
-| [RC Button 4](docs/devices/rc-button-4.md) | SBBT-004CUS | 🟡 | global button | 4 buttons, secure mode |
-| [Remote Control ZB](docs/devices/remote-control-zb.md) | SBRC-005B | 🟡 | own button | Buttons, wheel, channel, magic wand; unencrypted |
-| [TRV](docs/devices/trv.md) | SBTR-001AEU | 🟡 | own button | Climate entity, boost, calibration, errors, clock sync |
+| [Door/Window](docs/devices/door-window.md) | SBDW-002C | ✅ | global button | Contact, lux, tilt, battery; encrypted |
+| [H&T ZB](docs/devices/ht.md) | SBHT-203C | ✅ | own button | Temperature, humidity, battery; key read-back |
+| [Button Tough 1](docs/devices/button1.md) | – | ✅ | global button | Events, settings, provisioning |
+| [RC Button 4](docs/devices/rc-button-4.md) | SBBT-004CUS | ✅ | global button | 4 buttons, secure mode |
+| [Remote Control ZB](docs/devices/remote-control-zb.md) | SBRC-005B | ✅ | own button | Buttons, wheel, channel, magic wand; unencrypted |
+| [TRV](docs/devices/trv.md) | SBTR-001AEU | ✅ | own button | Climate entity, boost, calibration, errors, clock sync |
 | [Gen3 devices](docs/rpc-wifi-setup.md) (Bulb Gen3) | – | ✅ | not needed | Generic BLE RPC and Wi-Fi setup |
 
 Click a device for its page: what you get, the YAML, tested firmware and known limits. The *global pair
@@ -192,7 +192,7 @@ Shelly firmware that has been tested; other versions should work, but GATT handl
 
 | Device | Firmware | Status |
 |---|---|---|
-| TRV (SBTR-001AEU) | v1.5.2 | 🟡 pairing, status and the commands of the climate entity and buttons verified |
+| TRV (SBTR-001AEU) | v1.5.2 | ✅ pairing, status, values and the commands of the climate entity and buttons |
 | Button1 (SBBT-002C) | v1.0.23 | ✅ fully tested |
 
 ## Contributing
