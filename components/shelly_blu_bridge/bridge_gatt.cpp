@@ -21,8 +21,7 @@ static int gattc_subscribe_cb(uint16_t conn_handle, const struct ble_gatt_error 
   auto *bridge = static_cast<ShellyBluBridge *>(arg);
   if (error->status == 0) {
     ESP_LOGI(TAG, "CCCD subscribe OK (handle=%d)", attr ? attr->handle : 0);
-    vTaskDelay(pdMS_TO_TICKS(200));
-    bridge->on_cccd_subscribed_();
+    bridge->on_cccd_written_();
   } else {
     ESP_LOGW(TAG, "CCCD subscribe failed (status=%d)", error->status);
   }
@@ -165,6 +164,15 @@ void ShellyBluBridge::gatt_read_uuid16(uint16_t uuid16, GattReadCallback cb) { g
 
 void ShellyBluBridge::gatt_read_uuid128(const uint8_t uuid128_le[16], GattReadCallback cb) {
   gatt_.read_uuid128(uuid128_le, std::move(cb));
+}
+
+// Gives the device a moment after the CCCD write. Not inside the NimBLE host task: a delay there stalls the
+// whole stack. The timer is cancelled on disconnect.
+void ShellyBluBridge::on_cccd_written_() {
+  this->set_timeout("cccd_settle", 200, [this]() {
+    if (conn_.conn_handle != 0xFFFF && conn_.state == BridgeState::SUBSCRIBING)
+      this->on_cccd_subscribed_();
+  });
 }
 
 void ShellyBluBridge::on_cccd_subscribed_() {

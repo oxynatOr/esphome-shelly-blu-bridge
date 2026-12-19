@@ -85,6 +85,7 @@ void ShellyBluButtonTough::on_connected() {
   }
 
   if (get_prov_phase_() == ProvPhase::READ_KEY) {
+    this->cancel_action_reminder_();  // connected: the press it asked for is not needed any more
     ESP_LOGD(TAG, "prov: read_key start");
     this->get_bridge()->gatt_read_char(UUID_ENC_KEY_LE, [this](bool ok, const uint8_t *data, uint16_t len) {
       if (ok && len == 16) {

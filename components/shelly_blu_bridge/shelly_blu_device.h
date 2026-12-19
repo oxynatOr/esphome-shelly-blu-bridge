@@ -96,6 +96,10 @@ class ShellyBluDevice {
   // Called from scan when this device's BTHome advertisement is seen
   virtual void on_bthome_data(const BtHomeData &data) {}
 
+  // A plain frame from a device that has a key. Its content must not be published; it only shows that
+  // the device is awake, which the press gates of pairing and configuration may use.
+  virtual void on_unencrypted_frame(const BtHomeData &data) {}
+
   // Called from scan with the flags block of the Allterco manufacturer data
   // (MFID 0x0BA9, block 0x01). Bit 4 means the device is in pairing mode and will
   // hold a connection; outside pairing mode a Shelly BLU drops it again right away.

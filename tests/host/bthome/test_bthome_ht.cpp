@@ -127,6 +127,17 @@ static void test_packet_id_presence() {
   CHECK(d.valid && !d.has_packet_id && close_to(d.humidity, 40), "packet id object without its data");
 }
 
+static void test_key_needs_encryption() {
+  // Without a key a plain frame counts; with one it does not, whatever it says.
+  const BtHomeData plain = parse_plain("40" "0001" "3a01");
+  CHECK(plain.valid && !plain.encrypted, "plain frame");
+  CHECK(bthome_is_trusted(plain, false), "plain frame without a key");
+  CHECK(!bthome_is_trusted(plain, true), "plain frame although a key is set");
+  BtHomeData sealed;
+  sealed.encrypted = true;
+  CHECK(bthome_is_trusted(sealed, true), "encrypted frame with a key");
+}
+
 int main() {
   std::printf("BtHomeParser host test (SBHT-203C)\n");
   test_packet_id_presence();
@@ -135,6 +146,7 @@ int main() {
   test_negative_temperature();
   test_humidity_u16_and_temp_001();
   test_encrypted();
+  test_key_needs_encryption();
   test_truncated_objects();
   std::printf("%s: %d checks, %d failures\n", g_failures == 0 ? "PASS" : "FAIL", g_checks, g_failures);
   return g_failures == 0 ? 0 : 1;

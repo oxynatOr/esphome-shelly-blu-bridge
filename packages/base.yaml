@@ -40,8 +40,8 @@ esp32:
       CONFIG_BT_NIMBLE_SM_BONDING: "y"
       CONFIG_BT_NIMBLE_SM_MITM: "y"
       CONFIG_BT_NIMBLE_MAX_BONDS: "10"
-      # BtHomeParser decrypts encrypted advertisements with mbedtls_ccm_*; recent ESPHome/IDF
-      # builds leave CCM out by default, which fails at link time.
+      # BtHomeParser decrypts encrypted advertisements with AES-CCM (PSA Crypto); recent ESPHome/IDF
+      # builds leave CCM out by default, and then no encrypted frame decrypts.
       CONFIG_MBEDTLS_CCM_C: "y"
 
 logger:

@@ -4,7 +4,7 @@
 #
 # Uses MSVC when available (looked up via vswhere), otherwise falls back to g++/clang++
 # on PATH. The parser needs no ESPHome or ESP-IDF headers: tests/host/stubs provides
-# a no-op esphome/core/log.h and a self-contained AES-128-CCM for mbedtls/ccm.h.
+# a no-op esphome/core/log.h and a self-contained AES-128-CCM for psa/crypto.h.
 
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path

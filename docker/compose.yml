@@ -14,7 +14,7 @@
 name: shelly-blu-bridge-checks
 
 x-esphome: &esphome
-  image: ghcr.io/esphome/esphome:${ESPHOME_VERSION:-2026.11.3}
+  image: ghcr.io/esphome/esphome:${ESPHOME_VERSION:-2026.12.0}
   working_dir: /work
   environment:
     XDG_CACHE_HOME: /cache

@@ -269,6 +269,25 @@ void ShellyBluBtHomeDevice::release_gate_on_unreadable_frame_() {
   }
 }
 
+// A device that was factory reset sends plain frames while the bridge still has its old key: pairing it
+// again has to work, so the press gates take such a frame. Nothing else of it is used.
+void ShellyBluBtHomeDevice::on_unencrypted_frame(const BtHomeData &data) {
+  if (!unencrypted_warned_) {
+    unencrypted_warned_ = true;
+    ESP_LOGW(TAG, "announce: frame_ignored reason=unencrypted_with_key mac=%s", format_mac(peer_addr_).c_str());
+    ESP_LOGW(TAG, "hint: this device has a key but sends plain advertisements. After a factory reset pair it "
+                  "again; if the key is from the YAML and the device never encrypts, remove encryption_key");
+  }
+  if (prov_task_.on_bthome_data(data))
+    return;
+  if (waiting_for_button_press_ && config_phase_ != ButtonConfigPhase::NONE && data.has_button_event &&
+      data.button_event == BUTTON_EVENT_PRESS) {
+    release_config_gate_();
+    return;
+  }
+  this->release_gate_on_unreadable_frame_();
+}
+
 void ShellyBluBtHomeDevice::on_bthome_data(const BtHomeData &data) {
   if (data.mic_failed) {
     // The frame did not verify: almost always a key that does not belong to this device. Say so once,

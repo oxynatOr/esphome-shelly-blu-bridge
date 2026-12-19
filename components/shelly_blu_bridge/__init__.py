@@ -9,7 +9,7 @@ CODEOWNERS = ["@oxynatOr"]
 # shelly_blu_button.h (compiled as part of this component) pulls in these
 # ESPHome components' headers, so they must be auto-loaded into the build.
 DEPENDENCIES = []
-AUTO_LOAD = ["sensor", "button", "select", "switch", "text_sensor", "time"]
+AUTO_LOAD = ["sensor", "button", "select", "switch", "text_sensor", "time", "json"]
 MULTI_CONF = False
 # The bridge runs its own NimBLE host. esp32_ble (and everything built on it) enables the
 # Bluedroid host instead, and ESP-IDF allows only one Bluetooth host per build. A node that is
@@ -96,25 +96,20 @@ def _request_idf_components():
     """Keep the ESP-IDF components this bridge compiles against in the build.
 
     From ESPHome 2026.x on, the esp32 platform prunes built-in ESP-IDF components
-    that no configured component asked for; both `bt` and `json` are excluded by
-    default. This bridge talks to NimBLE directly instead of going through
-    esp32_ble, and parses RPC responses with cJSON, so nothing else requests them
-    and the build dies on `host/ble_gap.h: No such file or directory` or on
-    `cJSON.h` — the headers live in components that were never added.
+    that no configured component asked for; `bt` is excluded by default. This bridge
+    talks to NimBLE directly instead of going through esp32_ble, so nothing else
+    requests it and the build dies on `host/ble_gap.h: No such file or directory`:
+    the headers live in a component that was never added.
 
     request_bluetooth() re-includes `bt` and sets CONFIG_BT_ENABLED as a default;
     the NimBLE host selection still comes from the sdkconfig_options in the YAML.
     Older ESPHome versions have neither the pruning nor the API, hence the guard.
     """
     try:
-        from esphome.components.esp32 import (
-            include_builtin_idf_component,
-            request_bluetooth,
-        )
+        from esphome.components.esp32 import request_bluetooth
     except ImportError:
         return
     request_bluetooth()
-    include_builtin_idf_component("json")  # cJSON.h in shelly_blu_info_tasks.cpp
 
 
 async def to_code(config):

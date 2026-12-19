@@ -1,18 +1,15 @@
-// Host-test stub for mbedtls/ccm.h.
+// Host-test stub for psa/crypto.h.
 //
-// Implements just enough of the mbedTLS CCM API for bthome_parser.h: AES-128 key
-// schedule + block encryption and CCM authenticated decryption (L=2, arbitrary tag
-// length). Self-contained so the parser test needs no mbedTLS checkout on the host.
+// Implements just enough of the PSA Crypto API for bthome_parser.h: importing one AES-128 key and
+// CCM authenticated decryption (ciphertext and tag in one buffer). Self-contained so the parser
+// test needs no mbedTLS checkout on the host.
 //
-// This is TEST-ONLY code. On the device the real mbedTLS from ESP-IDF is used.
+// This is TEST-ONLY code. On the device the real PSA Crypto from ESP-IDF is used.
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
-
-#define MBEDTLS_CIPHER_ID_AES 2
-#define MBEDTLS_ERR_CCM_AUTH_FAILED -0x000F
-#define MBEDTLS_ERR_CCM_BAD_INPUT -0x000D
 
 namespace bthome_test_aes {
 
@@ -95,29 +92,57 @@ struct Aes128 {
 
 }  // namespace bthome_test_aes
 
-struct mbedtls_ccm_context {
-  bthome_test_aes::Aes128 aes;
-  bool ready;
+using psa_status_t = int32_t;
+using psa_algorithm_t = uint32_t;
+using psa_key_id_t = uint32_t;
+
+#define PSA_SUCCESS 0
+#define PSA_ERROR_INVALID_ARGUMENT -135
+#define PSA_ERROR_INVALID_SIGNATURE -149
+#define PSA_KEY_TYPE_AES 0x2400
+#define PSA_KEY_USAGE_DECRYPT 0x0200
+#define PSA_ALG_CCM 0x05500100
+#define PSA_ALG_AEAD_WITH_SHORTENED_TAG(alg, tag_len) (((alg) & ~0x003f0000u) | (((tag_len) & 0x3f) << 16))
+#define PSA_KEY_ATTRIBUTES_INIT {}
+
+struct psa_key_attributes_t {
+  uint16_t type;
+  size_t bits;
+  uint32_t usage;
+  psa_algorithm_t alg;
 };
 
-inline void mbedtls_ccm_init(mbedtls_ccm_context *ctx) { ctx->ready = false; }
-inline void mbedtls_ccm_free(mbedtls_ccm_context *ctx) { ctx->ready = false; }
+inline psa_status_t psa_crypto_init() { return PSA_SUCCESS; }
+inline void psa_set_key_type(psa_key_attributes_t *a, uint16_t type) { a->type = type; }
+inline void psa_set_key_bits(psa_key_attributes_t *a, size_t bits) { a->bits = bits; }
+inline void psa_set_key_usage_flags(psa_key_attributes_t *a, uint32_t usage) { a->usage = usage; }
+inline void psa_set_key_algorithm(psa_key_attributes_t *a, psa_algorithm_t alg) { a->alg = alg; }
 
-inline int mbedtls_ccm_setkey(mbedtls_ccm_context *ctx, int cipher, const uint8_t *key,
-                              unsigned int keybits) {
-  if (cipher != MBEDTLS_CIPHER_ID_AES || keybits != 128) return MBEDTLS_ERR_CCM_BAD_INPUT;
-  ctx->aes.set_key(key);
-  ctx->ready = true;
-  return 0;
+// One key slot: the parser imports, decrypts and destroys before it imports the next one.
+inline bthome_test_aes::Aes128 &psa_stub_key() {
+  static bthome_test_aes::Aes128 aes;
+  return aes;
 }
 
-inline int mbedtls_ccm_auth_decrypt(mbedtls_ccm_context *ctx, size_t length,
-                                    const uint8_t *iv, size_t iv_len, const uint8_t *add,
-                                    size_t add_len, const uint8_t *input, uint8_t *output,
-                                    const uint8_t *tag, size_t tag_len) {
-  if (!ctx->ready) return MBEDTLS_ERR_CCM_BAD_INPUT;
-  if (iv_len < 7 || iv_len > 13) return MBEDTLS_ERR_CCM_BAD_INPUT;
-  if (tag_len < 4 || tag_len > 16 || (tag_len % 2) != 0) return MBEDTLS_ERR_CCM_BAD_INPUT;
+inline psa_status_t psa_import_key(const psa_key_attributes_t *a, const uint8_t *key, size_t len, psa_key_id_t *id) {
+  if (a->type != PSA_KEY_TYPE_AES || a->bits != 128 || len != 16) return PSA_ERROR_INVALID_ARGUMENT;
+  psa_stub_key().set_key(key);
+  *id = 1;
+  return PSA_SUCCESS;
+}
+
+inline psa_status_t psa_destroy_key(psa_key_id_t) { return PSA_SUCCESS; }
+
+inline psa_status_t psa_aead_decrypt(psa_key_id_t, psa_algorithm_t alg, const uint8_t *iv, size_t iv_len,
+                                     const uint8_t *add, size_t add_len, const uint8_t *input, size_t input_len,
+                                     uint8_t *output, size_t output_size, size_t *output_len) {
+  const size_t tag_len = (alg >> 16) & 0x3f;
+  if (iv_len < 7 || iv_len > 13) return PSA_ERROR_INVALID_ARGUMENT;
+  if (tag_len < 4 || tag_len > 16 || (tag_len % 2) != 0 || input_len < tag_len) return PSA_ERROR_INVALID_ARGUMENT;
+  const size_t length = input_len - tag_len;
+  if (length > output_size) return PSA_ERROR_INVALID_ARGUMENT;
+  const uint8_t *tag = input + length;
+  const bthome_test_aes::Aes128 &aes = psa_stub_key();
 
   const size_t q = 15 - iv_len;  // length field size (L)
   uint8_t blk[16], y[16], ctr[16], s[16];
@@ -128,11 +153,11 @@ inline int mbedtls_ccm_auth_decrypt(mbedtls_ccm_context *ctx, size_t length,
   std::memcpy(blk + 1, iv, iv_len);
   for (size_t i = 0; i < q; i++)
     blk[15 - i] = (uint8_t) ((length >> (8 * i)) & 0xFF);
-  ctx->aes.encrypt_block(blk, y);
+  aes.encrypt_block(blk, y);
 
   // --- associated data ---
   if (add_len > 0) {
-    if (add_len >= 0xFF00) return MBEDTLS_ERR_CCM_BAD_INPUT;
+    if (add_len >= 0xFF00) return PSA_ERROR_INVALID_ARGUMENT;
     uint8_t hdr[2] = {(uint8_t) (add_len >> 8), (uint8_t) (add_len & 0xFF)};
     size_t off = 0;
     std::memset(blk, 0, 16);
@@ -141,14 +166,14 @@ inline int mbedtls_ccm_auth_decrypt(mbedtls_ccm_context *ctx, size_t length,
     std::memcpy(blk + 2, add, take);
     off = take;
     for (int i = 0; i < 16; i++) blk[i] ^= y[i];
-    ctx->aes.encrypt_block(blk, y);
+    aes.encrypt_block(blk, y);
     while (off < add_len) {
       std::memset(blk, 0, 16);
       take = (add_len - off) < 16 ? (add_len - off) : 16;
       std::memcpy(blk, add + off, take);
       off += take;
       for (int i = 0; i < 16; i++) blk[i] ^= y[i];
-      ctx->aes.encrypt_block(blk, y);
+      aes.encrypt_block(blk, y);
     }
   }
 
@@ -157,7 +182,7 @@ inline int mbedtls_ccm_auth_decrypt(mbedtls_ccm_context *ctx, size_t length,
   ctr[0] = (uint8_t) (q - 1);
   std::memcpy(ctr + 1, iv, iv_len);
 
-  ctx->aes.encrypt_block(ctr, s);  // S0, used to mask the tag
+  aes.encrypt_block(ctr, s);  // S0, used to mask the tag
   uint8_t s0[16];
   std::memcpy(s0, s, 16);
 
@@ -167,7 +192,7 @@ inline int mbedtls_ccm_auth_decrypt(mbedtls_ccm_context *ctx, size_t length,
       uint64_t block_no = (off / 16) + 1;
       ctr[idx] = (uint8_t) ((block_no >> (8 * i)) & 0xFF);
     }
-    ctx->aes.encrypt_block(ctr, s);
+    aes.encrypt_block(ctr, s);
     size_t take = (length - off) < 16 ? (length - off) : 16;
     for (size_t i = 0; i < take; i++) output[off + i] = (uint8_t) (input[off + i] ^ s[i]);
   }
@@ -178,14 +203,15 @@ inline int mbedtls_ccm_auth_decrypt(mbedtls_ccm_context *ctx, size_t length,
     size_t take = (length - off) < 16 ? (length - off) : 16;
     std::memcpy(blk, output + off, take);
     for (int i = 0; i < 16; i++) blk[i] ^= y[i];
-    ctx->aes.encrypt_block(blk, y);
+    aes.encrypt_block(blk, y);
   }
 
   int diff = 0;
   for (size_t i = 0; i < tag_len; i++) diff |= (uint8_t) (y[i] ^ s0[i]) ^ tag[i];
   if (diff != 0) {
     std::memset(output, 0, length);
-    return MBEDTLS_ERR_CCM_AUTH_FAILED;
+    return PSA_ERROR_INVALID_SIGNATURE;
   }
-  return 0;
+  *output_len = length;
+  return PSA_SUCCESS;
 }
