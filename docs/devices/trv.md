@@ -33,8 +33,8 @@ shelly_blu_trv:
       name: "Living Room TRV Start Pairing"
 ```
 
-Pairing: factory-reset the TRV (remove the batteries, wait 10 s, reinsert) and press *Start Pairing*. A complete
-node: [`examples/trv.yaml`](../../examples/trv.yaml).
+Pairing: press *Start Pairing*, then press the TRV's button once (pairing mode, 30 s). Holding the button for more
+than 30 seconds is the factory reset. A complete node: [`examples/trv.yaml`](../../examples/trv.yaml).
 
 Optional entities of `shelly_blu_trv:` (see `packages/trv.yaml` for all of them in use):
 
@@ -48,17 +48,43 @@ Optional entities of `shelly_blu_trv:` (see `packages/trv.yaml` for all of them 
 | `time_id` | a `time:` component (`packages/time.yaml`): the TRV's clock is set from it after the bridge started and then daily |
 | `time_sync_button` | sets the clock now (needs `time_id`) |
 | `probe_encryption_button` | diagnostic, see below |
+| `passkey`, `set_passkey_button` | a PIN on the TRV (6 digits), see [Encryption](#encryption) |
 
 ## Encryption
 
-The link is encrypted: the TRV is bonded, and every control characteristic is "write bonded". The BTHome
-advertisements are another matter. The other BLU devices switch them to AES-CCM by writing a passkey to a
-characteristic and reading the key from another one. The TRV page of the Shelly BLE documentation lists neither
-characteristic, and its BTHome data has no mention of encryption, so the TRV most likely sends in the clear only.
-`probe_encryption_button` asks the paired TRV for the key characteristic (`eb0fb41b-af4b-4724-a6f9-974f55aba81a`) and
-logs whether it is there (`probe: ...`); the key itself is never logged. On the tested TRV (firmware v1.5.2) the
-characteristic exists but holds a single byte `00`, not a 16-byte key: no key is set, and the advertisements are
-unencrypted.
+**The TRV's BTHome advertisements cannot be encrypted with firmware v1.5.2** (as far as tested): anyone in range can
+read temperature, target temperature and battery. The connection is another matter: it is bonded and encrypted, every
+control characteristic is "write bonded", and with a passkey nobody can pair without the PIN.
+
+This looks like a limitation of the TRV's firmware, not of the bridge: the TRV acknowledges the passkey but never
+makes a key. Paired with a Shelly BLU Gateway Gen3 (1.7.5) it is no different: the gateway holds no key for it and its
+web page has no encryption setting.
+
+The TRV has the characteristics of the other BLU devices, although its page in the Shelly documentation does not list
+them (44 characteristics read from the device):
+
+| Handle | Characteristic | Access | What it is |
+|--------|----------------|--------|------------|
+| 69 | `0ffb7104-860c-49ae-8989-1f946d5f6c03` | read, write | passkey |
+| 67 | `eb0fb41b-af4b-4724-a6f9-974f55aba81a` | read | encryption key, a single byte `00` |
+| 23 | `b0a7e40f-2b87-49db-801c-eb3686a24bdb` | write | factory reset |
+
+For BLU devices in general, Shelly documents
+([encryption](https://shelly-api-docs.shelly.cloud/docs-ble/encryption/),
+[common features](https://shelly-api-docs.shelly.cloud/docs-ble/common/)) that writing a 6-digit passkey switches
+encryption on. On the TRV the write is acknowledged and reads back, and a new pairing then asks for the PIN, but the
+key characteristic stays at `00` and the advertisements stay unencrypted. Tried: the first write, the same value again,
+after a restart of the TRV (batteries), after a pairing with the PIN, a changed passkey with a short press of the
+TRV's button after the write, and a first write right after a factory reset. A later firmware may differ.
+A [forum thread](https://shelly-forum.com/thread/28643-trv-verschluesseln/) (February 2025, unanswered) lists a TRV with
+firmware v1.1.3 that had the key characteristic but no passkey characteristic.
+
+**Setting the PIN** (optional): put `passkey: !secret trv_passkey` and `set_passkey_button:` into the TRV's block, pair,
+press the button once. The log answers with `passkey: ...`. Keep `passkey` in the YAML afterwards: without it the bridge
+cannot pair again. To remove the PIN, factory-reset the TRV (hold its button for more than 30 seconds) and pair again.
+
+`probe_encryption_button` asks the paired TRV for the key characteristic again (for a newer firmware); the key itself
+is never logged.
 
 ## How it works
 

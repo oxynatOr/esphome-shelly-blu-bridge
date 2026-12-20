@@ -39,7 +39,7 @@ An **unofficial ESPHome component** that lets an ESP32 receive, pair with and co
 | [Button Tough 1](docs/devices/button1.md) | – | ✅ | global button | Events, settings, provisioning |
 | [RC Button 4](docs/devices/rc-button-4.md) | SBBT-004CUS | ✅ | global button | 4 buttons, secure mode |
 | [Remote Control ZB](docs/devices/remote-control-zb.md) | SBRC-005B | ✅ | own button | Buttons, wheel, channel, magic wand; unencrypted |
-| [TRV](docs/devices/trv.md) | SBTR-001AEU | ✅ | own button | Climate entity, boost, calibration, errors, clock sync |
+| [TRV](docs/devices/trv.md) | SBTR-001AEU | ✅ | own button | Climate entity, boost, calibration, errors, clock sync; unencrypted |
 | [Gen3 devices](docs/rpc-wifi-setup.md) (Bulb Gen3) | – | ✅ | not needed | Generic BLE RPC and Wi-Fi setup |
 
 Click a device for its page: what you get, the YAML, tested firmware and known limits. The *global pair
@@ -98,7 +98,9 @@ pairing mode. Follow the prompts in the log; details in [Pairing](docs/pairing.m
 > [!TIP]
 > Shelly BLU devices encrypt their BTHome advertisements once set up, and Home Assistant's BTHome integration
 > then asks for the device's **bindkey**. The bridge reads it during pairing, keeps it in flash and prints it
-> to the log, ready to copy. See [Encryption](docs/encryption.md).
+> to the log, ready to copy. The [TRV](docs/devices/trv.md) (firmware v1.5.2) and the
+> [Remote Control ZB](docs/devices/remote-control-zb.md) have no bindkey and stay unencrypted,
+> apparently a limitation of their firmware. See [Encryption](docs/encryption.md).
 
 ### More devices
 

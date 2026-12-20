@@ -40,6 +40,9 @@ ShellyBluTrvTimeSyncButton = shelly_blu_trv_ns.class_(
 ShellyBluTrvProbeEncryptionButton = shelly_blu_trv_ns.class_(
     "ShellyBluTrvProbeEncryptionButton", button.Button, cg.Component
 )
+ShellyBluTrvSetPasskeyButton = shelly_blu_trv_ns.class_(
+    "ShellyBluTrvSetPasskeyButton", button.Button, cg.Component
+)
 
 CONF_BRIDGE_ID = "bridge_id"
 CONF_BTHOME_FORCE_UPDATE_COUNT = "bthome_force_update_count" 
@@ -53,6 +56,8 @@ CONF_PAIRING_BUTTON = "pairing_button"
 CONF_CALIBRATE_BUTTON = "calibrate_button"
 CONF_TIME_SYNC_BUTTON = "time_sync_button"
 CONF_PROBE_ENCRYPTION_BUTTON = "probe_encryption_button"
+CONF_PASSKEY = "passkey"
+CONF_SET_PASSKEY_BUTTON = "set_passkey_button"
 CONF_ERRORS = "errors"
 CONF_PROBLEM = "problem"
 CONF_RPC_DATA_HANDLE = "rpc_data_handle"
@@ -60,7 +65,13 @@ CONF_RPC_RX_HANDLE = "rpc_rx_handle"
 CONF_RPC_RX_CCCD_HANDLE = "rpc_rx_cccd_handle"
 CONF_RPC_TX_HANDLE = "rpc_tx_handle"
 
-CONFIG_SCHEMA = cv.Schema(
+def _passkey_for_button(config):
+    if CONF_SET_PASSKEY_BUTTON in config and CONF_PASSKEY not in config:
+        raise cv.Invalid(f"{CONF_SET_PASSKEY_BUTTON} needs a {CONF_PASSKEY}")
+    return config
+
+
+CONFIG_SCHEMA = cv.All(cv.Schema(
     {
         cv.GenerateID(): cv.declare_id(ShellyBluTrv),
         cv.Required(CONF_BRIDGE_ID): cv.use_id(ShellyBluBridge),
@@ -107,6 +118,12 @@ CONFIG_SCHEMA = cv.Schema(
         cv.Optional(CONF_PROBE_ENCRYPTION_BUTTON): button.button_schema(
             ShellyBluTrvProbeEncryptionButton, icon="mdi:shield-search"
         ).extend(cv.COMPONENT_SCHEMA),
+        # The TRV's own passkey (PIN). set_passkey_button writes it to the TRV; from then on pairing needs it, and only a
+        # factory reset of the TRV removes it. It does not encrypt the advertisements (firmware v1.5.2).
+        cv.Optional(CONF_PASSKEY): cv.int_range(min=1, max=999999),
+        cv.Optional(CONF_SET_PASSKEY_BUTTON): button.button_schema(
+            ShellyBluTrvSetPasskeyButton, icon="mdi:key-plus"
+        ).extend(cv.COMPONENT_SCHEMA),
         cv.Optional(CONF_RPC_DATA_HANDLE, default=38): cv.int_range(min=1, max=65535),
         cv.Optional(CONF_RPC_RX_HANDLE, default=40): cv.int_range(min=1, max=65535),
         cv.Optional(CONF_RPC_RX_CCCD_HANDLE, default=41): cv.int_range(min=1, max=65535),
@@ -121,7 +138,7 @@ CONFIG_SCHEMA = cv.Schema(
             cv.positive_time_period_milliseconds, cv.Range(min=cv.TimePeriod(seconds=15))
         ),
     }
-).extend(cv.COMPONENT_SCHEMA)
+).extend(cv.COMPONENT_SCHEMA), _passkey_for_button)
 
 
 async def to_code(config):
@@ -133,6 +150,8 @@ async def to_code(config):
 
     mac = config[CONF_MAC_ADDRESS]
     cg.add(var.set_mac_address(*mac.parts))
+    if CONF_PASSKEY in config:
+        cg.add(var.set_passkey(config[CONF_PASSKEY]))
 
     cg.add(var.set_handle_data(config[CONF_RPC_DATA_HANDLE]))
     cg.add(var.set_handle_rx(config[CONF_RPC_RX_HANDLE]))
@@ -178,6 +197,7 @@ async def to_code(config):
         CONF_CALIBRATE_BUTTON,
         CONF_TIME_SYNC_BUTTON,
         CONF_PROBE_ENCRYPTION_BUTTON,
+        CONF_SET_PASSKEY_BUTTON,
     ):
         if key in config:
             btn_cfg = config[key]

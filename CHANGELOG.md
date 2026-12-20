@@ -9,6 +9,11 @@ versions follow [semantic versioning](https://semver.org/).
 
 Needs ESPHome 2026.11.3 or newer. All supported device models were tested on an ESP32-C5 for this release.
 
+### Added
+
+- TRV: `passkey` and `set_passkey_button` set a PIN on the TRV, which a new pairing then asks for. It does not
+  encrypt the advertisements: with firmware v1.5.2 they stay unencrypted.
+
 ### Changed
 
 - The Docker checks and node builds use ESPHome 2026.12.0 (was 2026.10.0). The packages no longer validate with

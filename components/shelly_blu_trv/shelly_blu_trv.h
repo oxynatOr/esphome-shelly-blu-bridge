@@ -39,6 +39,11 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   // The pairing run creates the bond: "no bond yet" on its connect is expected, not a failure to announce.
   bool is_bonding() const override { return pairing_requested_; }
 
+  // The PIN the TRV asks for once a passkey is set on it (0 = none: Just Works).
+  void set_passkey(uint32_t passkey) { passkey_ = passkey; }
+  uint32_t get_ble_passkey() const override { return passkey_; }
+  const char *ble_passkey_source() const override { return "yaml"; }
+
   // --- GATT handle config (from YAML, applied to bridge when connecting) ---
   void set_handle_data(uint16_t h) { handle_data_ = h; }
   void set_handle_rx(uint16_t h)   { handle_rx_   = h; }
@@ -85,6 +90,11 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   // holds the key for encrypted BTHome advertisements) and logs the answer. The key itself is never logged.
   void probe_encryption();
 
+  // Writes the passkey of the YAML to the TRV as its PIN; only a factory reset of the TRV removes it. Does nothing
+  // when the TRV already has an encryption key. 10 s later the key and the stored passkey are checked and logged.
+  // Firmware v1.5.2 keeps the passkey but makes no key: its advertisements stay unencrypted.
+  void write_passkey();
+
   // --- Flag control (floor_heating, accel, auto_calibrate, anticlog, silent_mode) ---
   void set_flag(const std::string &flag);
   void clear_flag(const std::string &flag);
@@ -119,6 +129,8 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
                       shelly_blu_bridge::RpcCallback callback = nullptr);
   void queue_action_(std::function<void()> run);
   void maybe_sync_time_();
+  void write_passkey_(bool verify_only);
+  void check_passkey_stored_();
   void process_queue_();
   void refresh_remote_state_();
   void finish_refresh_();
@@ -169,6 +181,8 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
 
   // --- Command queue ---
   std::deque<QueuedCommand> command_queue_;
+
+  uint32_t passkey_ = 0;
 
   // --- Preferences ---
   ESPPreferenceObject pref_;
@@ -257,6 +271,7 @@ SHELLY_BLU_DEVICE_ACTION_BUTTON(ShellyBluTrvPairingButton, ShellyBluTrv, start_p
 SHELLY_BLU_DEVICE_ACTION_BUTTON(ShellyBluTrvCalibrateButton, ShellyBluTrv, calibrate)
 SHELLY_BLU_DEVICE_ACTION_BUTTON(ShellyBluTrvTimeSyncButton, ShellyBluTrv, sync_time)
 SHELLY_BLU_DEVICE_ACTION_BUTTON(ShellyBluTrvProbeEncryptionButton, ShellyBluTrv, probe_encryption)
+SHELLY_BLU_DEVICE_ACTION_BUTTON(ShellyBluTrvSetPasskeyButton, ShellyBluTrv, write_passkey)
 
 }  // namespace shelly_blu_trv
 }  // namespace esphome
