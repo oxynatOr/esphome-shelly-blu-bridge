@@ -235,23 +235,25 @@ void ShellyBluBtHomeDevice::announce_action_(const char *headline, const char *s
   queue_announce_(m);
 
   // Silence is indistinguishable from a hang, so repeat until the action arrives.
-  this->cancel_interval("action_reminder");
-  this->set_interval("action_reminder", ACTION_REMINDER_MS, [this]() {
-    if (pending_action_short_ == nullptr) {
-      this->cancel_interval("action_reminder");
+  this->arm_action_reminder_();
+}
+
+// A chain of timeouts rather than set_interval(): ESPHome starts an interval after a random offset of up to half its
+// period, so the first reminder used to follow the banner within a few seconds and looked like a second banner.
+void ShellyBluBtHomeDevice::arm_action_reminder_() {
+  this->cancel_timeout("action_reminder");
+  this->set_timeout("action_reminder", ACTION_REMINDER_MS, [this]() {
+    if (pending_action_short_ == nullptr)
       return;
-    }
     const int32_t left_ms = (int32_t) (pending_action_until_ms_ - millis());
-    if (left_ms <= 0) {
-      // The owning timeout fires on its own; just stop nagging.
-      this->cancel_interval("action_reminder");
-      return;
-    }
+    if (left_ms <= 0)
+      return;  // The owning timeout fires on its own; just stop nagging.
     AnnounceMsg r;
     r.kind = AnnounceKind::REMINDER;
     r.a = pending_action_short_;
     r.num = (uint16_t) (left_ms / 1000);
     queue_announce_(r);
+    this->arm_action_reminder_();
   });
 }
 
@@ -268,7 +270,7 @@ void ShellyBluBtHomeDevice::cancel_action_reminder_() {
   pending_action_short_ = nullptr;
   pending_action_until_ms_ = 0;
   pending_action_step_ = 0;
-  this->cancel_interval("action_reminder");
+  this->cancel_timeout("action_reminder");
 }
 
 void ShellyBluBtHomeDevice::action_done_(const char *what) {
