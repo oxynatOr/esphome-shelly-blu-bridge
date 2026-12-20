@@ -62,8 +62,8 @@ cd esphome-shelly-blu-bridge
 in (Wi-Fi, API key, OTA key).
 
 **3. Pick an example and make it yours.** Copy a file from [`examples/`](examples/) (one per device, plus
-`multi_device.yaml`), set the `mac:` of your device and the board line (`esp32dev`, `esp32-c6-devkit`,
-`esp32-c5-devkitc1` or `esp32-c5-case`). This is the whole node for a Door/Window sensor:
+`multi_device.yaml`), set the `mac:` of your device and the board line (`esp32dev`, `esp32-c3-devkit`, `esp32-s3-devkit`,
+`esp32-c6-devkit`, `esp32-c5-devkitc1` or `esp32-c5-case`). This is the whole node for a Door/Window sensor:
 
 ```yaml
 substitutions:
@@ -127,7 +127,7 @@ received. Prefer to write the blocks yourself? Each device page shows them in fu
 
 | Folder | What it is |
 |---|---|
-| `boards/` | The hardware: `esp32dev`, `esp32-c6-devkit`, `esp32-c5-devkitc1`, `esp32-c5-case` |
+| `boards/` | The hardware: `esp32dev`, `esp32-c3-devkit`, `esp32-s3-devkit`, `esp32-c6-devkit`, `esp32-c5-devkitc1`, `esp32-c5-case` |
 | `packages/base.yaml` | Logging, API, OTA, Wi-Fi and the NimBLE settings |
 | `packages/bridge.yaml` | The bridge itself, with one pair button for every device (always required) |
 | `packages/<device>.yaml` | One file per device type; include it once per physical device |
@@ -181,10 +181,10 @@ runs the NimBLE stack, so it needs a Bluetooth LE chip with ESP-IDF support; any
 |---|---|:-:|---|
 | ESP32-C5 DevKit | `esp32-c5-devkitc1` | config only | ✅ Tested |
 | ESP32-C5 case (LEDs, buttons) | `esp32-c5-case` | ✅ | ✅ Tested |
-| ESP32-C6 DevKit | `esp32-c6-devkit` | – | Should work (~5 €), untested on hardware |
-| ESP32 (original) | `esp32dev` | ✅ | Should work, untested on hardware |
-| ESP32-S3 | – | – | Should work, untested, no board file yet |
-| ESP32-C3 | – | – | Should work, untested, no board file yet |
+| ESP32-C6 DevKit | `esp32-c6-devkit` | – | ✅ Tested with an ESP32-C6 Zero: pairing, key read-back, device info |
+| ESP32 (original) | `esp32dev` | ✅ | ✅ Tested: pairing, key read-back, device info |
+| ESP32-S3 DevKit | `esp32-s3-devkit` | – | ✅ Tested: pairing, key read-back, device info |
+| ESP32-C3 DevKit | `esp32-c3-devkit` | – | ✅ Tested: pairing, key read-back, device info |
 
 > [!NOTE]
 > *In CI* means the example is compiled (✅) or only checked with `esphome config`. A bridge node cannot also be a
