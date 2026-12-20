@@ -46,6 +46,10 @@ void ConnectionManager::start_scan() {
   if (rc == 0) {
     this->scan_active = true;
     ESP_LOGD(TAG, "Scan started");
+  } else if (rc == BLE_HS_EALREADY) {
+    // The controller is scanning already (our flag was out of step): nothing to start, nothing to report.
+    this->scan_active = true;
+    ESP_LOGD(TAG, "Scan already running");
   } else {
     ESP_LOGE(TAG, "Scan start failed: %d", rc);
   }
