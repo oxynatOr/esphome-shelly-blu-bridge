@@ -8,7 +8,12 @@
 #include "esphome/components/binary_sensor/binary_sensor.h"
 #include "esphome/components/text_sensor/text_sensor.h"
 #include "esphome/components/time/real_time_clock.h"
+#include "esphome/components/number/number.h"
+#include "esphome/components/switch/switch.h"
+#include "esphome/components/select/select.h"
+#include "esphome/components/text/text.h"
 #include "../shelly_blu_bridge/shelly_blu_bridge.h"
+#include "trv_settings.h"
 #include "trv_status.h"
 
 namespace esphome {
@@ -121,6 +126,15 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   void set_problem_sensor(binary_sensor::BinarySensor *s) { problem_sensor_ = s; }
   void set_time_component(time::RealTimeClock *t) { time_ = t; }
 
+  // --- Settings entities (number, switch, select, text; see trv_settings.h). They register themselves by index. ---
+  void attach_setting(uint8_t idx, number::Number *e)  { this->settings_[idx].num = e; }
+  void attach_setting(uint8_t idx, switch_::Switch *e) { this->settings_[idx].sw = e; }
+  void attach_setting(uint8_t idx, select::Select *e)  { this->settings_[idx].sel = e; }
+  void attach_setting(uint8_t idx, text::Text *e)      { this->settings_[idx].txt = e; }
+  // Writes one setting (a number as Home Assistant shows it, a switch 1/0, a select or text as `text`) and reads the
+  // settings back afterwards: the entity shows what the TRV reports, so a refused write leaves the old value.
+  void write_setting(uint8_t idx, double value, const std::string &text = "");
+
   void add_on_state_callback(std::function<void()> &&cb) { state_callbacks_.add(std::move(cb)); }
 
  protected:
@@ -132,6 +146,9 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   void write_passkey_(bool verify_only);
   void check_passkey_stored_();
   void process_queue_();
+  void read_settings_step_(uint8_t step);
+  bool settings_step_used_(uint8_t step) const;
+  void apply_settings_(const std::string &json);
   void refresh_remote_state_();
   void finish_refresh_();
 
@@ -199,6 +216,18 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   bool     time_synced_ = false;      // the clock was set since the bridge started
   uint32_t last_time_sync_ms_ = 0;
 
+  struct SettingSlot {
+    number::Number *num{nullptr};
+    switch_::Switch *sw{nullptr};
+    select::Select *sel{nullptr};
+    text::Text *txt{nullptr};
+  };
+  SettingSlot settings_[SETTING_COUNT];
+  bool     settings_try_made_ = false;  // a read of the settings was queued (retried every 5 min if it failed)
+  bool     settings_read_ = false;
+  uint32_t last_settings_try_ms_ = 0;
+  bool has_settings_() const;
+
   CallbackManager<void()> state_callbacks_;
 
   bool connection_active_ = false;
@@ -263,6 +292,57 @@ class ShellyBluTrvClimate : public climate::Climate, public Component {
   }
 
   ShellyBluTrv *device_ = nullptr;
+};
+
+// ==================== Settings entities ====================
+// None of them publishes in its control(): the state follows what the TRV reports after the write.
+
+class ShellyBluTrvNumber : public number::Number {
+ public:
+  ShellyBluTrvNumber(ShellyBluTrv *parent, const char *conf) : parent_(parent), idx_(find_setting(conf)) {
+    if (this->idx_ != 0xFF) parent->attach_setting(this->idx_, this);
+  }
+
+ protected:
+  void control(float value) override { if (this->idx_ != 0xFF) this->parent_->write_setting(this->idx_, value); }
+  ShellyBluTrv *parent_;
+  uint8_t idx_;
+};
+
+class ShellyBluTrvSwitch : public switch_::Switch {
+ public:
+  ShellyBluTrvSwitch(ShellyBluTrv *parent, const char *conf) : parent_(parent), idx_(find_setting(conf)) {
+    if (this->idx_ != 0xFF) parent->attach_setting(this->idx_, this);
+  }
+
+ protected:
+  void write_state(bool state) override { if (this->idx_ != 0xFF) this->parent_->write_setting(this->idx_, state ? 1 : 0); }
+  ShellyBluTrv *parent_;
+  uint8_t idx_;
+};
+
+class ShellyBluTrvSelect : public select::Select {
+ public:
+  ShellyBluTrvSelect(ShellyBluTrv *parent, const char *conf) : parent_(parent), idx_(find_setting(conf)) {
+    if (this->idx_ != 0xFF) parent->attach_setting(this->idx_, this);
+  }
+
+ protected:
+  void control(const std::string &value) override { if (this->idx_ != 0xFF) this->parent_->write_setting(this->idx_, 0, value); }
+  ShellyBluTrv *parent_;
+  uint8_t idx_;
+};
+
+class ShellyBluTrvText : public text::Text {
+ public:
+  ShellyBluTrvText(ShellyBluTrv *parent, const char *conf) : parent_(parent), idx_(find_setting(conf)) {
+    if (this->idx_ != 0xFF) parent->attach_setting(this->idx_, this);
+  }
+
+ protected:
+  void control(const std::string &value) override { if (this->idx_ != 0xFF) this->parent_->write_setting(this->idx_, 0, value); }
+  ShellyBluTrv *parent_;
+  uint8_t idx_;
 };
 
 // ==================== ShellyBluTrvPairingButton ====================

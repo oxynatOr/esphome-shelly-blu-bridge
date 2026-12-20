@@ -4,6 +4,26 @@ Changelog
 All notable changes to this project. Format follows [Keep a Changelog](https://keepachangelog.com/);
 versions follow [semantic versioning](https://semver.org/).
 
+Unreleased
+----------
+
+### Added
+
+- TRV settings as optional YAML entities (Home Assistant "Configuration"), as in the web page of the BLU Gateway:
+  `min_target_temperature`, `max_target_temperature`, `temperature_offset`, `max_compensation`, `min_valve_position`,
+  `override_enable`, `default_override_temperature`, `default_override_duration`, `default_boost_duration`,
+  `display_brightness`, `display_flip`, `temperature_units`, `child_lock`, the flags `floor_heating`, `accel`,
+  `auto_calibrate`, `anticlog`, `power_save`, `silent_mode`, and `device_name`. The bridge reads them once after the
+  first status and again after every change; an entity shows what the TRV reports. `packages/trv.yaml` has them.
+  Not tried on a TRV yet: the names and ranges are from the Shelly documentation.
+- The TRV example is part of the default Docker compile check.
+
+### Not included
+
+- TRV schedules (`Trv.*ScheduleRule`): the documentation contradicts itself on the cron format (with or without
+  seconds), so they are left out for now.
+- TRV firmware update: there is no RPC for it, the Shelly apps do it over an encrypted OTA.
+
 0.2.0 - 2026-12-19
 ------------------
 

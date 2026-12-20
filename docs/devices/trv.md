@@ -11,6 +11,7 @@
 - Battery, valve position, and temperature sensors
 - What the TRV reports as wrong (not calibrated, back cover open, battery low, external temperature missing), as text
   and as a problem sensor; a button to start the calibration
+- The TRV's own settings as entities: display, temperature limits and offset, override and boost defaults, flags, child lock
 - The TRV's clock is set from the ESP (it starts at 00:00 after every restart, and its schedules need the time)
 - Passive BTHome broadcast reception (no connection needed for temp/battery updates)
 - One-button pairing from Home Assistant
@@ -47,8 +48,45 @@ Optional entities of `shelly_blu_trv:` (see `packages/trv.yaml` for all of them 
 | `calibrate_button` | starts the calibration (up to 10 s; the status is read again afterwards) |
 | `time_id` | a `time:` component (`packages/time.yaml`): the TRV's clock is set from it after the bridge started and then daily |
 | `time_sync_button` | sets the clock now (needs `time_id`) |
+| settings (see [Settings](#settings)) | numbers, switches, a select and a text for the TRV's own configuration |
 | `probe_encryption_button` | diagnostic, see below |
 | `passkey`, `set_passkey_button` | a PIN on the TRV (6 digits), see [Encryption](#encryption) |
+
+## Settings
+
+Optional entities, all in Home Assistant's "Configuration" category. The bridge connects once after the first status
+to read them (`Trv.GetConfig`, `Temperature.GetConfig`, `Sys.GetConfig`, only the ones an entity needs) and again after
+every change. An entity shows what the TRV reports, not what you asked for: a refused write leaves the old value.
+Names and ranges are from the [Shelly documentation](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/trv).
+
+| Key | Kind | Range | Written with |
+|-----|------|-------|--------------|
+| `min_target_temperature` | number °C | 4 – 29.5, step 0.5 | `Trv.SetConfig` |
+| `max_target_temperature` | number °C | 4.5 – 30, step 0.5 | `Trv.SetConfig` |
+| `temperature_offset` | number °C | -12.5 – 12.5, step 0.1 | `Temperature.SetConfig` |
+| `max_compensation` | number °C | 0 – 5, step 0.5 | `Trv.SetConfig` |
+| `min_valve_position` | number % | 0 – 99 | `Trv.SetConfig` |
+| `override_enable` | switch | | `Trv.SetConfig` |
+| `default_override_temperature` | number °C | 4 – 30, step 0.5 | `Trv.SetConfig` |
+| `default_override_duration` | number min | 1 – 1440 | `Trv.SetConfig` |
+| `default_boost_duration` | number min | 1 – 1440 | `Trv.SetConfig` |
+| `display_brightness` | number | 1 – 7 | `Sys.SetConfig` (`ui`) |
+| `display_flip` | switch | | `Sys.SetConfig` (`ui`) |
+| `temperature_units` | select | `C`, `F` | `Sys.SetConfig` (`ui`) |
+| `child_lock` | switch | | `Sys.SetConfig` (`ui`) |
+| `floor_heating`, `accel`, `auto_calibrate`, `anticlog`, `power_save`, `silent_mode` | switches | | `Trv.SetConfig` (`flags`) |
+| `device_name` | text | up to 32 characters | `Sys.SetConfig` (`device`) |
+
+Notes: the TRV counts durations in seconds; the entities use minutes. The documentation gives no range for the
+default override and boost durations: 1 – 1440 minutes and 4 – 30 °C for the override target are this component's
+limits. The TRV's "no limit" for the override duration (the largest 32-bit number) shows as unknown.
+`min_valve_position` and the flags can also be set by the C++ methods; the entities use the same RPC.
+
+**Status:** not tried on a TRV yet. If an entity stays unknown, the TRV's answer does not have that field in the form
+the documentation describes (a failed read logs `settings: ... failed`).
+
+**Left out:** schedules (`Trv.AddScheduleRule` and friends: the documentation contradicts itself on whether the cron
+timespec has a seconds field) and the firmware update (no RPC; the Shelly apps do it over an encrypted OTA).
 
 ## Encryption
 
@@ -105,8 +143,8 @@ The component reverse-engineers the Shelly BLU TRV's BLE protocol:
 | Calibrate | `calibrate_button` |
 | Set clock | `time_id`, `time_sync_button` |
 
-The C++ class also has methods for override, valve position, external temperature and the TRV's flags. They have
-no YAML option and are not tested on the device.
+The C++ class also has methods for override, valve position and external temperature. They have no YAML option and
+are not tested on the device. The TRV's flags and further configuration are the [Settings](#settings).
 
 ## Compatibility
 

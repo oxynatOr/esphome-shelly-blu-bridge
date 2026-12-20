@@ -28,7 +28,7 @@ for arg in "$@"; do
 done
 
 # Compiled by default: one classic ESP32 and one RISC-V target.
-DEFAULT_COMPILE="door_window c5_case"
+DEFAULT_COMPILE="door_window c5_case trv"
 # Examples that are only validated, never compiled (none at the moment; the TRV builds again).
 CONFIG_ONLY=${CONFIG_ONLY-}
 
