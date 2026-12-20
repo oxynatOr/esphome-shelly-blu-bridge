@@ -138,6 +138,22 @@ static void test_key_needs_encryption() {
   CHECK(bthome_is_trusted(sealed, true), "encrypted frame with a key");
 }
 
+// The raw object 0x54 carries its own length. Its bytes must never be read as measurements.
+static void test_raw_object() {
+  // Real TRV frame: pid 195, battery 100, target 22.5, current 23.4, four raw bytes
+  BtHomeData d = parse_plain("4400c3016445e10045ea00540409000400");
+  CHECK(d.valid && d.packet_id == 195, "packet id %u", d.packet_id);
+  CHECK(close_to(d.battery, 100), "battery %f", d.battery);
+  CHECK(close_to(d.target_temp, 22.5f) && close_to(d.current_temp, 23.4f), "temperatures");
+  // Raw bytes that look like a battery object (01 12 = 18 %), followed by a real object
+  d = parse_plain("44016454040900011245e100");
+  CHECK(close_to(d.battery, 100), "battery taken from raw bytes: %f", d.battery);
+  CHECK(close_to(d.temperature, 22.5f), "object after the raw one: %f", d.temperature);
+  // Length past the end of the frame
+  d = parse_plain("440164540901" "12");
+  CHECK(close_to(d.battery, 100), "battery after a truncated raw object: %f", d.battery);
+}
+
 int main() {
   std::printf("BtHomeParser host test (SBHT-203C)\n");
   test_packet_id_presence();
@@ -148,6 +164,7 @@ int main() {
   test_encrypted();
   test_key_needs_encryption();
   test_truncated_objects();
+  test_raw_object();
   std::printf("%s: %d checks, %d failures\n", g_failures == 0 ? "PASS" : "FAIL", g_checks, g_failures);
   return g_failures == 0 ? 0 : 1;
 }

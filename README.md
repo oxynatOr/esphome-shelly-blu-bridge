@@ -34,12 +34,12 @@ An **unofficial ESPHome component** that lets an ESP32 receive, pair with and co
 |---|---|:-:|---|---|
 | [Button1](docs/devices/button1.md) | SBBT-002C | ✅ | not needed | Press, double, triple, long; multiclick settings |
 | [Wall Switch 4](docs/devices/wall-switch-4.md) | SBBT-104CEU | ✅ | global button | 4 buttons, hold, secure mode |
-| [Door/Window](docs/devices/door-window.md) | SBDW-002C | 🟡 | global button | Contact, lux, tilt, battery; encrypted |
-| [H&T ZB](docs/devices/ht.md) | SBHT-203C | 🟡 | own button | Temperature, humidity, battery; key read-back |
-| [Button Tough 1](docs/devices/button1.md) | – | 🟡 | global button | Events, settings, provisioning |
-| [RC Button 4](docs/devices/rc-button-4.md) | SBBT-004CUS | 🟡 | global button | 4 buttons, secure mode |
-| [Remote Control ZB](docs/devices/remote-control-zb.md) | SBRC-005B | 🟡 | own button | Buttons, wheel, channel, magic wand; unencrypted |
-| [TRV](docs/devices/trv.md) | SBTR-001AEU | 🟡 | own button | Climate entity, boost, calibration, errors, clock sync |
+| [Door/Window](docs/devices/door-window.md) | SBDW-002C | ✅ | global button | Contact, lux, tilt, battery; encrypted |
+| [H&T ZB](docs/devices/ht.md) | SBHT-203C | ✅ | own button | Temperature, humidity, battery; key read-back |
+| [Button Tough 1](docs/devices/button1.md) | – | ✅ | global button | Events, settings, provisioning |
+| [RC Button 4](docs/devices/rc-button-4.md) | SBBT-004CUS | ✅ | global button | 4 buttons, secure mode |
+| [Remote Control ZB](docs/devices/remote-control-zb.md) | SBRC-005B | ✅ | own button | Buttons, wheel, channel, magic wand; unencrypted |
+| [TRV](docs/devices/trv.md) | SBTR-001AEU | ✅ | own button | Climate entity, boost, calibration, errors, clock sync; unencrypted |
 | [Gen3 devices](docs/rpc-wifi-setup.md) (Bulb Gen3) | – | ✅ | not needed | Generic BLE RPC and Wi-Fi setup |
 
 Click a device for its page: what you get, the YAML, tested firmware and known limits. The *global pair
@@ -62,8 +62,8 @@ cd esphome-shelly-blu-bridge
 in (Wi-Fi, API key, OTA key).
 
 **3. Pick an example and make it yours.** Copy a file from [`examples/`](examples/) (one per device, plus
-`multi_device.yaml`), set the `mac:` of your device and the board line (`esp32dev`, `esp32-c6-devkit`,
-`esp32-c5-devkitc1` or `esp32-c5-case`). This is the whole node for a Door/Window sensor:
+`multi_device.yaml`), set the `mac:` of your device and the board line (`esp32dev`, `esp32-c3-devkit`, `esp32-s3-devkit`,
+`esp32-c6-devkit`, `esp32-c5-devkitc1` or `esp32-c5-case`). This is the whole node for a Door/Window sensor:
 
 ```yaml
 substitutions:
@@ -98,7 +98,9 @@ pairing mode. Follow the prompts in the log; details in [Pairing](docs/pairing.m
 > [!TIP]
 > Shelly BLU devices encrypt their BTHome advertisements once set up, and Home Assistant's BTHome integration
 > then asks for the device's **bindkey**. The bridge reads it during pairing, keeps it in flash and prints it
-> to the log, ready to copy. See [Encryption](docs/encryption.md).
+> to the log, ready to copy. The [TRV](docs/devices/trv.md) (firmware v1.5.2) and the
+> [Remote Control ZB](docs/devices/remote-control-zb.md) have no bindkey and stay unencrypted,
+> apparently a limitation of their firmware. See [Encryption](docs/encryption.md).
 
 ### More devices
 
@@ -125,7 +127,7 @@ received. Prefer to write the blocks yourself? Each device page shows them in fu
 
 | Folder | What it is |
 |---|---|
-| `boards/` | The hardware: `esp32dev`, `esp32-c6-devkit`, `esp32-c5-devkitc1`, `esp32-c5-case` |
+| `boards/` | The hardware: `esp32dev`, `esp32-c3-devkit`, `esp32-s3-devkit`, `esp32-c6-devkit`, `esp32-c5-devkitc1`, `esp32-c5-case` |
 | `packages/base.yaml` | Logging, API, OTA, Wi-Fi and the NimBLE settings |
 | `packages/bridge.yaml` | The bridge itself, with one pair button for every device (always required) |
 | `packages/<device>.yaml` | One file per device type; include it once per physical device |
@@ -179,10 +181,10 @@ runs the NimBLE stack, so it needs a Bluetooth LE chip with ESP-IDF support; any
 |---|---|:-:|---|
 | ESP32-C5 DevKit | `esp32-c5-devkitc1` | config only | ✅ Tested |
 | ESP32-C5 case (LEDs, buttons) | `esp32-c5-case` | ✅ | ✅ Tested |
-| ESP32-C6 DevKit | `esp32-c6-devkit` | – | Should work (~5 €), untested on hardware |
-| ESP32 (original) | `esp32dev` | ✅ | Should work, untested on hardware |
-| ESP32-S3 | – | – | Should work, untested, no board file yet |
-| ESP32-C3 | – | – | Should work, untested, no board file yet |
+| ESP32-C6 DevKit | `esp32-c6-devkit` | – | ✅ Tested with an ESP32-C6 Zero: pairing, key read-back, device info |
+| ESP32 (original) | `esp32dev` | ✅ | ✅ Tested: pairing, key read-back, device info |
+| ESP32-S3 DevKit | `esp32-s3-devkit` | – | ✅ Tested: pairing, key read-back, device info |
+| ESP32-C3 DevKit | `esp32-c3-devkit` | – | ✅ Tested: pairing, key read-back, device info |
 
 > [!NOTE]
 > *In CI* means the example is compiled (✅) or only checked with `esphome config`. A bridge node cannot also be a
@@ -192,7 +194,7 @@ Shelly firmware that has been tested; other versions should work, but GATT handl
 
 | Device | Firmware | Status |
 |---|---|---|
-| TRV (SBTR-001AEU) | v1.5.2 | 🟡 pairing, status and the commands of the climate entity and buttons verified |
+| TRV (SBTR-001AEU) | v1.5.2 | ✅ pairing, status, values and the commands of the climate entity and buttons |
 | Button1 (SBBT-002C) | v1.0.23 | ✅ fully tested |
 
 ## Contributing

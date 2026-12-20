@@ -428,6 +428,7 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   // Called by the reminder interval and when the action arrives.
   void action_done_(const char *what);
   void cancel_action_reminder_();
+  void arm_action_reminder_();
 
   // Terminal paths. Each cancels every timer, clears every waiting flag, resets the phase
   // and emits exactly one verdict, so "did it stop?" is never a guess.

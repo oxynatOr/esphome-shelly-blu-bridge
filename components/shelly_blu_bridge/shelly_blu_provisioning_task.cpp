@@ -430,6 +430,9 @@ void ProvisioningTask::on_disconnected(ShellyBluTaskHost &host, bool expected) {
 
   } else if (this->phase_ == ProvPhase::READ_KEY) {
     ESP_LOGD(TAG, "prov: write_passkey: done reconnect_expected=true settle_ms=%u", (unsigned) PROV_KEY_SETTLE_MS);
+    // The device restarts to apply the passkey. Nothing happens for a while, which looks like a hang.
+    ESP_LOGI(TAG, "prov: the device restarts now, the key is read in %u s (a press is asked for then)",
+             (unsigned) (PROV_KEY_SETTLE_MS / 1000));
     this->host_.publish_status("Waiting for reboot");
   }
 }

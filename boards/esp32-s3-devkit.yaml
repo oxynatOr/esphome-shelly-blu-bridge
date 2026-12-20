@@ -1,0 +1,3 @@
+# ESP32-S3 DevKit (ESP32-S3-DevKitC-1 or compatible). Tried with an H&T ZB (pairing, key read-back); the ESP32-C5 boards are the ones all devices were tested on.
+esp32:
+  board: esp32-s3-devkitc-1

@@ -8,8 +8,7 @@
 #         name: Living Room TRV       # name of the device in Home Assistant
 #         mac: "AA:BB:CC:00:00:04"
 #
-# Pairing: factory-reset the TRV (remove the batteries, wait 10 s, reinsert) and press
-# "Start Pairing" of that device in Home Assistant.
+# Pairing: press "Start Pairing" of that device in Home Assistant, then press the TRV's button once (pairing mode).
 #
 # The TRV's clock starts at 00:00 after every restart and its schedules need the time: `time_id: sntp_time` below
 # sets it from the ESP (packages/time.yaml). If your time component has another id, change it here; drop the line
@@ -66,6 +65,13 @@ shelly_blu_trv:
     time_sync_button:
       name: "Set Clock"
       device_id: ${slug}_device
+
+    # Sets a PIN on the TRV: writes `passkey` (6 digits, keep it in secrets.yaml). Pairing then needs it; only a factory
+    # reset of the TRV (hold its button for over 30 s) removes it. It does not encrypt the advertisements.
+    # passkey: !secret trv_passkey
+    # set_passkey_button:
+    #   name: "Set Passkey"
+    #   device_id: ${slug}_device
 
     # Diagnostic: asks whether the TRV has the encryption key characteristic of the other BLU devices (see
     # docs/devices/trv.md). Switch it on for a test, the answer is in the log.

@@ -356,6 +356,78 @@ void ShellyBluTrv::probe_encryption() {
   });
 }
 
+// ==================== Passkey (PIN) ====================
+
+void ShellyBluTrv::write_passkey() {
+  if (!this->is_paired_) {
+    ESP_LOGW(TAG, "passkey: pair the TRV first, the passkey can only be written on a bonded link");
+    return;
+  }
+  if (this->passkey_ == 0) {
+    ESP_LOGW(TAG, "passkey: no passkey in the YAML");
+    return;
+  }
+  this->write_passkey_(false);
+}
+
+// Reads the key characteristic; writes the passkey if there is no key yet. Only the key's length is ever logged.
+void ShellyBluTrv::write_passkey_(bool verify_only) {
+  this->queue_action_([this, verify_only]() {
+    this->bridge_->gatt_read_char(UUID_ENC_KEY_LE, [this, verify_only](bool ok, const uint8_t *data, uint16_t len) {
+      // From the NimBLE task: the rest runs in the main loop.
+      bool has_key = false;
+      for (uint16_t i = 0; ok && data != nullptr && len == 16 && i < len; i++)
+        has_key = has_key || data[i] != 0;
+      this->defer([this, verify_only, ok, len, has_key]() {
+        if (!ok) {
+          ESP_LOGW(TAG, "passkey: the key characteristic could not be read, nothing written");
+        } else if (has_key) {
+          ESP_LOGI(TAG, "passkey: the TRV has a 16-byte key: encryption is on%s",
+                   verify_only ? "" : " already, nothing written");
+        } else if (verify_only) {
+          ESP_LOGI(TAG, "passkey: no encryption key (%u byte(s)): the advertisements stay unencrypted", (unsigned) len);
+          this->check_passkey_stored_();  // goes on with the queue itself
+          return;
+        } else {
+          const uint32_t key = this->passkey_;
+          const uint8_t value[4] = {(uint8_t) key, (uint8_t) (key >> 8), (uint8_t) (key >> 16), (uint8_t) (key >> 24)};
+          ESP_LOGI(TAG, "passkey: writing the passkey to the TRV, checking for the key in 10 s");
+          // Scheduled before the write: the TRV may restart on it, and then no answer comes.
+          this->set_timeout("trv_passkey_verify", 10000, [this]() { this->write_passkey_(true); });
+          this->bridge_->gatt_write_char(UUID_PASSKEY_LE, value, sizeof(value), [this](bool written) {
+            this->defer([this, written]() {
+              ESP_LOGI(TAG, "passkey: write %s", written ? "acknowledged" : "not acknowledged");
+              this->process_queue_();
+            });
+          });
+          return;
+        }
+        this->process_queue_();
+      });
+    });
+  });
+}
+
+// Whether the TRV kept what was written. Only the outcome of the comparison is logged, never a value.
+void ShellyBluTrv::check_passkey_stored_() {
+  this->bridge_->gatt_read_char(UUID_PASSKEY_LE, [this](bool ok, const uint8_t *data, uint16_t len) {
+    uint32_t stored = 0;
+    for (uint16_t i = 0; ok && data != nullptr && i < len && i < 4; i++)
+      stored |= (uint32_t) data[i] << (8 * i);
+    const bool same = ok && len == 4 && stored == this->passkey_;
+    const bool zero = stored == 0;
+    this->defer([this, ok, len, same, zero]() {
+      if (!ok) {
+        ESP_LOGI(TAG, "passkey: the passkey characteristic cannot be read back");
+      } else {
+        ESP_LOGI(TAG, "passkey: read back %u byte(s): %s", (unsigned) len,
+                 same ? "the passkey of the YAML" : zero ? "zero, the TRV did not keep it" : "a different value");
+      }
+      this->process_queue_();
+    });
+  });
+}
+
 void ShellyBluTrv::request_status_update() {
   this->maybe_sync_time_();
   this->queue_command_("Shelly.GetStatus", "",

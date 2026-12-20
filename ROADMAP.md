@@ -7,13 +7,13 @@ Shelly BLU Bridge is a hobby project; this list shows direction, not promises or
 | Device | Model | Status |
 |---|---|---|
 | Door/Window | SBDW-002C | Passive BTHome (encrypted), pairing and key read-back |
-| H&T ZB | SBHT-203C | Passive BTHome, provisioning, key read-back and offsets on hardware; encrypted reception not confirmed yet |
+| H&T ZB | SBHT-203C | Passive BTHome (encrypted), provisioning, key read-back and offsets, confirmed on hardware |
 | Button1 | SBBT-002C | Events and settings |
 | Button Tough 1 | | Events, settings, provisioning |
 | RC Button 4 | SBBT-004CUS | Events, secure mode, provisioning |
 | Wall Switch 4 | SBBT-104CEU | Events, secure mode, provisioning, confirmed on hardware |
 | Remote Control ZB | SBRC-005B | Buttons and wheel; Just-Works bond, no encrypted advertisements |
-| TRV | SBTR-001AEU | Pairing, status, target, boost, on/off, calibration, errors and clock on hardware (2026.11, firmware v1.5.2); schedules to follow |
+| TRV | SBTR-001AEU | Pairing, status, target, boost, on/off, calibration, errors and clock on hardware (firmware v1.5.2); advertisements unencrypted; schedules to follow |
 
 ## Next
 

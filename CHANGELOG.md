@@ -4,8 +4,17 @@ Changelog
 All notable changes to this project. Format follows [Keep a Changelog](https://keepachangelog.com/);
 versions follow [semantic versioning](https://semver.org/).
 
-Unreleased
-----------
+0.2.0 - 2026-12-19
+------------------
+
+Needs ESPHome 2026.11.3 or newer. All supported device models were tested on an ESP32-C5 for this release.
+
+### Added
+
+- Board files `esp32-c3-devkit` and `esp32-s3-devkit`. The ESP32, ESP32-S3, ESP32-C3 and ESP32-C6 were tried with an
+  H&T ZB (pairing, key read-back, device info); the ESP32-C5 remains the board all devices were tested on.
+- TRV: `passkey` and `set_passkey_button` set a PIN on the TRV, which a new pairing then asks for. It does not
+  encrypt the advertisements: with firmware v1.5.2 they stay unencrypted.
 
 ### Changed
 
@@ -23,6 +32,9 @@ Unreleased
   rotation no longer keeps asking for a press while it rotates the key.
 - The 200 ms pause after the notification subscription no longer blocks the NimBLE host task.
 - No uninitialised connection data is read when a GAP event arrives for a connection that is already gone.
+- The BTHome raw object (`0x54`, sent by the TRV) is skipped by its length. Its bytes were read as measurements
+  and could show a wrong battery value.
+- No deprecation warning for the entity name with ESPHome 2026.11 and newer.
 
 0.1.0 - 2026-12-10
 ------------------
