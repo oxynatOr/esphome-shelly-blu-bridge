@@ -74,8 +74,7 @@ For BLU devices in general, Shelly documents
 [common features](https://shelly-api-docs.shelly.cloud/docs-ble/common/)) that writing a 6-digit passkey switches
 encryption on. On the TRV the write is acknowledged and reads back, and a new pairing then asks for the PIN, but the
 key characteristic stays at `00` and the advertisements stay unencrypted. Tried: the first write, the same value again,
-after a restart of the TRV (batteries), after a pairing with the PIN, a changed passkey with a short press of the
-TRV's button after the write, and a first write right after a factory reset. A later firmware may differ.
+after a restart of the TRV (batteries), after a pairing with the PIN, and a first write right after a factory reset. A later firmware may differ.
 A [forum thread](https://shelly-forum.com/thread/28643-trv-verschluesseln/) (February 2025, unanswered) lists a TRV with
 firmware v1.1.3 that had the key characteristic but no passkey characteristic.
 
