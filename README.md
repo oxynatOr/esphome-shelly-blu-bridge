@@ -1,6 +1,6 @@
 <div align="center">
 
-<h1><img src="docs/img/banner.webp" alt="Shelly BLU Bridge, unofficial ESPHome component: pair, encrypt, connect" width="830"></h1>
+<h1><img src="docs/img/banner.webp" alt="BLU Bridge for ESPHome: community-built integration for Shelly BLU devices (unofficial, not affiliated with Shelly)" width="830"></h1>
 
 **Shelly BLU devices in Home Assistant with one ESP32. No gateway, no cloud.**
 
