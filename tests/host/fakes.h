@@ -160,11 +160,24 @@ class FakeHost : public ShellyBluTaskHost, public ProvisioningHost {
     timers_.set(name, ms, std::move(fn));
   }
   void task_cancel_timeout(const char *name) override { timers_.cancel(name); }
+  // Held back until the test calls run_deferred(), which stands for the next loop().
+  void task_defer(std::function<void()> &&fn) override { deferred.push_back(std::move(fn)); }
+  std::vector<std::function<void()>> deferred;
+  void run_deferred() {
+    std::vector<std::function<void()>> todo;
+    todo.swap(deferred);
+    for (auto &fn : todo)
+      fn();
+  }
   void task_done(ShellyBluTask *, bool) override {}
   bool task_active(const ShellyBluTask *) const override { return true; }
   bool task_requires_encryption() const override { return false; }
-  void task_settings_changed() override {}
-  void task_finish(ShellyBluTask *, const char *) override {}
+  int settings_changed{0};
+  void task_settings_changed() override { settings_changed++; }
+  std::vector<std::string> finished;
+  void task_finish(ShellyBluTask *task, const char *result) override {
+    finished.push_back(std::string(task->name()) + ":" + result);
+  }
 
   // --- ProvisioningHost ---
   const ProvisioningProfile &profile() const override { return profile_data; }
@@ -175,6 +188,14 @@ class FakeHost : public ShellyBluTaskHost, public ProvisioningHost {
   uint32_t passkey() const override { return passkey_value; }
   uint32_t ble_passkey() const override { return ble_passkey_value; }
   void store_key(const uint8_t *key16) override { stored_key.assign(key16, key16 + 16); }
+  // true: this model carries the run on after the key read, as the Button Tough 1 does with key rotation.
+  bool takes_over_after_key{false};
+  std::vector<uint8_t> handed_over_key;
+  bool continue_after_key(const uint8_t *key16) override {
+    if (takes_over_after_key)
+      handed_over_key.assign(key16, key16 + 16);
+    return takes_over_after_key;
+  }
   void remember_passkey(uint32_t p) override { remembered = p; }
   void announce_step(uint8_t step, const char *detail) override {
     said.push_back("step:" + std::to_string(step) + (detail != nullptr ? std::string(":") + detail : ""));

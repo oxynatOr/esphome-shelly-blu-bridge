@@ -10,6 +10,12 @@ namespace shelly_blu_bridge {
 inline constexpr uint32_t IDLE_DISCONNECT_MS = 15000;
 inline constexpr uint32_t RPC_TIMEOUT_MS = 15000;
 inline constexpr uint32_t CONNECT_TIMEOUT_MS = 60000;
+// How long a disconnect may take before the bridge looks after it. The controller ends a link at the latest with the
+// supervision timeout (5 s), so past this something went wrong.
+inline constexpr uint32_t DISCONNECT_TIMEOUT_MS = 10000;
+// How long the state may claim a link that does not exist before it is reset. Longer than the disconnect handler
+// needs, which clears the handle first and settles the state last.
+inline constexpr uint32_t LINK_MISSING_GRACE_MS = 2000;
 // Whole generic RPC job (connect + discover + call), counted from the moment it starts.
 inline constexpr uint32_t RPC_JOB_TIMEOUT_MS = 40000;
 // How often RX_CTL is read while waiting for the response on a polling device.

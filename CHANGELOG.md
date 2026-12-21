@@ -4,6 +4,21 @@ Changelog
 All notable changes to this project. Format follows [Keep a Changelog](https://keepachangelog.com/);
 versions follow [semantic versioning](https://semver.org/).
 
+Unreleased
+----------
+
+### Fixed
+
+- `on_pairing_success` / `on_pairing_failed`, the entities of the device info, multiclick, buzzer, beacon and BTHome
+  sample, and the writes to flash after pairing now always run in the main loop. They ran in the Bluetooth task, where
+  an automation that switched a light could crash the node.
+- The bridge no longer stops connecting and scanning until a restart when a device drops the link at the moment the
+  bridge does. A disconnect that never completes is noticed after 10 s and cleared up.
+- Button Tough 1 with `dynamic_key_rotation`: the bridge remembers the PIN the rotation wrote last, not the one from
+  the YAML, so the button can be paired again when the bond is lost. A button rotated with an earlier version needs
+  a factory reset for that, once.
+- Button Tough 1: an all-zero key (encryption not active yet) is read again instead of being stored as the key.
+
 0.2.0 - 2026-12-19
 ------------------
 

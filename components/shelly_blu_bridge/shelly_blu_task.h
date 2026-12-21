@@ -28,6 +28,9 @@ class ShellyBluTaskHost {
   // what it set.
   virtual void task_set_timeout(const char *name, uint32_t ms, std::function<void()> &&fn) = 0;
   virtual void task_cancel_timeout(const char *name) = 0;
+  // Runs `fn` in loop(). A task is called from the NimBLE task as well (every GATT callback, most connects and
+  // disconnects), and publishing an entity is only allowed in loop(): publish through this, never directly.
+  virtual void task_defer(std::function<void()> &&fn) = 0;
   // Ends `task` without a word. Always the last thing a task does for itself: the device is free for
   // the next one.
   virtual void task_done(ShellyBluTask *task, bool ok) = 0;
@@ -35,7 +38,7 @@ class ShellyBluTaskHost {
   virtual bool task_active(const ShellyBluTask *task) const = 0;
   // True when the device only wants the device info read on an encrypted link (a model decides).
   virtual bool task_requires_encryption() const = 0;
-  // A setting the device caches (buzzer or beacon state) changed: persist it.
+  // A setting the device caches (buzzer or beacon state) changed: persist it. Safe from any thread.
   virtual void task_settings_changed() = 0;
   // Ends `task` and has the device announce the result to the user (the "done" line and the status
   // sensor going back to idle).

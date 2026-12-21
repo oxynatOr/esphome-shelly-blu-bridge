@@ -9,6 +9,14 @@ namespace shelly_blu_bridge {
 
 static const char *const TAG = "shelly_blu_btn";
 
+bool is_zero_key(const uint8_t *key16) {
+  for (uint8_t i = 0; i < 16; i++) {
+    if (key16[i] != 0)
+      return false;
+  }
+  return true;
+}
+
 const char *prov_phase_to_str(uint8_t phase) {
   switch (phase) {
     case 0:  return "idle";
@@ -324,18 +332,12 @@ void ProvisioningTask::on_connected(ShellyBluTaskHost &host) {
         this->th_.link().disconnect();
         return;
       }
-      bool all_zero = true;
-      for (uint16_t i = 0; i < 16; i++) {
-        if (data[i] != 0) {
-          all_zero = false;
-          break;
-        }
-      }
+      const bool all_zero = is_zero_key(data);
       if (all_zero && !this->host_.profile().supports_encrypted_bthome) {
         // Not a failure and nothing to wait for: this model never encrypts its advertisements, not even after the
         // official app has provisioned it (SBRC-005B, proven in a capture). The bond and the passkey are done.
         ESP_LOGI(TAG, "prov: read_key: all zero, this model sends no encrypted advertisements: done without a key");
-        this->finish_(false);
+        this->finish_(false, this->host_.passkey());
         this->th_.link().disconnect();
         return;
       }
@@ -359,6 +361,8 @@ void ProvisioningTask::on_connected(ShellyBluTaskHost &host) {
         this->th_.link().disconnect();
         return;
       }
+      if (this->host_.continue_after_key(data))
+        return;
       this->host_.store_key(data);
       this->finish();
       this->th_.link().disconnect();
@@ -509,12 +513,10 @@ void ProvisioningTask::abort(const char *reason, const char *hint) {
   this->host_.notify_pairing_finished(false);
 }
 
-void ProvisioningTask::finish() { this->finish_(true); }
-
-void ProvisioningTask::finish_(bool has_key) {
+void ProvisioningTask::finish_(bool has_key, uint32_t passkey) {
   // From here on the device expects the passkey we just wrote, not its factory PIN. Keeping
   // it means the next bond works without the user copying it into ble_passkey by hand.
-  this->host_.remember_passkey(this->host_.passkey());
+  this->host_.remember_passkey(passkey);
   this->cancel_all_timers();
   this->waiting_for_press_ = false;
   this->waiting_for_pairing_mode_ = false;

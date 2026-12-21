@@ -110,6 +110,45 @@ static void test_default_run() {
   CHECK(r.timers.size() == 0, "no timer outlives the run (%u left)", (unsigned) r.timers.size());
 }
 
+// Button Tough 1 with key rotation: the run stops being the task's after the first real key, and ends with the passkey
+// the model wrote last, not with the configured one.
+static void test_model_takes_over_after_key() {
+  Rig r;
+  r.host.takes_over_after_key = true;
+  bond_and_write(r);
+  r.task.on_connected(r.host);
+  r.link.finish_write(true);
+  r.timers.advance(PROV_KEY_SETTLE_MS);
+  r.task.on_connected(r.host);
+  const int disconnects = r.link.count("disconnect");
+  r.link.finish_read(true, ZERO_KEY);
+  CHECK(r.host.handed_over_key.empty() && r.host.stored_key.empty(), "a zero key is neither handed over nor stored");
+  CHECK(r.timers.has("prov_read_key_retry"), "it is read again instead");
+  CHECK(r.link.count("disconnect") == disconnects + 1, "the retry needs a fresh connection");
+
+  r.timers.advance(PROV_KEY_RETRY_MS);
+  r.task.on_connected(r.host);
+  r.link.finish_read(true, real_key());
+  CHECK(r.host.handed_over_key == real_key(), "the real key goes to the model");
+  CHECK(r.host.pairing_finished_calls == 0 && r.host.remembered == 0, "the run is not over");
+  CHECK(r.link.count("disconnect") == disconnects + 1, "the model keeps the link for its next step");
+
+  r.task.set_phase(ProvPhase::READ_KEY_FINAL);
+  r.task.finish(654321);
+  CHECK(r.host.remembered == 654321, "remembers the passkey the device has now: %u", (unsigned) r.host.remembered);
+  CHECK(r.task.phase() == ProvPhase::NONE && r.host.pairing_finished_calls == 1 && r.host.last_success, "done");
+}
+
+static void test_is_zero_key() {
+  std::vector<uint8_t> k(16, 0);
+  CHECK(is_zero_key(k.data()), "all zero");
+  k[15] = 1;
+  CHECK(!is_zero_key(k.data()), "the last byte counts");
+  k[15] = 0;
+  k[0] = 1;
+  CHECK(!is_zero_key(k.data()), "the first byte counts");
+}
+
 static void test_start_twice() {
   Rig r;
   r.task.start();
@@ -514,6 +553,8 @@ static void test_gate_status_19_and_disconnect() {
 
 int main() {
   test_default_run();
+  test_model_takes_over_after_key();
+  test_is_zero_key();
   test_start_twice();
   test_key_stays_zero();
   test_zero_key_on_model_without_encryption();
