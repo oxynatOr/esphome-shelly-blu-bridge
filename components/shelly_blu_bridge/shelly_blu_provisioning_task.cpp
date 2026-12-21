@@ -349,10 +349,8 @@ void ProvisioningTask::on_connected(ShellyBluTaskHost &host) {
                    "retry_in_s=%u attempt=%u/%u",
                    (unsigned) (PROV_KEY_RETRY_MS / 1000), this->read_key_attempts_, PROV_KEY_MAX_ATTEMPTS);
         } else {
-          ESP_LOGW(TAG,
-                   "prov: read_key: still zero after %u attempts passkey=%u "
-                   "ble_passkey=%u",
-                   this->read_key_attempts_, (unsigned) this->host_.passkey(), (unsigned) this->host_.ble_passkey());
+          ESP_LOGW(TAG, "prov: read_key: still zero after %u attempts passkey_equals_ble_passkey=%s",
+                   this->read_key_attempts_, this->host_.passkey() == this->host_.ble_passkey() ? "yes" : "no");
           // The passkey write was acknowledged but the device stayed unencrypted. By far
           // the most common cause is writing back the PIN the device already uses.
           this->abort("the device is still unencrypted — the passkey write changed nothing",

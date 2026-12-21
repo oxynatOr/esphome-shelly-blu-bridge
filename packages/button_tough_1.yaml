@@ -14,8 +14,8 @@
 # Provisioning:
 #   1. Hold the device button for more than 10 s to enter pairing mode (a melody plays).
 #   2. Press "Start Provisioning" in Home Assistant.
-#   3. Wait for all phases to finish and copy the encryption_key from the log.
-#   4. Put the key below as `encryption_key` and comment `provisioning_button` out.
+#   3. Wait for all phases to finish; the key is stored in flash, nothing has to be copied.
+#   4. To see the key (for Home Assistant or as a backup), switch `bindkey_log_button` on below and press it.
 # All setting changes (multiclick, buzzer, beacon) need: press the config button in Home
 # Assistant, then press the physical button within 10 s. Locate and time sync do not.
 

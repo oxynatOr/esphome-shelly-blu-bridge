@@ -69,8 +69,7 @@ void ShellyBluButtonTough::start_provisioning() {
   key_rotation_passkey_1_ = 0;
   key_rotation_passkey_2_ = 0;
   dynamic_passkey_retry_count_ = 0;
-  ESP_LOGD(TAG, "prov: strategy=just_works_first fallback_configured=%06u fallback_legacy=%06u",
-           (unsigned) this->get_passkey_(), (unsigned) mitm_legacy_passkey_);
+  ESP_LOGD(TAG, "prov: strategy=just_works_first fallback=configured_passkey,legacy_passkey");
   ShellyBluButton::start_provisioning();
 }
 
@@ -223,8 +222,7 @@ void ShellyBluButtonTough::on_disconnected() {
   if (get_prov_phase_() == ProvPhase::BOND && pair_attempt_ == PairAttempt::JUST_WORKS) {
     pair_attempt_ = PairAttempt::MITM_CONFIGURED;
     expected_disconnect_cause_ = ExpectedDisconnectCause::BOND_ATTEMPT;
-    ESP_LOGW(TAG, "prov: just works refused, retrying with configured passkey %06u",
-                  (unsigned) this->get_passkey_());
+    ESP_LOGW(TAG, "prov: just works refused, retrying with the configured passkey");
     this->get_bridge()->delete_bond(this->get_mac());
     schedule_pair_fallback_retry_("MITM");
     return;
@@ -233,8 +231,7 @@ void ShellyBluButtonTough::on_disconnected() {
   if (get_prov_phase_() == ProvPhase::BOND && pair_attempt_ == PairAttempt::MITM_CONFIGURED) {
     pair_attempt_ = PairAttempt::MITM_LEGACY;
     expected_disconnect_cause_ = ExpectedDisconnectCause::BOND_ATTEMPT;
-    ESP_LOGW(TAG, "prov: configured passkey refused, retrying with legacy passkey %06u",
-                  (unsigned) mitm_legacy_passkey_);
+    ESP_LOGW(TAG, "prov: configured passkey refused, retrying with the legacy passkey");
     this->get_bridge()->delete_bond(this->get_mac());
     schedule_pair_fallback_retry_("legacy MITM");
     return;
@@ -284,8 +281,7 @@ void ShellyBluButtonTough::write_dynamic_passkey_(uint32_t passkey) {
 
   this->get_bridge()->gatt_write_char(UUID_PASSKEY_LE, data, 4, [this, passkey](bool ok) {
     if (ok) {
-      ESP_LOGD(TAG, "prov: dynamic passkey %06u written, expecting a status 19 disconnect",
-               (unsigned) passkey);
+      ESP_LOGD(TAG, "prov: dynamic passkey written, expecting a status 19 disconnect");
       dynamic_passkey_retry_count_ = 0;
       // At once, not only at the end of the run: if the run stops here, the device already has this passkey, and
       // without it a lost bond could only be repaired with a factory reset.

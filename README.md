@@ -20,7 +20,7 @@ An **unofficial ESPHome component** that lets an ESP32 receive, pair with and co
 
 | 🔒 Encrypted | 🎛️ Configurable | 📦 Plug and play |
 |---|---|---|
-| Pairing reads the device's bindkey and prints it for Home Assistant | Change device settings from Home Assistant, even on the TRV | One package per device: copy an example, set the MAC |
+| Pairing reads the device's bindkey; a button shows it for Home Assistant | Change device settings from Home Assistant, even on the TRV | One package per device: copy an example, set the MAC |
 
 > **Not affiliated with Shelly.** Independent, community-made open-source project; "Shelly" and
 > "Shelly BLU" are trademarks of their owners, used only to name compatible devices. See the
@@ -98,7 +98,7 @@ pairing mode. Follow the prompts in the log; details in [Pairing](docs/pairing.m
 > [!TIP]
 > Shelly BLU devices encrypt their BTHome advertisements once set up, and Home Assistant's BTHome integration
 > then asks for the device's **bindkey**. The bridge reads it during pairing, keeps it in flash and prints it
-> to the log, ready to copy. The [TRV](docs/devices/trv.md) (firmware v1.5.2) and the
+> to the log when you press its [bindkey button](docs/encryption.md#showing-the-key). The [TRV](docs/devices/trv.md) (firmware v1.5.2) and the
 > [Remote Control ZB](docs/devices/remote-control-zb.md) have no bindkey and stay unencrypted,
 > apparently a limitation of their firmware. See [Encryption](docs/encryption.md).
 

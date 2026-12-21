@@ -111,7 +111,7 @@ class ProvisioningHost {
   virtual uint32_t last_adv_seen_ms() const = 0;
   virtual uint8_t addr_type() const = 0;
 
-  // The new passkey written to the device, and the PIN used for bonding (only for the log).
+  // The new passkey written to the device, and the PIN used for bonding (only compared, never logged above VERBOSE).
   virtual uint32_t passkey() const = 0;
   virtual uint32_t ble_passkey() const = 0;
   // The key read from the device: stored in memory and in flash, and used from now on.

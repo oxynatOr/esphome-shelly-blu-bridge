@@ -7,6 +7,11 @@ versions follow [semantic versioning](https://semver.org/).
 Unreleased
 ----------
 
+### Changed
+
+- Pairing no longer prints the bindkey. It is stored in flash as before; to see it, for Home Assistant or as a backup,
+  add `bindkey_log_button` to the device and press it.
+
 ### Fixed
 
 - `on_pairing_success` / `on_pairing_failed`, the entities of the device info, multiclick, buzzer, beacon and BTHome
@@ -18,6 +23,8 @@ Unreleased
   the YAML, so the button can be paired again when the bond is lost. A button rotated with an earlier version needs
   a factory reset for that, once.
 - Button Tough 1: an all-zero key (encryption not active yet) is read again instead of being stored as the key.
+- Security: no passkey is logged above VERBOSE any more. The Door/Window, the H&T and the Button Tough 1 (also its
+  rotated ones), and a failed key read on every model, still wrote them at DEBUG or WARN.
 
 0.2.0 - 2026-12-19
 ------------------
