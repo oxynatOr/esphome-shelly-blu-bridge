@@ -19,6 +19,11 @@ Unreleased
   offset. The rest follows the Shelly documentation and is not tried.
 - The TRV example is part of the default Docker compile check.
 
+### Changed
+
+- The log no longer shows the beginning of an RPC answer that contains the device's location (coordinates), only its
+  length.
+
 ### Not included
 
 - TRV schedules (`Trv.*ScheduleRule`): the documentation contradicts itself on the cron format (with or without
