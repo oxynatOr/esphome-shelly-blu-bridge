@@ -43,6 +43,14 @@ void ShellyBluTrv::loop() {
   // Periodic status poll, more often while the TRV reports an error (the errors are only in the status)
   const uint32_t interval =
       trv_poll_interval_ms(this->errors_.any(), this->status_interval_ms_, this->problem_status_interval_ms_);
+  // The settings entities need their values once: read them after the first status, again every 5 min if that failed.
+  if (this->initial_status_done_ && !this->settings_read_ && !this->connection_active_ && this->has_settings_() &&
+      this->command_queue_.empty() && (!this->settings_try_made_ || now - this->last_settings_try_ms_ > 300000)) {
+    this->settings_try_made_ = true;
+    this->last_settings_try_ms_ = now;
+    this->queue_action_([this]() { this->read_settings_step_(0); });
+  }
+
   if (!this->connection_active_ && (!this->initial_status_done_ || now - this->last_status_poll_ > interval)) {
     if (this->command_queue_.empty()) { // don't double-queue
       this->request_status_update();
@@ -244,6 +252,83 @@ void ShellyBluTrv::set_min_valve_position(uint8_t percent) {
     else
       this->disconnect_if_idle_();
   });
+}
+
+// ==================== Settings ====================
+
+bool ShellyBluTrv::has_settings_() const {
+  for (const auto &s : this->settings_)
+    if (s.num != nullptr || s.sw != nullptr || s.sel != nullptr || s.txt != nullptr)
+      return true;
+  return false;
+}
+
+void ShellyBluTrv::write_setting(uint8_t idx, double value, const std::string &text) {
+  if (idx >= SETTING_COUNT) return;
+  const SettingDef &def = SETTINGS[idx];
+  ESP_LOGI(TAG, "setting: writing %s", def.conf);
+  this->queue_command_(setting_write_method(def), setting_params(def, value, text),
+                       [this, idx](bool ok, const std::string &json) {
+                         if (ok) {
+                           ESP_LOGI(TAG, "setting: %s written, reading the settings back", SETTINGS[idx].conf);
+                           this->read_settings_step_(0);  // ends with the disconnect
+                         } else {
+                           ESP_LOGW(TAG, "setting: the TRV refused %s", SETTINGS[idx].conf);
+                           this->disconnect_if_idle_();
+                         }
+                       });
+}
+
+// Whether any entity lives in the part of the config that the read step asks for.
+bool ShellyBluTrv::settings_step_used_(uint8_t step) const {
+  for (uint8_t i = 0; i < SETTING_COUNT; i++) {
+    const auto &s = this->settings_[i];
+    if ((s.num != nullptr || s.sw != nullptr || s.sel != nullptr || s.txt != nullptr) &&
+        setting_read_step(SETTINGS[i]) == step)
+      return true;
+  }
+  return false;
+}
+
+// Trv.GetConfig, Temperature.GetConfig and Sys.GetConfig one after the other on the open connection (only those that an
+// entity needs). Like refresh_remote_state_(), the chain disconnects once at its end.
+void ShellyBluTrv::read_settings_step_(uint8_t step) {
+  while (step < 3 && !this->settings_step_used_(step))
+    step++;
+  if (step >= 3) {
+    this->finish_refresh_();
+    return;
+  }
+  this->refreshing_ = true;
+  this->bridge_->send_rpc(setting_read_method(step), "{\"id\":0}", [this, step](bool ok, const std::string &json) {
+    if (!ok) {
+      ESP_LOGW(TAG, "settings: %s failed", setting_read_method(step));
+      this->finish_refresh_();
+      return;
+    }
+    this->settings_read_ = true;
+    this->apply_settings_(json);
+    this->read_settings_step_(step + 1);
+  });
+}
+
+void ShellyBluTrv::apply_settings_(const std::string &json) {
+  for (uint8_t i = 0; i < SETTING_COUNT; i++) {
+    const auto &s = this->settings_[i];
+    if (s.num == nullptr && s.sw == nullptr && s.sel == nullptr && s.txt == nullptr)
+      continue;
+    const SettingValue v = parse_setting(SETTINGS[i], json);
+    if (!v.found)
+      continue;
+    if (s.num != nullptr && !std::isnan(v.value))
+      s.num->publish_state(static_cast<float>(v.value));
+    if (s.sw != nullptr)
+      s.sw->publish_state(v.value != 0);
+    if (s.sel != nullptr && s.sel->has_option(v.text))
+      s.sel->publish_state(v.text);
+    if (s.txt != nullptr)
+      s.txt->publish_state(v.text);
+  }
 }
 
 void ShellyBluTrv::reboot() {
