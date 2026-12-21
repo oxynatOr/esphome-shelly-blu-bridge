@@ -15,7 +15,8 @@ Unreleased
   `display_brightness`, `display_flip`, `temperature_units`, `child_lock`, the flags `floor_heating`, `accel`,
   `auto_calibrate`, `anticlog`, `power_save`, `silent_mode`, and `device_name`. The bridge reads them once after the
   first status and again after every change; an entity shows what the TRV reports. `packages/trv.yaml` has them.
-  Not tried on a TRV yet: the names and ranges are from the Shelly documentation.
+  Tried on a TRV: writing `display_brightness`, `display_flip`, `child_lock`; reading the target limits and the
+  offset. The rest follows the Shelly documentation and is not tried.
 - The TRV example is part of the default Docker compile check.
 
 ### Not included

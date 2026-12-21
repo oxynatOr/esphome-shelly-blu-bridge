@@ -82,7 +82,9 @@ default override and boost durations: 1 – 1440 minutes and 4 – 30 °C for th
 limits. The TRV's "no limit" for the override duration (the largest 32-bit number) shows as unknown.
 `min_valve_position` and the flags can also be set by the C++ methods; the entities use the same RPC.
 
-**Status:** not tried on a TRV yet. If an entity stays unknown, the TRV's answer does not have that field in the form
+**Status** (ESPHome 2026.12.2, ESP32-C5): writing and reading back `display_brightness`, `display_flip` and
+`child_lock` confirmed on a TRV; `min_target_temperature`, `max_target_temperature` and `temperature_offset` are read,
+their write is not tried. The other settings are not tried yet. If an entity stays unknown, the TRV's answer does not have that field in the form
 the documentation describes (a failed read logs `settings: ... failed`).
 
 **Left out:** schedules (`Trv.AddScheduleRule` and friends: the documentation contradicts itself on whether the cron
