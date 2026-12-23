@@ -31,7 +31,7 @@ void ShellyBluDoorWindow::add_on_button_event_callback(uint8_t event_code,
 }
 
 void ShellyBluDoorWindow::announce_provisioning_instructions_() {
-  ESP_LOGD(TAG, "prov: requested passkey=%u", (unsigned) this->get_passkey_());
+  ESP_LOGD(TAG, "prov: requested");
   // Two separate presses on this model, and getting them the wrong way round is the
   // mistake that cost several runs: the hold comes first and puts the device into pairing
   // mode, the short press comes later and makes it accept the passkey.

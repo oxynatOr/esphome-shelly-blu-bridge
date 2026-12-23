@@ -335,7 +335,7 @@ int ShellyBluBridge::on_gap_disconnect_(struct ble_gap_event *event) {
   if (disconnect_reason == 0x13 && conn_.active_device != nullptr) {
     expected_disconnect = conn_.active_device->on_status_19_disconnect();
   }
-  conn_.conn_handle = 0xFFFF;
+  conn_.on_link_down();
   // Timers of this connection must not act on the next one.
   this->cancel_timeout("encryption_timeout");
   this->cancel_timeout("mtu_after_enc");
@@ -363,6 +363,14 @@ int ShellyBluBridge::on_gap_disconnect_(struct ble_gap_event *event) {
     conn_.connect_next();
   }
   return 0;
+}
+
+// The event above, for a link NimBLE has dropped without reporting it (see ConnectionManager::check_health()).
+void ShellyBluBridge::conn_link_gone() {
+  struct ble_gap_event event = {};
+  event.type = BLE_GAP_EVENT_DISCONNECT;
+  event.disconnect.reason = BLE_HS_ENOTCONN;
+  this->on_gap_disconnect_(&event);
 }
 
 // Encryption Changed

@@ -23,9 +23,9 @@ trigger automations (alarms, locks, lights).
 The key is created by the device when a passkey is set. The bridge fetches it for you:
 
 1. Press the bridge's pair button and follow the prompts — see [Pairing and provisioning](pairing.md).
-2. The bridge reads the key back from the device, **stores it in the ESP's flash (NVS)** and prints
-   it to the log as a ready-to-paste YAML line. Copy it from there into Home Assistant's BTHome
-   dialog.
+2. The bridge reads the key back from the device, **stores it in the ESP's flash (NVS)**.
+3. For Home Assistant's BTHome dialog you need to see it: add a `bindkey_log_button` to the device and
+   press it, see [Showing the key](#showing-the-key). It prints a ready-to-paste YAML line.
 
 Other ways: the Shelly BLE Debug App shows it, or factory-reset the device and run unencrypted.
 
@@ -50,7 +50,7 @@ them, and it can then neither decrypt nor bond with a device that is no longer o
 
 So do this once per encrypted device, right after pairing:
 
-1. Copy the `encryption_key: "…"` line from the log into `secrets.yaml` and reference it, as shown below.
+1. Press the [bindkey button](#showing-the-key) and copy the `encryption_key: "…"` line from the log into `secrets.yaml` and reference it, as shown below.
 2. Enter the same key in Home Assistant's BTHome dialog.
 3. Keep a private copy of the key and of the passkey you used, together with the device's MAC address.
 
@@ -60,10 +60,12 @@ device shows up as encrypted with a key that does not fit (`mic_failures` rises,
 Replace the secret with the new key, or remove the `encryption_key:` line, before you pair again. At
 boot the log line `Encryption key: yes, from the YAML` (or `stored in flash`) tells which one is in use.
 
-**Showing the key again.** The bridge never prints the stored key on its own, and no entity shows it.
-These ways get it back:
+### Showing the key
 
-- **Bindkey button** (`bindkey_log_button`, optional on Door/Window, Button1, Button Tough 1, RC Button 4 and Wall Switch 4):
+The bridge never prints the key on its own, not even after pairing, and no entity shows it.
+These ways show it:
+
+- **Bindkey button** (`bindkey_log_button`, optional on Door/Window, Button1, Button Tough 1, H&T ZB, RC Button 4 and Wall Switch 4):
   writes the stored key to the log, in full, on a button press. No connection to the device and no
   button press on it are needed, so it also works when the device is out of reach or the info read fails.
   Add it to the device while you need it:
@@ -75,13 +77,6 @@ These ways get it back:
 
   The block shows whether the key comes from flash or from the YAML. It ends up in every log sink, so
   treat it like a password and remove the button again if you do not need it.
-- **Read the device's info** with its info button (`device_info_button` on Button1 and Button Tough 1,
-  `device_info_button` on Door/Window, RC Button 4 and Wall Switch 4). The bridge connects, reads the key from the device and
-  logs it. At the default level only the first four and the last two bytes appear
-  (`BTHome key: AABBCCDD...EEFF (16 bytes)`); the **full key is logged at `DEBUG` level** (`Full key: …`), so
-  set `logger: logs: shelly_blu_btn: DEBUG` first. The bridge must be able to bond with the device,
-  which needs the passkey the device uses now: the remembered one, or `ble_passkey:` in the YAML after
-  the flash was erased.
 - **Shelly BLE Debug App**, which shows it in the provisioning merge JSON.
 - **Factory-reset the device and pair it again.** That creates a new key, so it has to be entered in
   Home Assistant again.

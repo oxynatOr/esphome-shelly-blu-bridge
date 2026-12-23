@@ -229,11 +229,25 @@ void ConnectionManager::set_state(BridgeState new_state) {
 }
 
 void ConnectionManager::disconnect() {
-  if (this->conn_handle == 0xFFFF)
-    return;
+  uint16_t handle;
+  {
+    LockGuard guard(this->link_mutex_);
+    handle = this->conn_handle;
+    if (handle == 0xFFFF)
+      return;
+    this->set_state(BridgeState::DISCONNECTING);
+  }
   ESP_LOGD(TAG, "Disconnecting...");
-  this->set_state(BridgeState::DISCONNECTING);
-  ble_gap_terminate(this->conn_handle, BLE_ERR_REM_USER_CONN_TERM);
+  // Outside the lock: NimBLE takes its own. BLE_HS_EALREADY and BLE_HS_ENOTCONN are fine, the event is on its way;
+  // after any other error the link is still up, and check_health() asks again.
+  const int rc = ble_gap_terminate(handle, BLE_ERR_REM_USER_CONN_TERM);
+  if (rc != 0 && rc != BLE_HS_EALREADY && rc != BLE_HS_ENOTCONN)
+    ESP_LOGW(TAG, "Disconnect request failed: rc=%d", rc);
+}
+
+void ConnectionManager::on_link_down() {
+  LockGuard guard(this->link_mutex_);
+  this->conn_handle = 0xFFFF;
 }
 
 // ==================== Bonds ====================
@@ -309,8 +323,38 @@ void ConnectionManager::check_idle_timeout() {
   }
 }
 
-// Connect and error-state timeouts.
+// The states ENCRYPTING to DISCONNECTING need a link. Without one no event will ever move them on, and nothing else
+// connects or scans meanwhile: go back to work. Not at once, because the disconnect handler (NimBLE task) clears the
+// handle first and sets the next state last.
+void ConnectionManager::check_missing_link_(uint32_t now) {
+  const bool needs_link = this->state == BridgeState::ENCRYPTING || this->state == BridgeState::DISCOVERING ||
+                          this->state == BridgeState::SUBSCRIBING || this->state == BridgeState::CONNECTED ||
+                          this->state == BridgeState::DISCONNECTING;
+  if (!needs_link || this->conn_handle != 0xFFFF) {
+    this->link_missing_ = false;
+    return;
+  }
+  if (!this->link_missing_) {
+    this->link_missing_ = true;
+    this->link_missing_since_ = now;
+    return;
+  }
+  if (now - this->link_missing_since_ < LINK_MISSING_GRACE_MS)
+    return;
+  this->link_missing_ = false;
+  ESP_LOGW(TAG, "state: %s without a connection, starting over", bridge_state_to_str(this->state));
+  this->connect_next();  // the next queued device, or idle and scanning
+}
+
+// Connect, disconnect and error-state timeouts.
 void ConnectionManager::check_health(uint32_t now) {
+  this->check_missing_link_(now);
+
+  // Signed: the NimBLE task may have entered the state after `now` was taken.
+  const auto in_state_longer_than = [this, now](uint32_t ms) {
+    return (int32_t) (now - this->state_entered_at) > (int32_t) ms;
+  };
+
   // The scan can end without us asking: deleting a bond takes the controller's resolving list through a change that
   // pre-empts a running scan (NimBLE reports it as "scan complete"), and nothing started it again when no
   // connection followed. A run that waits for a device to show up (the Door/Window's pairing mode) then heard
@@ -325,13 +369,29 @@ void ConnectionManager::check_health(uint32_t now) {
   // Connect timeout
   if ((this->state == BridgeState::CONNECTING || this->state == BridgeState::ENCRYPTING ||
        this->state == BridgeState::DISCOVERING || this->state == BridgeState::SUBSCRIBING) &&
-      now - this->state_entered_at > CONNECT_TIMEOUT_MS) {
+      in_state_longer_than(CONNECT_TIMEOUT_MS)) {
     ESP_LOGW(TAG, "state: timeout state=%s disconnecting=true", bridge_state_to_str(this->state));
-    this->disconnect();
+    if (this->state == BridgeState::CONNECTING && this->conn_handle == 0xFFFF) {
+      // No link to drop yet: end the attempt. The error recovery below then goes on with the queue.
+      ble_gap_conn_cancel();
+      this->set_state(BridgeState::ERROR);
+    } else {
+      this->disconnect();
+    }
+  }
+
+  // Disconnect timeout: the request failed, or its event never came.
+  if (this->state == BridgeState::DISCONNECTING && this->conn_handle != 0xFFFF &&
+      in_state_longer_than(DISCONNECT_TIMEOUT_MS)) {
+    const int rc = ble_gap_terminate(this->conn_handle, BLE_ERR_REM_USER_CONN_TERM);
+    ESP_LOGW(TAG, "state: no disconnect after %u s, asked again rc=%d", (unsigned) (DISCONNECT_TIMEOUT_MS / 1000), rc);
+    this->state_entered_at = now;
+    if (rc == BLE_HS_ENOTCONN)
+      this->host_.conn_link_gone();
   }
 
   // Error recovery
-  if (this->state == BridgeState::ERROR && now - this->state_entered_at > 5000) {
+  if (this->state == BridgeState::ERROR && in_state_longer_than(5000)) {
     if (this->conn_handle != 0xFFFF) {
       ESP_LOGW(TAG, "Error recovery: disconnecting stale connection (handle=%d)", this->conn_handle);
       this->disconnect();

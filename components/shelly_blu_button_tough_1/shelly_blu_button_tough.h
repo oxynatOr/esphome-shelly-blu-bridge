@@ -27,7 +27,10 @@ class ShellyBluButtonTough : public shelly_blu_bridge::ShellyBluButton {
   enum class ToughOp : uint8_t { NONE, BUZZER_LEVEL_WRITE };
   enum class ExpectedDisconnectCause : uint8_t { NONE, BOND_ATTEMPT, KEY_ROTATION };
 
+  // A random PIN (1-999999, 0 would read as "none") other than `current`: writing the same one changes nothing.
+  static uint32_t random_passkey_(uint32_t current);
   void write_dynamic_passkey_(uint32_t passkey);
+  void read_final_key_();
   void schedule_reconnect_(uint32_t delay_ms);
   void schedule_pair_fallback_retry_(const char *label);
   void handle_buzzer_level_write_();
@@ -40,6 +43,7 @@ class ShellyBluButtonTough : public shelly_blu_bridge::ShellyBluButton {
   uint32_t key_rotation_passkey_1_ = 0;
   uint32_t key_rotation_passkey_2_ = 0;
   uint8_t dynamic_passkey_retry_count_ = 0;
+  uint8_t final_read_attempts_ = 0;
 
   ToughOp tough_op_ = ToughOp::NONE;
   ExpectedDisconnectCause expected_disconnect_cause_ = ExpectedDisconnectCause::NONE;
@@ -48,6 +52,9 @@ class ShellyBluButtonTough : public shelly_blu_bridge::ShellyBluButton {
   static const uint8_t UUID_BUZZER_LEVEL_LE_[16];
 
  protected:
+  // With the rotation on, the key of the normal run is only an intermediate one: goes on with KEY_ROTATION_1.
+  bool continue_after_key(const uint8_t *key16) override;
+
   // The base's steps (the wait for pairing mode, bond, passkey, key read), plus the two key-rotation writes and the
   // final read when the rotation is switched on.
   uint8_t prov_step_total_() const override {

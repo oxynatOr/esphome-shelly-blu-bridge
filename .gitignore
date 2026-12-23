@@ -46,3 +46,5 @@ tests/host/bthome/test_bthome_*
 !tests/host/bthome/test_bthome_*.cpp
 tests/host/test_provisioning
 tests/host/test_pairing
+tests/host/test_tasks
+tests/host/test_connection

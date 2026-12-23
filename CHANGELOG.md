@@ -4,6 +4,28 @@ Changelog
 All notable changes to this project. Format follows [Keep a Changelog](https://keepachangelog.com/);
 versions follow [semantic versioning](https://semver.org/).
 
+Unreleased
+----------
+
+### Changed
+
+- Pairing no longer prints the bindkey. It is stored in flash as before; to see it, for Home Assistant or as a backup,
+  add `bindkey_log_button` to the device and press it.
+
+### Fixed
+
+- `on_pairing_success` / `on_pairing_failed`, the entities of the device info, multiclick, buzzer, beacon and BTHome
+  sample, and the writes to flash after pairing now always run in the main loop. They ran in the Bluetooth task, where
+  an automation that switched a light could crash the node.
+- The bridge no longer stops connecting and scanning until a restart when a device drops the link at the moment the
+  bridge does. A disconnect that never completes is noticed after 10 s and cleared up.
+- Button Tough 1 with `dynamic_key_rotation`: the bridge remembers the PIN the rotation wrote last, not the one from
+  the YAML, so the button can be paired again when the bond is lost. A button rotated with an earlier version needs
+  a factory reset for that, once.
+- Button Tough 1: an all-zero key (encryption not active yet) is read again instead of being stored as the key.
+- Security: no passkey is logged above VERBOSE any more. The Door/Window, the H&T and the Button Tough 1 (also its
+  rotated ones), and a failed key read on every model, still wrote them at DEBUG or WARN.
+
 0.2.0 - 2026-12-19
 ------------------
 

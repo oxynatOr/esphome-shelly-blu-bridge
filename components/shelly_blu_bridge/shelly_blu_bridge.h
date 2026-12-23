@@ -215,6 +215,7 @@ class ShellyBluBridge : public Component, public ShellyBluLink, public RpcHost, 
   // --- ConnectionHost (what the connection manager asks of the bridge) ---
   void conn_load_handles(ShellyBluDevice *device) override;
   bool conn_has_pending_rpc() const override { return rpc_.has_pending(); }
+  void conn_link_gone() override;
 
   // The NimBLE host stack (nimble_host.h).
   NimbleHost nimble_{*this};
