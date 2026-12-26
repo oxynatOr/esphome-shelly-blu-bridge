@@ -15,6 +15,7 @@
 #include "../../components/shelly_blu_bridge/rpc_frame.h"
 #include "../../components/shelly_blu_bridge/shelly_scan_report.h"
 #include "../../components/shelly_blu_bridge/shelly_blu_uuids.h"
+#include "../../components/shelly_blu_trv/trv_queue.h"
 #include "../../components/shelly_blu_trv/trv_status.h"
 
 using namespace esphome::shelly_blu_bridge;
@@ -262,6 +263,51 @@ static void test_trv_status() {
         set_time_params(1795345617, 3600).c_str());
 }
 
+struct TestCommand {
+  std::string method;
+  std::string params;
+};
+
+static void test_trv_queue() {
+  using namespace esphome::shelly_blu_trv;
+  std::deque<TestCommand> q;
+  trv_queue_push(q, TestCommand{"TRV.SetTarget", "20"});
+  trv_queue_push(q, TestCommand{"TRV.SetFlag", "a"});
+  trv_queue_push(q, TestCommand{"TRV.SetTarget", "22"});
+  CHECK(q.size() == 2 && q.back().method == "TRV.SetTarget" && q.back().params == "22", "the last target wins");
+
+  // Different settings through one method are all kept; on, off, on ends as on.
+  q.clear();
+  trv_queue_push(q, TestCommand{"Trv.SetConfig", "enable"});
+  trv_queue_push(q, TestCommand{"Trv.SetConfig", "min"});
+  CHECK(q.size() == 2, "different params are kept");
+  q.clear();
+  trv_queue_push(q, TestCommand{"TRV.SetFlag", "a"});
+  trv_queue_push(q, TestCommand{"TRV.ClearFlag", "a"});
+  trv_queue_push(q, TestCommand{"TRV.SetFlag", "a"});
+  CHECK(q.size() == 2 && q.back().method == "TRV.SetFlag", "the last switch position ends the queue");
+
+  // Steps without a method are never merged, and the limit drops the oldest.
+  q.clear();
+  size_t dropped = 0;
+  for (size_t i = 0; i < TRV_QUEUE_MAX + 3; i++)
+    dropped += trv_queue_push(q, TestCommand{"", std::to_string(i)});
+  CHECK(q.size() == TRV_QUEUE_MAX && dropped == 3 && q.front().params == "3", "limit: size=%u dropped=%u",
+        (unsigned) q.size(), (unsigned) dropped);
+}
+
+static void test_trv_status_poll() {
+  using namespace esphome::shelly_blu_trv;
+  CHECK(trv_status_poll_due(10, 300000, false, 0, false, 0), "first poll at once");
+  CHECK(!trv_status_poll_due(100000, 300000, true, 50000, false, 0), "not before the interval");
+  CHECK(trv_status_poll_due(400000, 300000, true, 50000, false, 0), "after the interval");
+  CHECK(!trv_status_poll_due(1100, 300000, false, 0, true, 1000), "not right after a failure (first poll)");
+  CHECK(!trv_status_poll_due(450000, 300000, true, 50000, true, 440000), "not right after a failure (later poll)");
+  CHECK(trv_status_poll_due(1000 + TRV_STATUS_RETRY_MS + 1, 300000, false, 0, true, 1000), "again after the pause");
+  CHECK(trv_status_poll_due(17000, 15000, false, 0, true, 1000), "a shorter interval shortens the pause");
+  CHECK(!trv_status_poll_due(100, 300000, false, 0, true, 0xFFFFFFF0u), "across the millis() wrap");
+}
+
 int main() {
   test_uuids();
   test_base64url();
@@ -270,6 +316,8 @@ int main() {
   test_text_helpers();
   test_scan_report();
   test_trv_status();
+  test_trv_queue();
+  test_trv_status_poll();
   std::printf("%d checks, %d failures\n", g_checks, g_failures);
   return g_failures == 0 ? 0 : 1;
 }

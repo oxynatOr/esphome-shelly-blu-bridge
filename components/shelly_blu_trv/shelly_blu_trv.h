@@ -9,6 +9,7 @@
 #include "esphome/components/text_sensor/text_sensor.h"
 #include "esphome/components/time/real_time_clock.h"
 #include "../shelly_blu_bridge/shelly_blu_bridge.h"
+#include "trv_queue.h"
 #include "trv_status.h"
 
 namespace esphome {
@@ -35,7 +36,9 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   void on_bthome_data(const shelly_blu_bridge::BtHomeData &data) override;
   void on_connected() override;
   void on_disconnected() override;
-  bool needs_connection() const override { return !command_queue_.empty() || pairing_requested_; }
+  bool needs_connection() const override {
+    return pairing_requested_ || (is_paired_ && !command_queue_.empty());
+  }
   // The pairing run creates the bond: "no bond yet" on its connect is expected, not a failure to announce.
   bool is_bonding() const override { return pairing_requested_; }
 
@@ -131,7 +134,16 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   void maybe_sync_time_();
   void write_passkey_(bool verify_only);
   void check_passkey_stored_();
+  void push_command_(QueuedCommand &&cmd);
   void process_queue_();
+  // on_connected() / on_disconnected() come from the NimBLE task; these do the work, in loop(). The command queue and
+  // the state are only touched there.
+  void handle_connected_();
+  void handle_disconnected_();
+  void on_pairing_window_over_();
+  // The bridge serves several devices: its current link may belong to another one.
+  bool link_is_ours_() const;
+  void disconnect_own_link_();
   void refresh_remote_state_();
   void finish_refresh_();
 
@@ -178,6 +190,8 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   bool     pairing_requested_ = false;
   uint32_t last_status_poll_  = 0;
   bool     initial_status_done_ = false;
+  bool     status_failed_       = false;  // the last status poll failed, at status_failed_at_
+  uint32_t status_failed_at_    = 0;
 
   // --- Command queue ---
   std::deque<QueuedCommand> command_queue_;
