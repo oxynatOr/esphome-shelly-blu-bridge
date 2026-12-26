@@ -284,6 +284,8 @@ CONFIG_SCHEMA = cv.All(
     CONFIG_SCHEMA, common.warn_deprecated_multiclick_button, shared.validate_distinct_passkeys
 )
 
+FINAL_VALIDATE_SCHEMA = common.final_validate_passkeys
+
 # ---------------------------------------------------------------------------
 # Code generation
 # ---------------------------------------------------------------------------

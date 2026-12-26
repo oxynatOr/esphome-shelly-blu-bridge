@@ -59,6 +59,9 @@ async def _register_multiclick_select(config, var):
     await shared.register_optional_multiclick_select(config, CONF_MULTICLICK_SELECT, var)
 
 
+FINAL_VALIDATE_SCHEMA = common.final_validate_passkeys
+
+
 async def to_code(config):
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)

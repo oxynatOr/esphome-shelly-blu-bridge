@@ -31,10 +31,10 @@ shelly_blu_remote_control_zb:
     bridge_id: ble_bridge
     mac_address: ${mac}
 
-    # passkey: the NEW BTHome passkey provisioning writes to the device.
+    # passkey: the NEW BTHome passkey provisioning writes. Defaults to the bridge-wide passkey, or to 123456.
     # ble_passkey: only used by the provisioning flow. Defaults to the factory value of the family (526527) and
     # is normally not needed: the bond of this model is Just Works (see docs/devices/remote-control-zb.md).
-    passkey: 123456
+    # passkey: 654321
     # ble_passkey: 526527
 
     # Set after provisioning (or from the Shelly app) to receive encrypted advertisements.

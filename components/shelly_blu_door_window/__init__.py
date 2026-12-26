@@ -68,6 +68,9 @@ CONFIG_SCHEMA = common.finish_schema(
 )
 
 
+FINAL_VALIDATE_SCHEMA = common.final_validate_passkeys
+
+
 async def to_code(config):
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)

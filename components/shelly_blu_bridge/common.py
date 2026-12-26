@@ -13,11 +13,12 @@ import logging
 
 import esphome.codegen as cg
 import esphome.config_validation as cv
+import esphome.final_validate as fv
 from esphome import automation
 from esphome.components import button, sensor, switch, text_sensor
 from esphome.const import CONF_ID, CONF_TRIGGER_ID, ICON_BLUETOOTH
 
-from . import get_global_passkey, shared
+from . import DOMAIN, get_global_passkey, shared
 
 # --- Option names ------------------------------------------------------------------------
 CONF_BRIDGE_ID = "bridge_id"
@@ -202,6 +203,33 @@ def finish_schema(schema, renames=None):
         .extend(shared.PAIRING_TRIGGER_SCHEMA),
         shared.validate_distinct_passkeys,
     )
+
+
+def _bridge_passkey():
+    """The bridge-wide passkey as written in the YAML, or None. For final validation, which runs before any to_code."""
+    bridge = fv.full_config.get().get(DOMAIN) or {}
+    return bridge.get(CONF_PASSKEY)
+
+
+def final_validate_passkeys(config):
+    """Every model's FINAL_VALIDATE_SCHEMA: compares ble_passkey with the passkey the device inherits.
+
+    shared.validate_distinct_passkeys sees one block only, so it catches a passkey written next to ble_passkey but
+    not one that comes from the bridge or from DEFAULT_PASSKEY."""
+    if CONF_PASSKEY in config or CONF_BLE_PASSKEY not in config:
+        return config
+    inherited = _bridge_passkey()
+    source = f"the '{CONF_PASSKEY}' of {DOMAIN}"
+    if inherited is None:
+        inherited, source = DEFAULT_PASSKEY, "the default"
+    if config[CONF_BLE_PASSKEY] == inherited:
+        raise cv.Invalid(
+            f"'{CONF_BLE_PASSKEY}' is the PIN the device uses right now, and the new passkey this device would get "
+            f"({source}) is the same. Provisioning would change nothing. Add a different six-digit '{CONF_PASSKEY}' "
+            f"to this device.",
+            path=[CONF_BLE_PASSKEY],
+        )
+    return config
 
 
 # --- Events ------------------------------------------------------------------------------

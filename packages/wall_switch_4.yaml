@@ -31,8 +31,8 @@ shelly_blu_wall_switch_4:
     bridge_id: ble_bridge
     mac_address: ${mac}
 
-    # Provisioning writes this passkey to the device.
-    passkey: 123456
+    # passkey: the NEW BTHome passkey provisioning writes. Defaults to the bridge-wide passkey, or to 123456.
+    # passkey: 654321
     # BLE bonding passkey for the bond phase. 91797 is the factory value of this model (from the Shelly app log).
     ble_passkey: 91797
 

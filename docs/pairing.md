@@ -47,7 +47,9 @@ These three models need their own button. It is also still the way to re-provisi
 set its own. Only that one is global: `ble_passkey` is the PIN a device currently expects,
 and that is a per-model factory value (288466 Door/Window, 526527 the Button1/Tough family,
 521241 RC Button 4, 91797 Wall Switch 4). Setting `passkey` to any of those is rejected at config time, because
-writing a device its own current PIN is acknowledged but changes nothing.
+writing a device its own current PIN is acknowledged but changes nothing. For the same reason a device's
+`ble_passkey` must not equal the `passkey` it inherits. That happens when a device already uses your passkey and you
+name it in `ble_passkey`, for instance after replacing the ESP: give that device a different `passkey` of its own.
 
 ## Reacting to the outcome
 
