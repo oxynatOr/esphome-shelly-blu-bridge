@@ -4,6 +4,27 @@ Changelog
 All notable changes to this project. Format follows [Keep a Changelog](https://keepachangelog.com/);
 versions follow [semantic versioning](https://semver.org/).
 
+Unreleased
+----------
+
+### Changed
+
+- A device whose `ble_passkey` equals the passkey it inherits (from the bridge, or the default 123456) is rejected
+  when the YAML is validated, as it already was when both stood in the same block. Give it a `passkey` of its own.
+- TRV: commands for a TRV that is not paired are ignored with a warning; they used to start a pairing.
+
+### Fixed
+
+- The packages for the RC Button 4, the Wall Switch 4 and the Remote Control ZB set `passkey: 123456` and so ignored
+  the `passkey` of the bridge. They inherit it now; it is written the next time the device is provisioned.
+- Factory reset: the bridge forgets the passkey of a device only once the device has confirmed the reset, and no
+  longer reports "done" when the connection ended before that.
+- TRV: a failed status read is repeated after a minute at the latest, not at once, which drained the batteries.
+- TRV: a pairing that does not succeed ends after two minutes instead of connecting again and again.
+- TRV: the command queue is only used in the main loop, keeps the last of several values for the same setting and
+  holds at most 16 commands. Starting the pairing no longer removes the bond of another device that is connected.
+- Docs: the HCI log contains the Wi-Fi password that `wifi_setup` sends.
+
 0.2.0 - 2026-12-19
 ------------------
 
