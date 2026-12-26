@@ -37,6 +37,8 @@ class ShellyBluTaskHost {
   virtual bool task_requires_encryption() const = 0;
   // A setting the device caches (buzzer or beacon state) changed: persist it.
   virtual void task_settings_changed() = 0;
+  // The device took the factory reset: it is back on its factory PIN, so a remembered passkey is wrong now.
+  virtual void task_device_reset() {}
   // Ends `task` and has the device announce the result to the user (the "done" line and the status
   // sensor going back to idle).
   virtual void task_finish(ShellyBluTask *task, const char *result) = 0;

@@ -42,6 +42,7 @@ venv-*/
 .DS_Store
 Thumbs.db
 tests/host/test_pure
+tests/host/test_factory_reset
 tests/host/bthome/test_bthome_*
 !tests/host/bthome/test_bthome_*.cpp
 tests/host/test_provisioning
