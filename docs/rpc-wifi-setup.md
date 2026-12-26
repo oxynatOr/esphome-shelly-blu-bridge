@@ -32,7 +32,8 @@ lambdas, so the MAC can come from a text entity. See `examples/wifi_setup.yaml`.
 The call sequence matches a capture of the official app. The wire format is length-framed:
 write the 4-byte length to the TX control characteristic, the JSON to the data characteristic,
 then read the RX control characteristic until it holds a length and read that many bytes from
-the data characteristic. Passwords are never written to the log.
+the data characteristic. Passwords are not written to the log, except in the
+[HCI log](debugging.md), which records the raw traffic.
 
 ## Build option for the Bulb Gen3
 
