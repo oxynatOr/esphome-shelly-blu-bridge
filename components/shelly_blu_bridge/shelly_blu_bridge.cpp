@@ -1,6 +1,7 @@
 #include "shelly_blu_bridge.h"
 #include "const.h"
 #include "common_format.h"
+#include "rpc_frame.h"
 #ifdef SHELLY_BLU_THREAD_CHECKS
 #include "esp_timer.h"
 #endif
@@ -98,13 +99,7 @@ void ShellyBluBridge::drain_notify_queue_() {
       this->notify_queue_.pop_front();
     }
 
-    // A device's config carries its location (coordinates): log only the length of such an answer.
-    if (data.find("\"location\":") != std::string::npos) {
-      ESP_LOGI(TAG, "NOTIFY handle=%d len=%d: (not shown, contains the location)", handle, (int) data.size());
-    } else {
-      ESP_LOGI(TAG, "NOTIFY handle=%d len=%d: %.120s%s",
-               handle, (int) data.size(), data.c_str(), data.size() > 120 ? "..." : "");
-    }
+    ESP_LOGI(TAG, "NOTIFY handle=%d len=%d: %s", handle, (int) data.size(), rpc_log_text(data, 120).c_str());
 
     rpc_.on_notify(handle, data);
   }

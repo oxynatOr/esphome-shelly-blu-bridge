@@ -107,6 +107,18 @@ static void test_rpc_frame() {
   CHECK(frame.size() == big.size() + rest.size(), "long frame length %u", (unsigned) frame.size());
 }
 
+static void test_rpc_log_text() {
+  CHECK(rpc_log_text("{\"id\":5,\"result\":null}", 120) == "{\"id\":5,\"result\":null}", "a short frame is shown whole");
+  CHECK(rpc_log_text(std::string(120, 'x'), 120) == std::string(120, 'x'), "exactly the limit is not cut");
+  CHECK(rpc_log_text(std::string(121, 'x'), 120) == std::string(120, 'x') + "...", "a long frame is cut");
+  // An answer of Sys.GetConfig, made-up coordinates. Also when they sit behind the cut.
+  const std::string loc = "\"location\":{\"lat\":12.3456,\"lon\":65.4321}}";
+  for (const std::string &frame : {"{" + loc, "{\"name\":\"" + std::string(300, 'x') + "\"," + loc}) {
+    const std::string shown = rpc_log_text(frame, 200);
+    CHECK(shown == "(not shown, contains the location)", "the location is hidden: %s", shown.c_str());
+  }
+}
+
 static void test_state_cache() {
   // The record sits in NVS on nodes in the field: size and field order are a contract.
   CHECK(sizeof(ButtonStateCache) == 16, "ButtonStateCache is %u bytes, NVS expects 16",
@@ -334,6 +346,7 @@ int main() {
   test_uuids();
   test_base64url();
   test_rpc_frame();
+  test_rpc_log_text();
   test_state_cache();
   test_text_helpers();
   test_scan_report();
