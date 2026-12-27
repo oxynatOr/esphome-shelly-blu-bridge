@@ -34,6 +34,8 @@ Unreleased
 - TRV: the bridge connects when it hears the TRV, instead of trying blindly until the TRV sends. It listens to the other
   devices in the meantime. An attempt that misses the TRV ends after 2 s and is repeated at its next advertisement.
   Commands that wait longer than 60 s are reported in the log.
+- TRV: commands that are waiting are sent on the open connection, one after the other, and the state is read back once
+  after the last one. Before, every command had its own connection.
 - Pairing no longer prints the bindkey. It is stored in flash as before; to see it, for Home Assistant or as a backup,
   add `bindkey_log_button` to the device and press it.
 - The log no longer shows the content of an RPC message that contains the device's location (coordinates), only its

@@ -148,6 +148,7 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   void write_passkey_(bool verify_only);
   void check_passkey_stored_();
   void process_queue_();
+  void go_on_();
   void read_settings_step_(uint8_t step);
   bool settings_step_used_(uint8_t step) const;
   void apply_settings_(const std::string &json);
@@ -200,6 +201,10 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
 
   // --- Command queue ---
   std::deque<QueuedCommand> command_queue_;
+  // No further command on this connection: one failed, or the TRV is busy or restarts. The rest gets a fresh one.
+  bool link_done_{false};
+  // A command changed something, but the read-back was put off because more commands were waiting.
+  bool refresh_due_{false};
   // Since when commands wait for the TRV to be heard, and whether the log says so already.
   uint32_t waiting_since_ms_{0};
   bool waiting_reported_{false};
@@ -235,7 +240,7 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
 
   CallbackManager<void()> state_callbacks_;
 
-  bool connection_active_ = false;
+  bool connection_active_ = false;  // the open connection is the one to this TRV
   uint8_t bthome_skip_counter_ = 0;
   
 
