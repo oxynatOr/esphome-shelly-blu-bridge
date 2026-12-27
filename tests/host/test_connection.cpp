@@ -33,6 +33,7 @@ static int g_checks = 0;
 struct Ble {
   int scans{0}, connects{0}, connect_cancels{0}, terminates{0};
   int terminate_rc{0};
+  int32_t connect_ms{0};  // how long the last attempt may take
   std::function<void()> on_terminate;  // what happens while the call runs
 };
 static Ble ble;
@@ -42,8 +43,9 @@ int ble_gap_disc(uint8_t, int32_t, const ble_gap_disc_params *, ble_gap_event_fn
   return 0;
 }
 int ble_gap_disc_cancel() { return 0; }
-int ble_gap_connect(uint8_t, const ble_addr_t *, int32_t, const ble_gap_conn_params *, ble_gap_event_fn *, void *) {
+int ble_gap_connect(uint8_t, const ble_addr_t *, int32_t duration_ms, const ble_gap_conn_params *, ble_gap_event_fn *, void *) {
   ble.connects++;
+  ble.connect_ms = duration_ms;
   return 0;
 }
 int ble_gap_conn_cancel() {
@@ -67,7 +69,13 @@ int ble_store_util_bonded_peers(ble_addr_t *, int *num, int) {
 
 // ---- The bridge ----
 
-class Device : public ShellyBluDevice {};
+class Device : public ShellyBluDevice {
+ public:
+  bool needs_connection() const override { return this->needs; }
+  bool connects_when_heard() const override { return this->when_heard; }
+  bool needs{false};
+  bool when_heard{false};
+};
 
 struct Rig : public ConnectionHost {
   ConnectionManager conn{*this, nullptr, nullptr};
@@ -238,7 +246,61 @@ static void test_no_scan_before_connected() {
   }
 }
 
+// A TRV with a command: the bridge keeps listening to the others until the TRV sends.
+static void test_connects_when_heard() {
+  Rig r;
+  r.a.when_heard = true;
+  r.conn.start_scan();
+  r.conn.on_device_heard(&r.a);
+  CHECK(ble.connects == 0, "nothing to do, no connection");
+  r.a.needs = true;
+  r.conn.request_connection(&r.a);
+  r.run(5000);
+  CHECK(ble.connects == 0 && r.conn.scan_active && r.conn.queue_empty(), "waits and scans: %s", r.state());
+  r.conn.on_device_heard(&r.a);
+  CHECK(ble.connects == 1 && r.conn.state == BridgeState::CONNECTING && r.conn.active_device == &r.a,
+        "connects when heard: %s", r.state());
+  CHECK(ble.connect_ms == CONNECT_ATTEMPT_HEARD_MS, "with a short attempt (%d)", (int) ble.connect_ms);
+
+  // The rest of the burst was missed: back to scanning at once, then the next advertisement.
+  CHECK(r.conn.on_connect_timeout(), "no error for this device");
+  CHECK(r.conn.state == BridgeState::IDLE && r.conn.scan_active && r.conn.active_device == nullptr, "scans: %s",
+        r.state());
+  r.conn.on_device_heard(&r.a);
+  CHECK(ble.connects == 2 && r.conn.state == BridgeState::CONNECTING, "tries again: %s", r.state());
+}
+
+static void test_heard_while_busy() {
+  Rig r;
+  r.b.when_heard = r.b.needs = true;
+  r.connect();
+  r.conn.request_connection(&r.b);
+  r.conn.on_device_heard(&r.b);
+  CHECK(ble.connects == 1 && r.conn.active_device == &r.a, "does not disturb the open connection");
+  r.conn.disconnect();
+  r.disconnect_event();
+  CHECK(ble.connects == 1 && r.conn.state == BridgeState::IDLE, "nor connects blindly after it: %s", r.state());
+  r.conn.on_device_heard(&r.b);
+  CHECK(ble.connects == 2 && r.conn.active_device == &r.b, "connects when heard: %s", r.state());
+  // Someone else asked in the meantime and gets its turn after the missed attempt.
+  r.conn.request_connection(&r.a);
+  r.conn.on_connect_timeout();
+  CHECK(ble.connects == 3 && r.conn.active_device == &r.a, "the queue goes on: %s", r.state());
+}
+
+// All other devices are awake only for a moment: connect at once, and a timeout is an error as before.
+static void test_other_devices_connect_at_once() {
+  Rig r;
+  r.conn.request_connection(&r.a);
+  CHECK(ble.connects == 1 && ble.connect_ms == CONNECT_ATTEMPT_MS, "at once, long attempt (%d)", (int) ble.connect_ms);
+  CHECK(!r.conn.on_connect_timeout() && r.conn.state == BridgeState::CONNECTING, "left to the error path: %s",
+        r.state());
+}
+
 int main() {
+  test_connects_when_heard();
+  test_heard_while_busy();
+  test_other_devices_connect_at_once();
   test_scan_while_connected();
   test_no_scan_before_connected();
   test_plain_disconnect();

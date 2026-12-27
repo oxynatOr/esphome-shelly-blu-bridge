@@ -30,7 +30,10 @@ Unreleased
 ### Changed
 
 - The bridge listens to the other devices again while a connection is open (pairing, settings, TRV commands), from
-  500 ms after the connection is ready. While it is being set up, a few seconds, there is still no scan.
+  500 ms after the connection is ready. While it is being set up there is still no scan.
+- TRV: the bridge connects when it hears the TRV, instead of trying blindly until the TRV sends. It listens to the other
+  devices in the meantime. An attempt that misses the TRV ends after 2 s and is repeated at its next advertisement.
+  Commands that wait longer than 60 s are reported in the log.
 - Pairing no longer prints the bindkey. It is stored in flash as before; to see it, for Home Assistant or as a backup,
   add `bindkey_log_button` to the device and press it.
 - The log no longer shows the content of an RPC message that contains the device's location (coordinates), only its

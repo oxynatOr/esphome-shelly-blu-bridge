@@ -120,7 +120,8 @@ void ConnectionManager::connect_(ShellyBluDevice *device) {
       ESP_LOGW(TAG, "ble: random own address failed rc=%d, using public", rr);
     }
   }
-  int rc = ble_gap_connect(own_addr_type, &addr, 10000, &conn_params, this->gap_cb_, this->gap_arg_);
+  const int32_t attempt_ms = device->connects_when_heard() ? CONNECT_ATTEMPT_HEARD_MS : CONNECT_ATTEMPT_MS;
+  int rc = ble_gap_connect(own_addr_type, &addr, attempt_ms, &conn_params, this->gap_cb_, this->gap_arg_);
 
   uint32_t connect_end = millis();
   ESP_LOGD(TAG, "timing: ble_gap_connect rc=%d elapsed_ms=%u", rc, (unsigned) (connect_end - connect_start));
@@ -143,7 +144,6 @@ void ConnectionManager::connect_(ShellyBluDevice *device) {
 
 void ConnectionManager::request_connection(ShellyBluDevice *device) {
   SHELLY_BLU_THREAD_CHECK("ShellyBluBridge::request_connection");
-  uint32_t request_start = millis();
 
   // Already connected/connecting to this device — it can send immediately via loop()
   if (this->active_device == device &&
@@ -153,6 +153,33 @@ void ConnectionManager::request_connection(ShellyBluDevice *device) {
     ESP_LOGD(TAG, "state: connect_request_ignored already=%s", bridge_state_to_str(this->state));
     return;
   }
+  if (device->connects_when_heard()) {
+    ESP_LOGD(TAG, "state: connect_when_heard mac=%s", format_mac(device->get_mac()).c_str());
+    return;
+  }
+  this->enqueue_(device);
+}
+
+void ConnectionManager::on_device_heard(ShellyBluDevice *device) {
+  if (this->state != BridgeState::IDLE && this->state != BridgeState::SCANNING)
+    return;
+  if (!device->needs_connection())
+    return;
+  ESP_LOGD(TAG, "state: device_needs_connection=true connecting=true");
+  this->enqueue_(device);
+}
+
+bool ConnectionManager::on_connect_timeout() {
+  if (this->active_device == nullptr || !this->active_device->connects_when_heard())
+    return false;
+  ESP_LOGD(TAG, "state: connect attempt missed the device, waiting for its next advertisement");
+  this->active_device = nullptr;
+  this->connect_next();
+  return true;
+}
+
+void ConnectionManager::enqueue_(ShellyBluDevice *device) {
+  const uint32_t request_start = millis();
   // Already in queue? Check and add under one lock.
   bool already_queued = false;
   {

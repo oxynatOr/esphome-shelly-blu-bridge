@@ -54,7 +54,13 @@ class ConnectionManager {
   // --- Scanning and connecting ---
   void start_scan();
   // Called by devices when they have work to do. Connects at once when idle, otherwise queues.
+  // A device with connects_when_heard() is left to on_device_heard().
   void request_connection(ShellyBluDevice *device);
+  // An advertisement of this device has arrived: connect if it needs that and nothing else is going on.
+  void on_device_heard(ShellyBluDevice *device);
+  // The connection attempt ran out of time (BLE_HS_ETIMEOUT). True for a device with connects_when_heard(): that is no
+  // error, the bridge goes on and tries again at the next advertisement.
+  bool on_connect_timeout();
   void connect_next();
   bool queue_empty() {
     LockGuard guard(this->mutex_);
@@ -92,6 +98,7 @@ class ConnectionManager {
   uint16_t negotiated_mtu{23};
 
  protected:
+  void enqueue_(ShellyBluDevice *device);
   void connect_(ShellyBluDevice *device);
   void check_missing_link_(uint32_t now);
 

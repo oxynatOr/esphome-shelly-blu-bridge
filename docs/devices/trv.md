@@ -32,7 +32,8 @@ is welcome.
 - The TRV's clock is set from the ESP (it starts at 00:00 after every restart, and its schedules need the time)
 - Passive BTHome broadcast reception (no connection needed for temp/battery updates)
 - One-button pairing from Home Assistant
-- On-demand BLE connections (preserves TRV battery life)
+- On-demand BLE connections (preserves TRV battery life). The TRV sends every 8 to 9 seconds and the bridge connects when
+  it hears it, so a change usually takes up to about 10 seconds to arrive
 
 ## Configuration
 

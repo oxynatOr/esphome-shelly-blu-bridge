@@ -308,6 +308,8 @@ int ShellyBluBridge::on_gap_connect_(struct ble_gap_event *event) {
       conn_.set_state(BridgeState::ERROR);
       ble_gap_terminate(conn_.conn_handle, BLE_ERR_REM_USER_CONN_TERM);
     }
+  } else if (event->connect.status == BLE_HS_ETIMEOUT && conn_.on_connect_timeout()) {
+    // It goes on with the next advertisement.
   } else {
     ESP_LOGW(TAG, "Connect failed (status=%d)", event->connect.status);
     if (conn_.active_device) {

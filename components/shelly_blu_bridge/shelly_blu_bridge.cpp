@@ -60,12 +60,7 @@ void ShellyBluBridge::drain_adv_queue_() {
       else
         device->on_bthome_data(item.data);
     }
-    if (conn_.state == BridgeState::IDLE || conn_.state == BridgeState::SCANNING) {
-      if (device->needs_connection()) {
-        ESP_LOGD(TAG, "state: device_needs_connection=true connecting=true");
-        this->request_connection(device);
-      }
-    }
+    conn_.on_device_heard(device);
   }
   if (dropped != 0)
     ESP_LOGW(TAG, "advertisement queue overflowed, dropped %u entr%s", (unsigned) dropped, dropped == 1 ? "y" : "ies");

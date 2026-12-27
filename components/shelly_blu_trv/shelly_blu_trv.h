@@ -41,6 +41,8 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   void on_connected() override;
   void on_disconnected() override;
   bool needs_connection() const override { return !command_queue_.empty() || pairing_requested_; }
+  // It advertises every 8 to 9 s. Not while pairing: that keeps the long connection attempt.
+  bool connects_when_heard() const override { return !pairing_requested_; }
   // The pairing run creates the bond: "no bond yet" on its connect is expected, not a failure to announce.
   bool is_bonding() const override { return pairing_requested_; }
 
@@ -198,6 +200,9 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
 
   // --- Command queue ---
   std::deque<QueuedCommand> command_queue_;
+  // Since when commands wait for the TRV to be heard, and whether the log says so already.
+  uint32_t waiting_since_ms_{0};
+  bool waiting_reported_{false};
 
   uint32_t passkey_ = 0;
 

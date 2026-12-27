@@ -150,6 +150,10 @@ class ShellyBluDevice {
   // Return true if this device needs an active BLE connection right now
   virtual bool needs_connection() const { return false; }
 
+  // Return true for a device that sends all the time by itself, but rarely. The bridge then connects on the next
+  // advertisement (needs_connection() has to stay true until then) and hears the other devices while it waits.
+  virtual bool connects_when_heard() const { return false; }
+
   // Return the BLE SMP passkey to inject when the peer requests Passkey Entry.
   // Return 0 for devices that use Just Works (no passkey needed).
   virtual uint32_t get_ble_passkey() const { return 0; }

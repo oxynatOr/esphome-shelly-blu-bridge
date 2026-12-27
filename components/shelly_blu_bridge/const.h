@@ -11,6 +11,11 @@ inline constexpr uint32_t IDLE_DISCONNECT_MS = 15000;
 // A connection that has been CONNECTED this long gets the scan back. Not at once: the service discovery right after
 // the connect is time critical (Button1), and short connections are over before it would matter.
 inline constexpr uint32_t SCAN_RESUME_DELAY_MS = 500;
+// How long NimBLE tries to connect.
+inline constexpr int32_t CONNECT_ATTEMPT_MS = 10000;
+// The same for a device that was just heard (connects_when_heard()). The TRV sends in bursts of about a second with
+// some 8 s in between: when the attempt misses the rest of the burst, scanning for the next one beats waiting deaf.
+inline constexpr int32_t CONNECT_ATTEMPT_HEARD_MS = 2000;
 inline constexpr uint32_t RPC_TIMEOUT_MS = 15000;
 inline constexpr uint32_t CONNECT_TIMEOUT_MS = 60000;
 // How long a disconnect may take before the bridge looks after it. The controller ends a link at the latest with the

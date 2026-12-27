@@ -16,6 +16,9 @@ using namespace esphome::shelly_blu_bridge;
 
 static const char *const TAG = "shelly_blu_trv";
 
+// Commands wait until the TRV is heard. It sends every 8 to 9 s, so after this long something is wrong.
+static constexpr uint32_t COMMAND_WAIT_WARN_MS = 60000;
+
 // ==================== ESPHome Lifecycle ====================
 
 void ShellyBluTrv::setup() {
@@ -39,6 +42,14 @@ void ShellyBluTrv::loop() {
 
   uint32_t now = millis();
 
+  if (this->command_queue_.empty() || this->connection_active_) {
+    this->waiting_since_ms_ = now;
+    this->waiting_reported_ = false;
+  } else if (!this->waiting_reported_ && now - this->waiting_since_ms_ > COMMAND_WAIT_WARN_MS) {
+    this->waiting_reported_ = true;
+    ESP_LOGW(TAG, "%u command(s) waiting for %u s: no connection to the TRV yet. Is it in range, are its batteries ok?",
+             (unsigned) this->command_queue_.size(), (unsigned) (COMMAND_WAIT_WARN_MS / 1000));
+  }
 
   // Periodic status poll, more often while the TRV reports an error (the errors are only in the status)
   const uint32_t interval =
