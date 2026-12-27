@@ -4,6 +4,23 @@
 
 > **Status:** ✅ pairing, status, BTHome values, target temperature and boost (set and clear) confirmed on hardware (ESPHome 2026.12.1, firmware v1.5.2); on/off, calibrate and the clock sync are tried on the device. The BTHome advertisements are not encrypted · Global pair button: no, use its own pairing.
 
+## What works
+
+| Function | Status |
+|---|---|
+| Pairing, target temperature, boost on and off | ✅ confirmed |
+| Temperature, battery, valve position, error messages | ✅ confirmed |
+| On/off, calibration, clock sync | ✅ tried on the device |
+| Settings: display brightness, display flip, child lock | ✅ confirmed; newer than release 0.2.0 |
+| The other [settings](#settings): limits, offset, override, flags | 🟡 in part only read, in part not tried; newer than release 0.2.0 |
+| Schedules | ❌ not supported yet |
+| Firmware update | ❌ use the Shelly app |
+| Encrypted advertisements | ❌ not possible with firmware v1.5.2, see [Encryption](#encryption) |
+
+I have used it at home every day since autumn 2026. Tested with the TRV V1 (SBTR-001AEU), firmware v1.5.2, on an
+ESP32-C5. **The TRV V2 has not been tested**; a [test report](https://github.com/oxynatOr/esphome-shelly-blu-bridge/issues/new?template=test_report.yml)
+is welcome.
+
 ## Features
 
 - Direct BLE connection to the TRV (no cloud, no gateway)

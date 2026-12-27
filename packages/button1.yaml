@@ -1,6 +1,7 @@
 # Shelly BLU Button1 (SBBT-002C): press, double, triple, long, hold.
-# Button events arrive as passive BTHome broadcasts, so no pairing is needed for them. A
-# connection is only made to change settings (multiclick speed, buzzer, beacon).
+# Button events arrive as passive BTHome broadcasts. They also work without pairing, but then
+# unencrypted: pair the button once, and it encrypts them. After that a connection is only made
+# to change settings (multiclick speed, buzzer, beacon).
 #
 # Needs the time package (packages/time.yaml) for the time-sync button.
 #

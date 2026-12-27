@@ -1,0 +1,33 @@
+# Shelly BLU Bridge example: the Quick start of the README, a node that loads everything from GitHub.
+#
+# Works without a copy of the repository: put it into your ESPHome configuration folder, next to your secrets.yaml.
+# It uses a released version on purpose. Keep the two version numbers the same.
+
+substitutions:
+  devicename: "shelly-blu-bridge"
+  friendly_name: Shelly BLU Bridge
+
+external_components:
+  - source: github://oxynatOr/esphome-shelly-blu-bridge@v0.2.0
+    components: [shelly_blu_bridge, shelly_blu_door_window]
+
+packages:
+  shelly_blu:
+    url: https://github.com/oxynatOr/esphome-shelly-blu-bridge
+    ref: v0.2.0                       # same version as above
+    files:
+      - boards/esp32dev.yaml          # your board
+      - packages/base.yaml
+      - packages/bridge.yaml
+      - path: packages/door_window.yaml
+        vars:
+          slug: office_window         # unique id fragment
+          name: Office Window         # name of the device in Home Assistant
+          mac: "AA:BB:CC:00:00:02"    # your device's MAC
+
+# Shows the bindkey in the log when you press it
+shelly_blu_door_window:
+  - id: !extend office_window
+    bindkey_log_button:
+      name: "Bindkey to log"
+      device_id: office_window_device
