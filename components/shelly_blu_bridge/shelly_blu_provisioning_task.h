@@ -94,6 +94,9 @@ struct ProvisioningProfile {
   bool press_gate_blocks_connect = true;
 };
 
+// An all-zero key means encryption is not active (yet): never a key to store.
+bool is_zero_key(const uint8_t *key16);
+
 // Human-readable phase name, for the narration and the diagnostics.
 const char *prov_phase_to_str(uint8_t phase);
 
@@ -108,11 +111,14 @@ class ProvisioningHost {
   virtual uint32_t last_adv_seen_ms() const = 0;
   virtual uint8_t addr_type() const = 0;
 
-  // The new passkey written to the device, and the PIN used for bonding (only for the log).
+  // The new passkey written to the device, and the PIN used for bonding (only compared, never logged above VERBOSE).
   virtual uint32_t passkey() const = 0;
   virtual uint32_t ble_passkey() const = 0;
   // The key read from the device: stored in memory and in flash, and used from now on.
   virtual void store_key(const uint8_t *key16) = 0;
+  // The key read of step READ_KEY gave a real (non-zero) key. A model whose run goes on from here takes over and
+  // returns true (Button Tough 1 with key rotation); otherwise the key is stored and the run is done.
+  virtual bool continue_after_key(const uint8_t *key16) { return false; }
   // From now on the device expects `passkey` instead of its factory PIN.
   virtual void remember_passkey(uint32_t passkey) = 0;
 
@@ -176,7 +182,10 @@ class ProvisioningTask : public ShellyBluTask {
   // A BTHome frame while the run waits for a press or for activity. Returns true when the frame was used up.
   bool on_bthome_data(const BtHomeData &data);
   void abort(const char *reason, const char *hint);
-  void finish();
+  // Ends the run well. The passkey is the one the device expects from now on: the configured one, or for a model that
+  // writes its own (key rotation) the last one written.
+  void finish() { this->finish_(true, this->host_.passkey()); }
+  void finish(uint32_t passkey) { this->finish_(true, passkey); }
 
   // --- ShellyBluTask (dispatched by the device while a run is active) ---
   const char *name() const override { return "provisioning"; }
@@ -197,7 +206,7 @@ class ProvisioningTask : public ShellyBluTask {
 
  protected:
   void start_gated_();
-  void finish_(bool has_key);
+  void finish_(bool has_key, uint32_t passkey);
   const char *target_text_();
   static bool has_any_button_activity_(const BtHomeData &data);
 

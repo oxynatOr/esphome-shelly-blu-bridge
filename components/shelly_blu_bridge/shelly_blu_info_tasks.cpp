@@ -104,7 +104,7 @@ void MulticlickTask::on_write_complete_(ShellyBluTaskHost &host, bool success) {
     this->verifying_ = false;
     this->verify_reads_left_ = 0;
     this->desired_ = this->speed_;
-    this->publish_entities();
+    host.task_defer([this]() { this->publish_entities(); });
     ESP_LOGE(TAG, "announce: multiclick: failed reason=write_rejected");
   }
 
@@ -131,7 +131,7 @@ bool MulticlickTask::handle_read(uint8_t speed_index, ShellyBluTaskHost &host) {
       this->verify_reads_left_ = 0;
       ESP_LOGI(TAG, "announce: multiclick: success applied_idx=%u delay_ms=%u", speed_index,
                MULTICLICK_SPEEDS_MS[speed_index]);
-      this->publish_entities();
+      host.task_defer([this]() { this->publish_entities(); });
       host.task_settings_changed();
     } else {
       if (this->verify_reads_left_ > 0)
@@ -159,13 +159,13 @@ bool MulticlickTask::handle_read(uint8_t speed_index, ShellyBluTaskHost &host) {
       ESP_LOGW(TAG,
                "announce: multiclick: failed reason=verify_mismatch target=%u last_read=%u restoring_previous=true",
                target_speed, speed_index);
-      this->publish_entities();
+      host.task_defer([this]() { this->publish_entities(); });
     }
   } else {
     this->speed_ = speed_index;
     this->desired_ = speed_index;
     ESP_LOGD(TAG, "device_info: multiclick_speed idx=%u delay_ms=%u", speed_index, MULTICLICK_SPEEDS_MS[speed_index]);
-    this->publish_entities();
+    host.task_defer([this]() { this->publish_entities(); });
     host.task_settings_changed();
   }
 
@@ -183,7 +183,7 @@ bool MulticlickTask::handle_read_failed(ShellyBluTaskHost &host) {
   this->verify_reads_left_ = 0;
   ESP_LOGW(TAG, "Multiclick verify read unavailable after successful write - accepting write result (idx=%u)",
            this->speed_);
-  this->publish_entities();
+  host.task_defer([this]() { this->publish_entities(); });
   host.task_settings_changed();
   host.link().disconnect();
   return true;
@@ -195,7 +195,7 @@ void MulticlickTask::on_disconnected(ShellyBluTaskHost &host, bool expected) {
     this->verifying_ = false;
     this->verify_reads_left_ = 0;
     this->desired_ = this->speed_;
-    this->publish_entities();
+    host.task_defer([this]() { this->publish_entities(); });
   }
   host.task_finish(this, "done");
 }
@@ -208,6 +208,11 @@ void DeviceInfoTask::publish_max_clicks() const {
     snprintf(buf, sizeof(buf), "%u", this->max_clicks_);
     this->max_clicks_sensor_->publish_state(buf);
   }
+}
+
+void DeviceInfoTask::publish_text_(text_sensor::TextSensor *sensor, const std::string &value) {
+  if (sensor != nullptr)
+    this->host_->task_defer([sensor, value]() { sensor->publish_state(value); });
 }
 
 void DeviceInfoTask::begin_session() {
@@ -322,9 +327,7 @@ void DeviceInfoTask::on_firmware_version_read(bool success, const uint8_t *data,
 
     ESP_LOGD(TAG, "device_info: firmware=%s", fw_version.c_str());
 
-    if (this->firmware_sensor_ != nullptr) {
-      this->firmware_sensor_->publish_state(fw_version);
-    }
+    this->publish_text_(this->firmware_sensor_, fw_version);
 
     this->firmware_read_ = true;
   } else {
@@ -469,8 +472,7 @@ void DeviceInfoTask::parse_jwt_() {
     const char *model = root["m"];
     if (model != nullptr) {
       ESP_LOGD(TAG, "device_info: model=%s", model);
-      if (this->model_sensor_)
-        this->model_sensor_->publish_state(model);
+      this->publish_text_(this->model_sensor_, model);
     }
 
     const char *mac = root["mac"];
@@ -592,9 +594,7 @@ void DeviceInfoTask::on_bootloader_mac_read(bool success, const uint8_t *data, u
     this->bootloader_mac_ = format_mac(data, false);
     ESP_LOGI(TAG, "Bootloader MAC: %s", this->bootloader_mac_.c_str());
 
-    if (this->bootloader_mac_sensor_) {
-      this->bootloader_mac_sensor_->publish_state(this->bootloader_mac_);
-    }
+    this->publish_text_(this->bootloader_mac_sensor_, this->bootloader_mac_);
   } else {
     ESP_LOGW(TAG, "Failed to read bootloader MAC (skipping)");
   }
@@ -685,7 +685,7 @@ void DeviceInfoTask::on_mode_flags_read(uint8_t flags) {
            this->buzzer_ != nullptr && this->buzzer_->enabled() ? "ON" : "OFF", this->beacon_->enabled() ? "ON" : "OFF");
 
   if (this->buzzer_ != nullptr)
-    this->buzzer_->publish_state();
+    this->host_->task_defer([this]() { this->buzzer_->publish_state(); });
   this->host_->task_settings_changed();
 
   this->read_max_clicks_();
@@ -750,14 +750,12 @@ void DeviceInfoTask::on_status_read(uint8_t status) {
   ESP_LOGD(TAG, "device_info: status=0x%02X buzzer_active=%d low_battery=%d pairing=%d", status, buzzer_active,
            low_battery, pairing);
 
-  if (this->status_sensor_ != nullptr) {
-    if (status == 0x00) {
-      this->status_sensor_->publish_state("Idle");
-    } else {
-      char buf[64];
-      snprintf(buf, sizeof(buf), "0x%02X", status);
-      this->status_sensor_->publish_state(buf);
-    }
+  if (status == 0x00) {
+    this->publish_text_(this->status_sensor_, "Idle");
+  } else {
+    char buf[8];
+    snprintf(buf, sizeof(buf), "0x%02X", status);
+    this->publish_text_(this->status_sensor_, buf);
   }
 
   this->host_->task_settings_changed();

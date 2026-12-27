@@ -53,7 +53,7 @@ void SampleReadTask::on_connected(ShellyBluTaskHost &host) {
       std::string hex = hex_string(data, len);
       ESP_LOGI(TAG, "announce: bthome_sample: success bytes=%u value=%s", len, hex.c_str());
       if (this->sensor_ != nullptr)
-        this->sensor_->publish_state(hex);
+        h->task_defer([this, hex]() { this->sensor_->publish_state(hex); });
     }
     h->task_done(this, true);
     h->link().disconnect();

@@ -32,7 +32,7 @@ void ShellyBluBtHomeDevice::task_done(ShellyBluTask *task, bool ok) {
   publish_prov_status_("Idle");
 }
 
-void ShellyBluBtHomeDevice::task_settings_changed() { save_state_cache_(); }
+void ShellyBluBtHomeDevice::task_settings_changed() { request_state_cache_save_(); }
 
 void ShellyBluBtHomeDevice::task_finish(ShellyBluTask *task, const char *result) {
   runner_.finish(task);

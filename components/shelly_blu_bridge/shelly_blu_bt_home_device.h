@@ -104,6 +104,7 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
     this->set_timeout(name, ms, std::move(fn));
   }
   void task_cancel_timeout(const char *name) override { this->cancel_timeout(name); }
+  void task_defer(std::function<void()> &&fn) override { this->defer(std::move(fn)); }
   bool task_active(const ShellyBluTask *task) const override { return this->runner_.active() == task; }
 
   void setup()       override;
@@ -297,6 +298,7 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   // BTHome Sample:  d52246df-98ac-4d21-be1b-70d5f66a5ddb
 
  protected:
+  // Writes the key to flash, in loop(). Safe from any thread.
   void save_key_to_flash_();
 
   // Locate, factory reset and BTHome sample run as tasks (shelly_blu_basic_tasks.h). config_phase_ still
@@ -314,7 +316,12 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
 
   // The persistent state (NVS, one record per device). The base owns the record and the remembered passkey;
   // a model with more to remember fills and applies its part through the two hooks.
+  // From loop() only: ESPHome's list of pending preference writes has no lock. Everything a BLE callback can reach
+  // goes through request_state_cache_save_().
   void save_state_cache_();
+  void request_state_cache_save_() {
+    this->defer([this]() { this->save_state_cache_(); });
+  }
   void load_state_cache_();
   virtual void fill_state_cache_(ButtonStateCache &cache) const {}
   virtual void apply_state_cache_(const ButtonStateCache &cache) {}
@@ -434,6 +441,8 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   // and emits exactly one verdict, so "did it stop?" is never a guess.
   void abort_provisioning_(const char *reason, const char *hint) { prov_task_.abort(reason, hint); }
   void finish_provisioning_() { prov_task_.finish(); }
+  // For a model that wrote another passkey than the configured one: the device expects `passkey` from now on.
+  void finish_provisioning_(uint32_t passkey) { prov_task_.finish(passkey); }
   // Announces the confirming press AND arms the timeout. Buzzer and beacon used to
   // announce one without ever arming the other, so ignoring the prompt hung the component
   // in a "busy" state that nothing ever cleared.
@@ -490,11 +499,6 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   // count down to. Without it the reminder interval sees 0 s left and stops at once.
   void arm_prov_deadline_() { prov_task_.arm_deadline(); }
   bool is_waiting_for_button_press_() const { return waiting_for_button_press_; }
-  void save_key_to_flash_protected_() { save_key_to_flash_(); }
-  void set_encryption_key_raw_(const uint8_t *key16) {
-    memcpy(encryption_key_, key16, 16);
-    has_encryption_key_ = true;
-  }
 
   // --- ProvisioningHost (what the provisioning task asks of this device) ---
  public:

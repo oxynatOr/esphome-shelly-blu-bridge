@@ -38,6 +38,9 @@ class ConnectionHost {
   virtual void conn_load_handles(ShellyBluDevice *device) = 0;
   // An RPC call is waiting for its answer: the link must not be dropped as idle.
   virtual bool conn_has_pending_rpc() const = 0;
+  // NimBLE does not know the active connection any more, but its disconnect event never arrived: do what the event
+  // would have done (tell the device, reset the GATT and RPC state, go on with the queue).
+  virtual void conn_link_gone() = 0;
 };
 
 using GapEventFn = int (*)(struct ble_gap_event *event, void *arg);
@@ -62,7 +65,10 @@ class ConnectionManager {
 
   // --- State ---
   void set_state(BridgeState new_state);
+  // Asks for the disconnect; the GAP event ends it. Safe from any thread.
   void disconnect();
+  // The disconnect event has arrived: the handle is gone. From here on disconnect() leaves the state alone.
+  void on_link_down();
   bool is_connected_to_device() const { return this->conn_handle != 0xFFFF; }
 
   // --- Bonds ---
@@ -72,7 +78,7 @@ class ConnectionManager {
 
   // --- Timeouts, from loop() ---
   void check_idle_timeout();
-  // Connect timeout and error recovery.
+  // Connect and disconnect timeouts, error recovery, and a state that claims a link there is none of.
   void check_health(uint32_t now);
 
   // --- Public state (the GAP handlers and the static NimBLE callbacks work on it) ---
@@ -87,15 +93,21 @@ class ConnectionManager {
 
  protected:
   void connect_(ShellyBluDevice *device);
+  void check_missing_link_(uint32_t now);
 
   ConnectionHost &host_;
   uint32_t last_scan_check_{0};
+  bool link_missing_{false};
+  uint32_t link_missing_since_{0};
   GapEventFn gap_cb_;
   void *gap_arg_;
 
   // Touched by request_connection() (loop) and connect_next() (also the NimBLE task, on a disconnect). The
   // lock covers the queue operations only, never a call out of the manager.
   Mutex mutex_;
+  // disconnect() (loop) checks the handle and sets DISCONNECTING, on_link_down() (NimBLE task) clears the handle. As
+  // one step each: a link that went down in between used to leave the state on DISCONNECTING for good.
+  Mutex link_mutex_;
   std::deque<ShellyBluDevice *> queue_;
 };
 

@@ -51,7 +51,7 @@ docker/check.sh compile --all-examples
 
 | Stage | What it does | When |
 |---|---|---|
-| `test` | host tests in `tests/host/`: BTHome parser (the Door/Window one needs the private capture, see below), pure helpers, `ProvisioningTask` and `PairingCoordinator` against fakes | changes to the bridge logic |
+| `test` | host tests in `tests/host/`: BTHome parser (the Door/Window one needs the private capture, see below), pure helpers, `ProvisioningTask`, `PairingCoordinator`, `ConnectionManager` and the small tasks against fakes | changes to the bridge logic |
 | `config` also runs | `tests/legacy/`: the option names of earlier versions must still validate, with a warning | changes to a schema |
 | `config` | `esphome config` for every example | every change |
 | `compile` | `esphome compile` for `door_window` (ESP32) and `c5_case` (RISC-V) | every C++ change |
