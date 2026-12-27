@@ -7,10 +7,32 @@ versions follow [semantic versioning](https://semver.org/).
 Unreleased
 ----------
 
+### Added
+
+- TRV settings as optional YAML entities (Home Assistant "Configuration"), as in the web page of the BLU Gateway:
+  `min_target_temperature`, `max_target_temperature`, `temperature_offset`, `max_compensation`, `min_valve_position`,
+  `override_enable`, `default_override_temperature`, `default_override_duration`, `default_boost_duration`,
+  `display_brightness`, `display_flip`, `temperature_units`, `child_lock`, the flags `floor_heating`, `accel`,
+  `auto_calibrate`, `anticlog`, `power_save`, `silent_mode`, and `device_name`. The bridge reads them once after the
+  first status and again after every change; an entity shows what the TRV reports. `packages/trv.yaml` has them.
+  Tried on a TRV: writing `display_brightness`, `display_flip`, `child_lock`; reading the target limits and the
+  offset. The rest follows the Shelly documentation and is not tried.
+- The TRV example is part of the default Docker compile check.
+- Quick start without cloning the repository: `examples/quick_start.yaml` loads the components and packages of a release
+  from GitHub.
+- `docs/factory-reset.md`: how to set each device back to its factory state, and what to do to pair it again.
+- README: links to Shelly's product and Bluetooth documentation per device, a table of tested boards and devices, and
+  when the bridge is needed permanently. TRV page: what works at a glance.
+- README: a column that shows which devices encrypt their advertisements. The Button1 pages now recommend pairing, which
+  turns encryption on; before, they only said that pairing is not needed.
+- An issue form for test reports.
+
 ### Changed
 
 - Pairing no longer prints the bindkey. It is stored in flash as before; to see it, for Home Assistant or as a backup,
   add `bindkey_log_button` to the device and press it.
+- The log no longer shows the content of an RPC message that contains the device's location (coordinates), only its
+  length, on every log level.
 
 ### Fixed
 
@@ -25,6 +47,12 @@ Unreleased
 - Button Tough 1: an all-zero key (encryption not active yet) is read again instead of being stored as the key.
 - Security: no passkey is logged above VERBOSE any more. The Door/Window, the H&T and the Button Tough 1 (also its
   rotated ones), and a failed key read on every model, still wrote them at DEBUG or WARN.
+
+### Not included
+
+- TRV schedules (`Trv.*ScheduleRule`): the documentation contradicts itself on the cron format (with or without
+  seconds), so they are left out for now.
+- TRV firmware update: there is no RPC for it, the Shelly apps do it over an encrypted OTA.
 
 0.2.0 - 2026-12-19
 ------------------

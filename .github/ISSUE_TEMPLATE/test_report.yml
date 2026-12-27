@@ -1,0 +1,51 @@
+name: Test report
+description: Tell us which board and Shelly BLU device you tried, also when everything works
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Reports fill the gaps in the [tested combinations](https://github.com/oxynatOr/esphome-shelly-blu-bridge#tested-combinations).
+        **Remove before posting:** Wi-Fi name and password, API/OTA keys, BTHome bindkeys, passkeys.
+  - type: dropdown
+    id: board
+    attributes:
+      label: Board
+      options:
+        - ESP32 (original)
+        - ESP32-S3
+        - ESP32-C3
+        - ESP32-C5
+        - ESP32-C6
+        - Other (name it in the notes)
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Shelly BLU model and firmware
+      placeholder: "e.g. TRV SBTR-001AEU (V1 or V2), firmware v1.5.2"
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Bridge version and ESPHome version
+      placeholder: "e.g. v0.2.0, ESPHome 2026.12.1"
+    validations:
+      required: true
+  - type: checkboxes
+    id: worked
+    attributes:
+      label: What worked?
+      options:
+        - label: Receives values or button events
+        - label: Pairing
+        - label: Key read-back
+        - label: Device info
+        - label: Changing settings
+        - label: TRV control
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes, and what did not work
+      description: A log helps when something failed (keys and passkeys removed).
