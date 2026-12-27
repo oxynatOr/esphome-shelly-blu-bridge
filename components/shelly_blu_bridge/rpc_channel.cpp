@@ -63,8 +63,7 @@ static int gattc_read_data_cb(uint16_t conn_handle, const struct ble_gatt_error 
     return 0;
   }
 
-  ESP_LOGD(TAG, "RX DATA complete (%u bytes): %.200s%s", (unsigned) got, rpc->rx_accumulated.c_str(),
-           got > 200 ? "..." : "");
+  ESP_LOGD(TAG, "RX DATA complete (%u bytes): %s", (unsigned) got, rpc_log_text(rpc->rx_accumulated, 200).c_str());
   rpc->host().host_queue_notify(rpc->host().host_handle_data(), rpc->rx_accumulated);
   rpc->rx_accumulated.clear();
   rpc->read_in_flight = false;
@@ -176,9 +175,9 @@ void RpcChannel::send_frame_(const std::string &frame) {
   this->tx_ctl_retries = 0;
   // A frame carrying a "pass" field holds a credential (WiFi.SetConfig): log its size only.
   const bool secret = frame.find("\"pass\"") != std::string::npos;
-  ESP_LOGD(TAG, "rpc: frame_tx len=%u tx_ctl_handle=%d data_handle=%d payload=%.120s%s", (unsigned) frame.size(),
-           this->host_.host_handle_tx(), this->host_.host_handle_data(), secret ? "<redacted>" : frame.c_str(),
-           (!secret && frame.size() > 120) ? "..." : "");
+  ESP_LOGD(TAG, "rpc: frame_tx len=%u tx_ctl_handle=%d data_handle=%d payload=%s", (unsigned) frame.size(),
+           this->host_.host_handle_tx(), this->host_.host_handle_data(),
+           secret ? "<redacted>" : rpc_log_text(frame, 120).c_str());
   this->write_tx_ctl();
 }
 

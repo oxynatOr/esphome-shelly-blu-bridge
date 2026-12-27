@@ -21,8 +21,8 @@ Unreleased
 
 ### Changed
 
-- The log no longer shows the beginning of an RPC answer that contains the device's location (coordinates), only its
-  length.
+- The log no longer shows the content of an RPC message that contains the device's location (coordinates), only its
+  length, on every log level.
 
 ### Not included
 
