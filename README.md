@@ -32,19 +32,19 @@ An **unofficial ESPHome component** that lets an ESP32 receive, pair with and co
 
 | Device | Model | Status | Encrypted | Pairing | Highlights |
 |---|---|:-:|:-:|---|---|
-| [Button1](docs/devices/button1.md) | [SBBT-002C](https://www.shelly.com/blogs/documentation/shellyblu-button1) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU/button)) | ✅ | 🔒 | global button | Press, double, triple, long; multiclick settings |
-| [Wall Switch 4](docs/devices/wall-switch-4.md) | [SBBT-104CEU](https://www.shelly.com/blogs/documentation/shelly-blu-wall-switch-4-zb) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/button22_ZB)) | ✅ | 🔒 | global button | 4 buttons, hold |
-| [Door/Window](docs/devices/door-window.md) | [SBDW-002C](https://www.shelly.com/blogs/documentation/shellyblu-door-window) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU/dw)) | ✅ | 🔒 | global button | Contact, lux, tilt, battery |
-| [H&T ZB](docs/devices/ht.md) | [SBHT-203C](https://www.shelly.com/blogs/documentation/shelly-blu-h-t-zb) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/ht_ZB)) | ✅ | 🔒 | own button | Temperature, humidity, battery; key read-back |
-| [Button Tough 1](docs/devices/button1.md) | [SBBT-002C](https://www.shelly.com/blogs/documentation/shelly-blu-button-tough-1) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU/button)) | ✅ | 🔒 | global button | Events, settings, provisioning |
-| [RC Button 4](docs/devices/rc-button-4.md) | [SBBT-004CUS](https://www.shelly.com/blogs/documentation/shelly-blu-rc-button-4) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU/wall_us)) | ✅ | 🔒 | global button | 4 buttons |
-| [Remote Control ZB](docs/devices/remote-control-zb.md) | [SBRC-005B](https://www.shelly.com/blogs/documentation/shelly-blu-remote-control-zb) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/blu_remote)) | ✅ | ❌ | own button | Buttons, wheel, channel, magic wand |
-| [TRV](docs/devices/trv.md) | [SBTR-001AEU](https://www.shelly.com/blogs/documentation/shelly-blu-trv) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/trv)) | ✅ | ❌ | own button | Climate entity, boost, calibration, errors, clock sync, settings (display, limits, flags) |
+| [Button1](docs/devices/button1.md) | [SBBT-002C](https://www.shelly.com/blogs/documentation/shellyblu-button1) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU/button)) | ✅ | 🔑 | global button | Press, double, triple, long; multiclick settings |
+| [Wall Switch 4](docs/devices/wall-switch-4.md) | [SBBT-104CEU](https://www.shelly.com/blogs/documentation/shelly-blu-wall-switch-4-zb) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/button22_ZB)) | ✅ | 🔑 | global button | 4 buttons, hold |
+| [Door/Window](docs/devices/door-window.md) | [SBDW-002C](https://www.shelly.com/blogs/documentation/shellyblu-door-window) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU/dw)) | ✅ | 🔑 | global button | Contact, lux, tilt, battery |
+| [H&T ZB](docs/devices/ht.md) | [SBHT-203C](https://www.shelly.com/blogs/documentation/shelly-blu-h-t-zb) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/ht_ZB)) | ✅ | 🔑 | own button | Temperature, humidity, battery; key read-back |
+| [Button Tough 1](docs/devices/button1.md) | [SBBT-002C](https://www.shelly.com/blogs/documentation/shelly-blu-button-tough-1) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU/button)) | ✅ | 🔑 | global button | Events, settings, provisioning |
+| [RC Button 4](docs/devices/rc-button-4.md) | [SBBT-004CUS](https://www.shelly.com/blogs/documentation/shelly-blu-rc-button-4) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU/wall_us)) | ✅ | 🔑 | global button | 4 buttons |
+| [Remote Control ZB](docs/devices/remote-control-zb.md) | [SBRC-005B](https://www.shelly.com/blogs/documentation/shelly-blu-remote-control-zb) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/blu_remote)) | ✅ | 🔓 | own button | Buttons, wheel, channel, magic wand |
+| [TRV](docs/devices/trv.md) | [SBTR-001AEU](https://www.shelly.com/blogs/documentation/shelly-blu-trv) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/trv)) | ✅ | 🔓 | own button | Climate entity, boost, calibration, errors, clock sync, settings (display, limits, flags) |
 | [Gen3 devices](docs/rpc-wifi-setup.md) (Bulb Gen3) | – | ✅ | – | not needed | Generic BLE RPC and Wi-Fi setup |
 
-**Encrypted when the device can do it.** 🔒 means: after pairing with the bridge, the device encrypts its Bluetooth
-advertisements, so nobody else can read or forge them. A new device sends unencrypted until then. ❌ means the firmware
-offers no encrypted advertisements, see [Encryption](docs/encryption.md#exceptions).
+**Encrypted when the device can do it.** 🔑 means: after pairing with the bridge, the device encrypts its Bluetooth
+advertisements, so nobody else can read or forge them. A new device sends unencrypted until then. 🔓 means that the
+device works, but its firmware offers no encrypted advertisements, see [Encryption](docs/encryption.md#exceptions).
 
 Click a device for its page in this project, the model number for the official Shelly page, or *API* for
 Shelly's Bluetooth documentation. The device page says what you get, the YAML, the tested firmware and known limits.
