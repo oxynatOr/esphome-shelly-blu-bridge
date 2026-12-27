@@ -1,6 +1,6 @@
 import esphome.codegen as cg
 import esphome.config_validation as cv
-from esphome.components import binary_sensor, button, climate, sensor, text_sensor
+from esphome.components import binary_sensor, button, climate, number, select, sensor, switch, text, text_sensor
 from esphome.components import time as time_
 from esphome.const import (
     CONF_ID,
@@ -10,14 +10,16 @@ from esphome.const import (
     DEVICE_CLASS_BATTERY,
     DEVICE_CLASS_TEMPERATURE,
     STATE_CLASS_MEASUREMENT,
+    ENTITY_CATEGORY_CONFIG,
     UNIT_CELSIUS,
+    UNIT_MINUTE,
     UNIT_PERCENT,
     ICON_RADIATOR,
     ICON_BLUETOOTH,
 )
 
 DEPENDENCIES = ["shelly_blu_bridge"]
-AUTO_LOAD = ["sensor", "climate", "button", "binary_sensor", "text_sensor", "time"]
+AUTO_LOAD = ["sensor", "climate", "button", "binary_sensor", "text_sensor", "time", "number", "switch", "select", "text"]
 MULTI_CONF = True
 
 shelly_blu_ns = cg.esphome_ns.namespace("shelly_blu_bridge")
@@ -43,6 +45,38 @@ ShellyBluTrvProbeEncryptionButton = shelly_blu_trv_ns.class_(
 ShellyBluTrvSetPasskeyButton = shelly_blu_trv_ns.class_(
     "ShellyBluTrvSetPasskeyButton", button.Button, cg.Component
 )
+
+ShellyBluTrvNumber = shelly_blu_trv_ns.class_("ShellyBluTrvNumber", number.Number)
+ShellyBluTrvSwitch = shelly_blu_trv_ns.class_("ShellyBluTrvSwitch", switch.Switch)
+ShellyBluTrvSelect = shelly_blu_trv_ns.class_("ShellyBluTrvSelect", select.Select)
+ShellyBluTrvText = shelly_blu_trv_ns.class_("ShellyBluTrvText", text.Text)
+
+# The settings of the TRV that can be written (names and ranges from the Shelly BLU TRV documentation). The key is the
+# one of the table in trv_settings.h. (key, icon, unit, min, max, step) for a number.
+SETTING_NUMBERS = {
+    "min_target_temperature": ("mdi:thermometer-chevron-down", UNIT_CELSIUS, 4.0, 29.5, 0.5),
+    "max_target_temperature": ("mdi:thermometer-chevron-up", UNIT_CELSIUS, 4.5, 30.0, 0.5),
+    "default_override_temperature": ("mdi:thermometer-lines", UNIT_CELSIUS, 4.0, 30.0, 0.5),
+    "default_override_duration": ("mdi:timer-outline", UNIT_MINUTE, 1, 1440, 1),
+    "default_boost_duration": ("mdi:timer-outline", UNIT_MINUTE, 1, 1440, 1),
+    "max_compensation": ("mdi:thermometer-plus", UNIT_CELSIUS, 0.0, 5.0, 0.5),
+    "min_valve_position": ("mdi:valve", UNIT_PERCENT, 0, 99, 1),
+    "temperature_offset": ("mdi:thermometer-plus", UNIT_CELSIUS, -12.5, 12.5, 0.1),
+    "display_brightness": ("mdi:brightness-6", None, 1, 7, 1),
+}
+SETTING_SWITCHES = {
+    "override_enable": "mdi:thermometer-auto",
+    "child_lock": "mdi:lock-outline",
+    "display_flip": "mdi:screen-rotation",
+    "floor_heating": "mdi:heating-coil",
+    "accel": "mdi:speedometer",
+    "auto_calibrate": "mdi:tune-vertical",
+    "anticlog": "mdi:valve-closed",
+    "power_save": "mdi:battery-heart-outline",
+    "silent_mode": "mdi:volume-off",
+}
+CONF_TEMPERATURE_UNITS = "temperature_units"
+CONF_DEVICE_NAME = "device_name"
 
 CONF_BRIDGE_ID = "bridge_id"
 CONF_BTHOME_FORCE_UPDATE_COUNT = "bthome_force_update_count" 
@@ -124,6 +158,29 @@ CONFIG_SCHEMA = cv.All(cv.Schema(
         cv.Optional(CONF_SET_PASSKEY_BUTTON): button.button_schema(
             ShellyBluTrvSetPasskeyButton, icon="mdi:key-plus"
         ).extend(cv.COMPONENT_SCHEMA),
+        # Settings of the TRV (Home Assistant: configuration). The values are read from the TRV after the first status
+        # and after every change; the entity shows what the TRV reports. See docs/devices/trv.md.
+        **{
+            cv.Optional(key): number.number_schema(
+                ShellyBluTrvNumber,
+                icon=icon,
+                entity_category=ENTITY_CATEGORY_CONFIG,
+                **({"unit_of_measurement": unit} if unit else {}),
+            )
+            for key, (icon, unit, _lo, _hi, _step) in SETTING_NUMBERS.items()
+        },
+        **{
+            cv.Optional(key): switch.switch_schema(
+                ShellyBluTrvSwitch, icon=icon, entity_category=ENTITY_CATEGORY_CONFIG
+            )
+            for key, icon in SETTING_SWITCHES.items()
+        },
+        cv.Optional(CONF_TEMPERATURE_UNITS): select.select_schema(
+            ShellyBluTrvSelect, icon="mdi:temperature-celsius", entity_category=ENTITY_CATEGORY_CONFIG
+        ),
+        cv.Optional(CONF_DEVICE_NAME): text.text_schema(
+            ShellyBluTrvText, icon="mdi:rename", entity_category=ENTITY_CATEGORY_CONFIG
+        ),
         cv.Optional(CONF_RPC_DATA_HANDLE, default=38): cv.int_range(min=1, max=65535),
         cv.Optional(CONF_RPC_RX_HANDLE, default=40): cv.int_range(min=1, max=65535),
         cv.Optional(CONF_RPC_RX_CCCD_HANDLE, default=41): cv.int_range(min=1, max=65535),
@@ -191,6 +248,19 @@ async def to_code(config):
 
     if CONF_TIME_ID in config:
         cg.add(var.set_time_component(await cg.get_variable(config[CONF_TIME_ID])))
+
+    for key, (_icon, _unit, lo, hi, step) in SETTING_NUMBERS.items():
+        if key in config:
+            await number.new_number(config[key], var, key, min_value=lo, max_value=hi, step=step)
+    for key in SETTING_SWITCHES:
+        if key in config:
+            await switch.new_switch(config[key], var, key)
+    if CONF_TEMPERATURE_UNITS in config:
+        await select.new_select(
+            config[CONF_TEMPERATURE_UNITS], var, CONF_TEMPERATURE_UNITS, options=["C", "F"]
+        )
+    if CONF_DEVICE_NAME in config:
+        await text.new_text(config[CONF_DEVICE_NAME], var, CONF_DEVICE_NAME, min_length=0, max_length=32)
 
     for key in (
         CONF_PAIRING_BUTTON,

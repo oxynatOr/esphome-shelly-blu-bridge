@@ -98,8 +98,13 @@ void ShellyBluBridge::drain_notify_queue_() {
       this->notify_queue_.pop_front();
     }
 
-    ESP_LOGI(TAG, "NOTIFY handle=%d len=%d: %.120s%s",
-             handle, (int) data.size(), data.c_str(), data.size() > 120 ? "..." : "");
+    // A device's config carries its location (coordinates): log only the length of such an answer.
+    if (data.find("\"location\":") != std::string::npos) {
+      ESP_LOGI(TAG, "NOTIFY handle=%d len=%d: (not shown, contains the location)", handle, (int) data.size());
+    } else {
+      ESP_LOGI(TAG, "NOTIFY handle=%d len=%d: %.120s%s",
+               handle, (int) data.size(), data.c_str(), data.size() > 120 ? "..." : "");
+    }
 
     rpc_.on_notify(handle, data);
   }

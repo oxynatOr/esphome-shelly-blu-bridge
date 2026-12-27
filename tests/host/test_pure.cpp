@@ -15,6 +15,7 @@
 #include "../../components/shelly_blu_bridge/rpc_frame.h"
 #include "../../components/shelly_blu_bridge/shelly_scan_report.h"
 #include "../../components/shelly_blu_bridge/shelly_blu_uuids.h"
+#include "../../components/shelly_blu_trv/trv_settings.h"
 #include "../../components/shelly_blu_trv/trv_status.h"
 
 using namespace esphome::shelly_blu_bridge;
@@ -262,6 +263,73 @@ static void test_trv_status() {
         set_time_params(1795345617, 3600).c_str());
 }
 
+// The TRV settings: table, write parameters, and reading the values from the config answers.
+static void test_trv_settings() {
+  using namespace esphome::shelly_blu_trv;
+  for (uint8_t i = 0; i < SETTING_COUNT; i++) {
+    CHECK(find_setting(SETTINGS[i].conf) == i, "setting %u is found by its key", (unsigned) i);
+    CHECK(SETTINGS[i].scale > 0, "scale of %s", SETTINGS[i].conf);
+  }
+  CHECK(find_setting("nope") == 0xFF, "unknown key");
+  const auto def = [](const char *conf) -> const SettingDef & { return SETTINGS[find_setting(conf)]; };
+
+  // Writing: the method and the parameters, in the shape of the documentation.
+  CHECK(std::string(setting_write_method(def("max_target_temperature"))) == "Trv.SetConfig", "method trv");
+  CHECK(std::string(setting_write_method(def("temperature_offset"))) == "Temperature.SetConfig", "method temp");
+  CHECK(std::string(setting_write_method(def("child_lock"))) == "Sys.SetConfig", "method sys");
+  CHECK(setting_params(def("max_target_temperature"), 25.5, "") == "{\"id\":0,\"config\":{\"max_target_C\":25.5}}", "max");
+  CHECK(setting_params(def("default_boost_duration"), 30, "") == "{\"id\":0,\"config\":{\"default_boost_duration\":1800}}",
+        "boost minutes become seconds");
+  CHECK(setting_params(def("temperature_offset"), -1.5, "") == "{\"id\":0,\"config\":{\"offset_C\":-1.5}}", "offset");
+  CHECK(setting_params(def("display_brightness"), 4, "") == "{\"id\":0,\"config\":{\"ui\":{\"brightness\":4}}}", "brightness");
+  CHECK(setting_params(def("child_lock"), 1, "") == "{\"id\":0,\"config\":{\"ui\":{\"lock\":true}}}", "lock on");
+  CHECK(setting_params(def("silent_mode"), 0, "") == "{\"id\":0,\"config\":{\"flags\":{\"silent_mode\":false}}}", "flag off");
+  CHECK(setting_params(def("override_enable"), 1, "") == "{\"id\":0,\"config\":{\"override_enable\":true}}", "override");
+  CHECK(setting_params(def("temperature_units"), 0, "F") == "{\"id\":0,\"config\":{\"ui\":{\"t_units\":\"F\"}}}", "units");
+  CHECK(setting_params(def("device_name"), 0, "Bad\"room") == "{\"id\":0,\"config\":{\"device\":{\"name\":\"Bad\\\"room\"}}}",
+        "name is escaped");
+
+  // Reading.
+  const std::string trv = "{\"id\":0,\"enable\":true,\"override_enable\":false,\"min_valve_position\":0,"
+                          "\"default_boost_duration\":1800,\"default_override_duration\":2147483647,"
+                          "\"default_override_target_C\":8,\"max_compensation_C\":3.5,\"min_target_C\":5.0,"
+                          "\"max_target_C\":30.0,\"flags\":[\"anticlog\",\"silent_mode\"]}";
+  SettingValue v = parse_setting(def("default_boost_duration"), trv);
+  CHECK(v.found && v.value == 30, "boost 1800 s = 30 min");
+  v = parse_setting(def("default_override_duration"), trv);
+  CHECK(!v.found, "no-limit is not shown as a number");
+  v = parse_setting(def("max_compensation"), trv);
+  CHECK(v.found && v.value == 3.5, "compensation");
+  v = parse_setting(def("default_override_temperature"), trv);
+  CHECK(v.found && v.value == 8, "override target");
+  v = parse_setting(def("override_enable"), trv);
+  CHECK(v.found && v.value == 0, "override_enable false (not confused with enable)");
+  v = parse_setting(def("silent_mode"), trv);
+  CHECK(v.found && v.value == 1, "flag set");
+  v = parse_setting(def("floor_heating"), trv);
+  CHECK(v.found && v.value == 0, "flag not in the list is off");
+  v = parse_setting(def("silent_mode"), "{\"id\":0,\"enable\":true}");
+  CHECK(!v.found, "no flags list: unknown");
+  v = parse_setting(def("silent_mode"), "{\"flags\":[]}");
+  CHECK(v.found && v.value == 0, "empty flags list: off");
+  const std::string sys = "{\"device\":{\"name\":\"Valve\",\"mac\":\"AA\"},\"ui\":{\"lock\":true,\"flip\":false,"
+                          "\"brightness\":5,\"t_units\":\"C\"},\"ble\":{\"interval_ms\":100}}";
+  v = parse_setting(def("device_name"), sys);
+  CHECK(v.found && v.text == "Valve", "name");
+  v = parse_setting(def("child_lock"), sys);
+  CHECK(v.found && v.value == 1, "lock");
+  v = parse_setting(def("display_flip"), sys);
+  CHECK(v.found && v.value == 0, "flip");
+  v = parse_setting(def("display_brightness"), sys);
+  CHECK(v.found && v.value == 5, "brightness");
+  v = parse_setting(def("temperature_units"), sys);
+  CHECK(v.found && v.text == "C", "units");
+  v = parse_setting(def("device_name"), "{\"ui\":{\"lock\":true}}");
+  CHECK(!v.found, "no device part: unknown");
+  v = parse_setting(def("temperature_offset"), "{\"id\":0,\"offset_C\":-0.5}");
+  CHECK(v.found && v.value == -0.5, "offset");
+}
+
 int main() {
   test_uuids();
   test_base64url();
@@ -270,6 +338,7 @@ int main() {
   test_text_helpers();
   test_scan_report();
   test_trv_status();
+  test_trv_settings();
   std::printf("%d checks, %d failures\n", g_checks, g_failures);
   return g_failures == 0 ? 0 : 1;
 }

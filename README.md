@@ -39,7 +39,7 @@ An **unofficial ESPHome component** that lets an ESP32 receive, pair with and co
 | [Button Tough 1](docs/devices/button1.md) | – | ✅ | global button | Events, settings, provisioning |
 | [RC Button 4](docs/devices/rc-button-4.md) | SBBT-004CUS | ✅ | global button | 4 buttons, secure mode |
 | [Remote Control ZB](docs/devices/remote-control-zb.md) | SBRC-005B | ✅ | own button | Buttons, wheel, channel, magic wand; unencrypted |
-| [TRV](docs/devices/trv.md) | SBTR-001AEU | ✅ | own button | Climate entity, boost, calibration, errors, clock sync; unencrypted |
+| [TRV](docs/devices/trv.md) | SBTR-001AEU | ✅ | own button | Climate entity, boost, calibration, errors, clock sync, settings (display, limits, flags); unencrypted |
 | [Gen3 devices](docs/rpc-wifi-setup.md) (Bulb Gen3) | – | ✅ | not needed | Generic BLE RPC and Wi-Fi setup |
 
 Click a device for its page: what you get, the YAML, tested firmware and known limits. The *global pair
