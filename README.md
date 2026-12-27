@@ -195,9 +195,10 @@ unpaired, but pair the Button1 so that it encrypts its events. Prefer to write t
 > check rejects the combination.
 
 > [!NOTE]
-> **The bridge does not listen while it is connected to a device.** It connects for pairing, for reading or
-> changing settings and for the TRV (commands and status), to one device at a time. Until the connection is closed it
-> does not hear the others: a sensor value arrives with a later advertisement, a button press can be lost.
+> **The bridge does not listen while it is setting up a connection.** It connects for pairing, for reading or changing
+> settings and for the TRV (commands and status), to one device at a time. Setting one up takes a few seconds, because
+> the bridge has to wait until the device sends. Shortly after the connection is ready, it listens to the others again.
+> What is sent in between is missed: a sensor value arrives with a later advertisement, a button press can be lost.
 
 ### Do I need the bridge permanently?
 

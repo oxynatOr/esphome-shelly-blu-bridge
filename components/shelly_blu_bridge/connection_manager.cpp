@@ -366,6 +366,14 @@ void ConnectionManager::check_health(uint32_t now) {
     this->start_scan();
   }
 
+  // Listen to the other devices while a connection is open. Only in CONNECTED: connecting, encrypting and
+  // discovering have the radio to themselves. NimBLE cannot scan during a connection attempt at all.
+  if (this->state == BridgeState::CONNECTED && !this->scan_active && this->conn_handle != 0xFFFF &&
+      in_state_longer_than(SCAN_RESUME_DELAY_MS) && now - this->last_scan_check_ >= 1000) {
+    this->last_scan_check_ = now;
+    this->start_scan();
+  }
+
   // Connect timeout
   if ((this->state == BridgeState::CONNECTING || this->state == BridgeState::ENCRYPTING ||
        this->state == BridgeState::DISCOVERING || this->state == BridgeState::SUBSCRIBING) &&

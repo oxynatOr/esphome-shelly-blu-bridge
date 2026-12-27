@@ -211,7 +211,36 @@ static void test_state_newer_than_now() {
   CHECK(ble.terminates == 1, "no instant timeout (%d)", ble.terminates);
 }
 
+static void test_scan_while_connected() {
+  Rig r;
+  r.connect();
+  r.conn.scan_active = false;  // as connect_() leaves it
+  r.run(SCAN_RESUME_DELAY_MS);
+  CHECK(ble.scans == 0, "not right after the connect (%d)", ble.scans);
+  r.run(300);
+  CHECK(ble.scans == 1 && r.conn.scan_active, "then the scan is back (%d)", ble.scans);
+  r.run(3000);
+  CHECK(ble.scans == 1 && r.conn.state == BridgeState::CONNECTED, "started once: %d %s", ble.scans, r.state());
+  r.conn.request_connection(&r.b);
+  r.conn.disconnect();
+  r.disconnect_event();
+  CHECK(r.conn.state == BridgeState::CONNECTING && !r.conn.scan_active, "the next connect stops it: %s", r.state());
+}
+
+static void test_no_scan_before_connected() {
+  for (BridgeState s : {BridgeState::ENCRYPTING, BridgeState::DISCOVERING, BridgeState::SUBSCRIBING,
+                        BridgeState::DISCONNECTING}) {
+    Rig r;
+    r.conn.conn_handle = 1;
+    r.conn.set_state(s);
+    r.run(3000);
+    CHECK(ble.scans == 0, "no scan in %s (%d)", bridge_state_to_str(s), ble.scans);
+  }
+}
+
 int main() {
+  test_scan_while_connected();
+  test_no_scan_before_connected();
   test_plain_disconnect();
   test_device_was_faster();
   test_event_during_the_request();

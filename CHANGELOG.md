@@ -29,6 +29,8 @@ Unreleased
 
 ### Changed
 
+- The bridge listens to the other devices again while a connection is open (pairing, settings, TRV commands), from
+  500 ms after the connection is ready. While it is being set up, a few seconds, there is still no scan.
 - Pairing no longer prints the bindkey. It is stored in flash as before; to see it, for Home Assistant or as a backup,
   add `bindkey_log_button` to the device and press it.
 - The log no longer shows the content of an RPC message that contains the device's location (coordinates), only its

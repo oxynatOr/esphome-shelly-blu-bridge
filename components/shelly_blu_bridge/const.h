@@ -8,6 +8,9 @@ namespace shelly_blu_bridge {
 
 // Connection Timeouts
 inline constexpr uint32_t IDLE_DISCONNECT_MS = 15000;
+// A connection that has been CONNECTED this long gets the scan back. Not at once: the service discovery right after
+// the connect is time critical (Button1), and short connections are over before it would matter.
+inline constexpr uint32_t SCAN_RESUME_DELAY_MS = 500;
 inline constexpr uint32_t RPC_TIMEOUT_MS = 15000;
 inline constexpr uint32_t CONNECT_TIMEOUT_MS = 60000;
 // How long a disconnect may take before the bridge looks after it. The controller ends a link at the latest with the
