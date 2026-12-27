@@ -3,7 +3,8 @@ name: CI
 # The same stages as docker/check.sh, run in the same ESPHome image (pinned in docker/compose.yml).
 #   test     host tests: BTHome parser, pure helpers (the private Door/Window capture is skipped here)
 #   config   esphome config for every example
-#   compile  door_window (ESP32) and c5_case (RISC-V)
+#   compile  door_window and trv (ESP32), c5_case (RISC-V). Takes minutes, so it is skipped when a change touches
+#            nothing but documentation. Anything the list below does not know counts as code.
 
 on:
   push:
@@ -20,9 +21,34 @@ jobs:
       - name: Config of every example
         run: docker compose -f docker/compose.yml run --rm esphome config
 
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Is there more than documentation?
+        id: diff
+        env:
+          # Pull request: the checkout is the merge commit, its first parent is the base branch.
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+        run: |
+          code=true
+          if files=$(git diff --name-only --no-renames "$BASE" HEAD) && [ -n "$files" ]; then
+            echo "$files"
+            if ! echo "$files" | grep -qvE '^docs/|\.md$|^LICENSE$|^\.github/ISSUE_TEMPLATE/'; then
+              code=false
+            fi
+          fi
+          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
+
   compile:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Compile door_window and c5_case
+      - name: Compile door_window, c5_case and trv
         run: docker compose -f docker/compose.yml run --rm esphome compile
