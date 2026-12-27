@@ -30,70 +30,109 @@ An **unofficial ESPHome component** that lets an ESP32 receive, pair with and co
 
 ✅ confirmed on hardware · 🟡 works in parts, or capture-verified only · 🧪 not tested · ❌ does not work
 
-| Device | Model | Status | Pairing | Highlights |
-|---|---|:-:|---|---|
-| [Button1](docs/devices/button1.md) | SBBT-002C | ✅ | not needed | Press, double, triple, long; multiclick settings |
-| [Wall Switch 4](docs/devices/wall-switch-4.md) | SBBT-104CEU | ✅ | global button | 4 buttons, hold, secure mode |
-| [Door/Window](docs/devices/door-window.md) | SBDW-002C | ✅ | global button | Contact, lux, tilt, battery; encrypted |
-| [H&T ZB](docs/devices/ht.md) | SBHT-203C | ✅ | own button | Temperature, humidity, battery; key read-back |
-| [Button Tough 1](docs/devices/button1.md) | – | ✅ | global button | Events, settings, provisioning |
-| [RC Button 4](docs/devices/rc-button-4.md) | SBBT-004CUS | ✅ | global button | 4 buttons, secure mode |
-| [Remote Control ZB](docs/devices/remote-control-zb.md) | SBRC-005B | ✅ | own button | Buttons, wheel, channel, magic wand; unencrypted |
-| [TRV](docs/devices/trv.md) | SBTR-001AEU | ✅ | own button | Climate entity, boost, calibration, errors, clock sync, settings (display, limits, flags); unencrypted |
-| [Gen3 devices](docs/rpc-wifi-setup.md) (Bulb Gen3) | – | ✅ | not needed | Generic BLE RPC and Wi-Fi setup |
+| Device | Model | Status | Encrypted | Pairing | Highlights |
+|---|---|:-:|:-:|---|---|
+| [Button1](docs/devices/button1.md) | [SBBT-002C](https://www.shelly.com/blogs/documentation/shellyblu-button1) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU/button)) | ✅ | 🔒 | global button | Press, double, triple, long; multiclick settings |
+| [Wall Switch 4](docs/devices/wall-switch-4.md) | [SBBT-104CEU](https://www.shelly.com/blogs/documentation/shelly-blu-wall-switch-4-zb) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/button22_ZB)) | ✅ | 🔒 | global button | 4 buttons, hold |
+| [Door/Window](docs/devices/door-window.md) | [SBDW-002C](https://www.shelly.com/blogs/documentation/shellyblu-door-window) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU/dw)) | ✅ | 🔒 | global button | Contact, lux, tilt, battery |
+| [H&T ZB](docs/devices/ht.md) | [SBHT-203C](https://www.shelly.com/blogs/documentation/shelly-blu-h-t-zb) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/ht_ZB)) | ✅ | 🔒 | own button | Temperature, humidity, battery; key read-back |
+| [Button Tough 1](docs/devices/button1.md) | [SBBT-002C](https://www.shelly.com/blogs/documentation/shelly-blu-button-tough-1) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU/button)) | ✅ | 🔒 | global button | Events, settings, provisioning |
+| [RC Button 4](docs/devices/rc-button-4.md) | [SBBT-004CUS](https://www.shelly.com/blogs/documentation/shelly-blu-rc-button-4) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU/wall_us)) | ✅ | 🔒 | global button | 4 buttons |
+| [Remote Control ZB](docs/devices/remote-control-zb.md) | [SBRC-005B](https://www.shelly.com/blogs/documentation/shelly-blu-remote-control-zb) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/blu_remote)) | ✅ | ❌ | own button | Buttons, wheel, channel, magic wand |
+| [TRV](docs/devices/trv.md) | [SBTR-001AEU](https://www.shelly.com/blogs/documentation/shelly-blu-trv) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/trv)) | ✅ | ❌ | own button | Climate entity, boost, calibration, errors, clock sync, settings (display, limits, flags) |
+| [Gen3 devices](docs/rpc-wifi-setup.md) (Bulb Gen3) | – | ✅ | – | not needed | Generic BLE RPC and Wi-Fi setup |
 
-Click a device for its page: what you get, the YAML, tested firmware and known limits. The *global pair
-button* only works for models that announce pairing mode in their advertisements; the others use the
-device's own provisioning button. See [Pairing and provisioning](docs/pairing.md).
+**Encrypted when the device can do it.** 🔒 means: after pairing with the bridge, the device encrypts its Bluetooth
+advertisements, so nobody else can read or forge them. A new device sends unencrypted until then. ❌ means the firmware
+offers no encrypted advertisements, see [Encryption](docs/encryption.md#exceptions).
+
+Click a device for its page in this project, the model number for the official Shelly page, or *API* for
+Shelly's Bluetooth documentation. The device page says what you get, the YAML, the tested firmware and known limits.
+The *global pair button* only works for models that announce pairing mode in their advertisements; the others use
+the device's own provisioning button. See [Pairing and provisioning](docs/pairing.md).
+
+### In everyday use
+
+I use this bridge at home every day, running on an ESP32-C5:
+
+| Device | In daily use since |
+|---|---|
+| TRV V1 (SBTR-001AEU), controls real heating | autumn 2026 |
+| RC Button 4 (SBBT-004CUS) | autumn 2026 |
+| H&T ZB (SBHT-203C) | mid-November 2026 |
+
+That is my own home, so your setup may behave differently. I have not tested the TRV V2. If the bridge controls your
+heating, keep an eye on it for the first few days, see the [Legal notice](#legal-notice).
 
 ## Quick start
 
 You need an ESP32 board (see [Hardware](#hardware-and-compatibility)), [ESPHome](https://esphome.io/guides/installing_esphome/)
-and a Shelly BLU device.
+2026.11.3 or newer and a Shelly BLU device. Nothing has to be cloned: ESPHome loads everything from GitHub.
 
-**1. Get the files.** The node is built from small YAML packages, so work from a copy of this repository:
+**1. Create a node** in the ESPHome dashboard (or a new `.yaml` file) and replace its content with this. It is the
+whole node for a Door/Window sensor, also in [`examples/quick_start.yaml`](examples/quick_start.yaml):
+
+```yaml
+substitutions:
+  devicename: "shelly-blu-bridge"
+  friendly_name: Shelly BLU Bridge
+
+external_components:
+  - source: github://oxynatOr/esphome-shelly-blu-bridge@v0.2.0
+    components: [shelly_blu_bridge, shelly_blu_door_window]
+
+packages:
+  shelly_blu:
+    url: https://github.com/oxynatOr/esphome-shelly-blu-bridge
+    ref: v0.2.0                       # same version as above
+    files:
+      - boards/esp32dev.yaml          # your board
+      - packages/base.yaml
+      - packages/bridge.yaml
+      - path: packages/door_window.yaml
+        vars:
+          slug: office_window         # unique id fragment
+          name: Office Window         # name of the device in Home Assistant
+          mac: "AA:BB:CC:00:00:02"    # your device's MAC
+
+# Shows the bindkey in the log when you press it
+shelly_blu_door_window:
+  - id: !extend office_window
+    bindkey_log_button:
+      name: "Bindkey to log"
+      device_id: office_window_device
+```
+
+Set the `mac:` of your device and the board line: `esp32dev`, `esp32-c3-devkit`, `esp32-s3-devkit`, `esp32-c6-devkit`,
+`esp32-c5-devkitc1` or `esp32-c5-case`.
+
+**2. Add the secrets** to your `secrets.yaml`: `wifi_ssid`, `wifi_password`, `ap_password`, `api_encryption_key` and
+`ota_encryption_key`. Generate a key for each of the last two with `openssl rand -base64 32`;
+[`secrets.yaml.example`](secrets.yaml.example) shows the format.
+
+**3. Install it** on the ESP32 and add the node to Home Assistant.
+
+**4. Pair.** Press **Pair a Shelly BLU device** and put the device into pairing mode. Follow the prompts in the
+log; details in [Pairing](docs/pairing.md).
+
+Changed your mind? The devices can be set back to their factory state, see [Factory reset](docs/factory-reset.md).
+
+<details>
+<summary>Prefer a local copy of the repository?</summary>
 
 ```bash
 git clone https://github.com/oxynatOr/esphome-shelly-blu-bridge.git
 cd esphome-shelly-blu-bridge
 ```
 
-**2. Add your secrets.** Copy `secrets.yaml.example` to `secrets.yaml` next to the example you build and fill it
-in (Wi-Fi, API key, OTA key).
-
-**3. Pick an example and make it yours.** Copy a file from [`examples/`](examples/) (one per device, plus
-`multi_device.yaml`), set the `mac:` of your device and the board line (`esp32dev`, `esp32-c3-devkit`, `esp32-s3-devkit`,
-`esp32-c6-devkit`, `esp32-c5-devkitc1` or `esp32-c5-case`). This is the whole node for a Door/Window sensor:
-
-```yaml
-substitutions:
-  devicename: "shelly-blu-door-window"
-  friendly_name: Shelly BLU Bridge Door Window
-
-external_components:        # the code is fetched from GitHub when you compile
-  - source: github://oxynatOr/esphome-shelly-blu-bridge@main
-    components: [shelly_blu_bridge, shelly_blu_door_window]
-
-packages:
-  board: !include ../boards/esp32dev.yaml
-  base: !include ../packages/base.yaml
-  bridge: !include ../packages/bridge.yaml
-  office_window: !include
-    file: ../packages/door_window.yaml
-    vars:
-      slug: office_window          # unique id fragment
-      name: Office Window          # name of the device in Home Assistant
-      mac: "AA:BB:CC:00:00:02"     # your device's MAC
-```
-
-**4. Flash it.**
+Copy `secrets.yaml.example` to `secrets.yaml` next to the example you build and fill it in. Pick a file from
+[`examples/`](examples/) (one per device, plus `multi_device.yaml`), set the `mac:` and the board line, and flash it:
 
 ```bash
 esphome run examples/door_window.yaml
 ```
 
-**5. Pair.** Add the node to Home Assistant, press **Pair a Shelly BLU device** and put the device into
-pairing mode. Follow the prompts in the log; details in [Pairing](docs/pairing.md).
+</details>
 
 > [!TIP]
 > Shelly BLU devices encrypt their BTHome advertisements once set up, and Home Assistant's BTHome integration
@@ -104,8 +143,9 @@ pairing mode. Follow the prompts in the log; details in [Pairing](docs/pairing.m
 
 ### More devices
 
-Include the same package again with different `vars` for another device of that type. For another type,
-add its component to `components:` and include its package:
+Add the same package again under `files:` with different `vars` for another device of that type. For another type,
+add its component to `components:` and its package to `files:`. Button1, Button Tough 1 and the TRV also need
+`packages/time.yaml`.
 
 | Device | Component | Package |
 |---|---|---|
@@ -119,8 +159,8 @@ add its component to `components:` and include its package:
 | TRV | `shelly_blu_trv` | `packages/trv.yaml` |
 
 `shelly_blu_bridge` is always needed. The H&T, TRV and Remote Control ZB are paired with their own
-provisioning button instead of the global one; Button1 and the Remote Control ZB need no pairing to be
-received. Prefer to write the blocks yourself? Each device page shows them in full.
+provisioning button instead of the global one; Button1 and the Remote Control ZB are also received
+unpaired, but pair the Button1 so that it encrypts its events. Prefer to write the blocks yourself? Each device page shows them in full.
 
 <details>
 <summary>What is in this repository</summary>
@@ -146,14 +186,33 @@ received. Prefer to write the blocks yourself? Each device page shows them in fu
   range for Home Assistant's BTHome integration. They are separate nodes.
 
 > [!WARNING]
-> A bridge node **cannot also be a Bluetooth proxy.** The bridge uses the NimBLE host, while
-> `esp32_ble`, `esp32_ble_tracker`, `bluetooth_proxy` and `ble_client` use Bluedroid, and ESP-IDF
-> allows only one host per build. The configuration check rejects the combination. Use a second
-> ESP32 for the proxy.
+> **A bridge node is not a Bluetooth proxy.** It receives the Shelly BLU devices in its YAML itself and sends their
+> values to Home Assistant, no proxy needed. It does not forward other Bluetooth devices. For those, use a second ESP32
+> with `bluetooth_proxy`.
+>
+> Both on one ESP32 does not work: the bridge uses the NimBLE Bluetooth stack, ESPHome's `bluetooth_proxy`,
+> `esp32_ble_tracker` and `ble_client` use Bluedroid, and a firmware can contain only one of them. The configuration
+> check rejects the combination.
 
 > [!NOTE]
-> The bridge talks to **one device at a time** and does not scan while a connection is open
-> (pairing, changing settings, TRV commands). Advertisements sent in that moment are missed.
+> **The bridge does not listen while it is connected to a device.** It connects for pairing, for reading or
+> changing settings and for the TRV (commands and status), to one device at a time. Until the connection is closed it
+> does not hear the others: a sensor value arrives with a later advertisement, a button press can be lost.
+
+### Do I need the bridge permanently?
+
+| You want to | Bridge needed |
+|---|---|
+| Control a TRV | permanently |
+| Change device settings from Home Assistant | whenever you change something |
+| Only receive buttons and sensors | for pairing only, if you have a Bluetooth proxy |
+
+To use the ESP32 only for pairing and make it a proxy again:
+
+1. Pair the device and press **Bindkey to log** (`bindkey_log_button`).
+2. Save the bindkey, the passkey and the MAC address.
+3. Flash the ESP32 with your `bluetooth_proxy` configuration again.
+4. Home Assistant finds the device through the proxy and asks for the bindkey.
 
 ## Documentation
 
@@ -166,6 +225,7 @@ received. Prefer to write the blocks yourself? Each device page shows them in fu
 |:-:|---|---|
 | 🔐 | [Encryption](docs/encryption.md) | Where the BTHome key comes from and how to give it to Home Assistant |
 | 🤝 | [Pairing and provisioning](docs/pairing.md) | One pair button for all devices, outcome triggers, reading the bindkey |
+| ↩️ | [Factory reset](docs/factory-reset.md) | How to set each device back to its original state |
 | 🧩 | [Several devices](docs/multi-device.md) | Multiple packages on one bridge, Home Assistant sub-devices |
 | 📶 | [RPC and Wi-Fi setup](docs/rpc-wifi-setup.md) | Wi-Fi provisioning for Shelly Gen3 devices over BLE |
 | 🐞 | [Debugging](docs/debugging.md) | Record the Bluetooth traffic (HCI log) for Wireshark |
@@ -189,6 +249,26 @@ runs the NimBLE stack, so it needs a Bluetooth LE chip with ESP-IDF support; any
 > [!NOTE]
 > *In CI* means the example is compiled (✅) or only checked with `esphome config`. A bridge node cannot also be a
 > Bluetooth proxy, see [How the pieces fit together](#how-the-pieces-fit-together).
+
+### Tested combinations
+
+✅ tested on hardware · ➖ not reported yet: [tell us how it went](https://github.com/oxynatOr/esphome-shelly-blu-bridge/issues/new?template=test_report.yml)
+
+| Device | C5 | C6 | S3 | C3 | ESP32 |
+|---|:-:|:-:|:-:|:-:|:-:|
+| H&T ZB | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Door/Window | ✅ | ➖ | ➖ | ➖ | ➖ |
+| Button1 | ✅ | ➖ | ➖ | ➖ | ➖ |
+| Button Tough 1 | ✅ | ➖ | ➖ | ➖ | ➖ |
+| RC Button 4 | ✅ | ➖ | ➖ | ➖ | ➖ |
+| Wall Switch 4 | ✅ | ➖ | ➖ | ➖ | ➖ |
+| Remote Control ZB | ✅ | ➖ | ➖ | ➖ | ➖ |
+| TRV V1 | ✅ | ➖ | ➖ | ➖ | ➖ |
+
+All boards run the same code. On the C6, S3, C3 and ESP32 the H&T ZB was used to test pairing, key read-back and
+device info.
+
+### Tested firmware
 
 Shelly firmware that has been tested; other versions should work, but GATT handles may differ:
 

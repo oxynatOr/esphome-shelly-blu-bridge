@@ -3,7 +3,8 @@
 [← Back to the README](../README.md)
 
 How the bridge pairs with devices and reads their encryption key. Applies to Door/Window, H&T ZB, RC Button 4, Wall Switch 4,
-Button Tough 1 and (not needed to receive it) the Remote Control ZB; Button1 events need no pairing. For what the resulting key is used for, see [Encryption](encryption.md).
+Button1, Button Tough 1 and (not needed to receive it, and without a key) the Remote Control ZB. An unpaired Button1
+works too, but sends its events unencrypted: pair it. For what the resulting key is used for, see [Encryption](encryption.md).
 
 ## One button for every device
 

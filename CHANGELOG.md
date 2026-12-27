@@ -18,6 +18,14 @@ Unreleased
   Tried on a TRV: writing `display_brightness`, `display_flip`, `child_lock`; reading the target limits and the
   offset. The rest follows the Shelly documentation and is not tried.
 - The TRV example is part of the default Docker compile check.
+- Quick start without cloning the repository: `examples/quick_start.yaml` loads the components and packages of a release
+  from GitHub.
+- `docs/factory-reset.md`: how to set each device back to its factory state, and what to do to pair it again.
+- README: links to Shelly's product and Bluetooth documentation per device, a table of tested boards and devices, and
+  when the bridge is needed permanently. TRV page: what works at a glance.
+- README: a column that shows which devices encrypt their advertisements. The Button1 pages now recommend pairing, which
+  turns encryption on; before, they only said that pairing is not needed.
+- An issue form for test reports.
 
 ### Changed
 
