@@ -14,7 +14,7 @@ inline constexpr uint32_t SCAN_RESUME_DELAY_MS = 500;
 // How long NimBLE tries to connect.
 inline constexpr int32_t CONNECT_ATTEMPT_MS = 10000;
 // The same for a device that was just heard (connects_when_heard()). The TRV sends in bursts of about a second with
-// some 8 s in between: when the attempt misses the rest of the burst, scanning for the next one beats waiting deaf.
+// some 8 s in between: the attempt covers the rest of the burst. What follows a miss is connect_retry_ms().
 inline constexpr int32_t CONNECT_ATTEMPT_HEARD_MS = 2000;
 inline constexpr uint32_t RPC_TIMEOUT_MS = 15000;
 inline constexpr uint32_t CONNECT_TIMEOUT_MS = 60000;

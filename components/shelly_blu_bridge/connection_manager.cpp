@@ -57,7 +57,7 @@ void ConnectionManager::start_scan() {
 
 // ==================== Connection ====================
 
-void ConnectionManager::connect_(ShellyBluDevice *device) {
+void ConnectionManager::connect_(ShellyBluDevice *device, int32_t attempt_ms) {
   uint32_t connect_start = millis();
 
   // Checked first: the scan must keep running when nothing is going to connect.
@@ -120,7 +120,6 @@ void ConnectionManager::connect_(ShellyBluDevice *device) {
       ESP_LOGW(TAG, "ble: random own address failed rc=%d, using public", rr);
     }
   }
-  const int32_t attempt_ms = device->connects_when_heard() ? CONNECT_ATTEMPT_HEARD_MS : CONNECT_ATTEMPT_MS;
   int rc = ble_gap_connect(own_addr_type, &addr, attempt_ms, &conn_params, this->gap_cb_, this->gap_arg_);
 
   uint32_t connect_end = millis();
@@ -172,6 +171,14 @@ void ConnectionManager::on_device_heard(ShellyBluDevice *device) {
 bool ConnectionManager::on_connect_timeout() {
   if (this->active_device == nullptr || !this->active_device->connects_when_heard())
     return false;
+  const uint32_t retry_ms = this->active_device->connect_retry_ms();
+  if (!this->retrying_ && retry_ms > 0 && this->queue_empty()) {
+    ESP_LOGD(TAG, "state: connect attempt missed the device, trying on for %u ms", (unsigned) retry_ms);
+    this->retrying_ = true;
+    this->state_entered_at = millis();  // the state stays CONNECTING, its timeout starts again
+    this->connect_(this->active_device, static_cast<int32_t>(retry_ms));
+    return true;
+  }
   ESP_LOGD(TAG, "state: connect attempt missed the device, waiting for its next advertisement");
   this->active_device = nullptr;
   this->connect_next();
@@ -229,7 +236,8 @@ void ConnectionManager::connect_next() {
     return;
   }
   this->active_device = next;
-  this->connect_(this->active_device);
+  this->retrying_ = false;
+  this->connect_(next, next->connects_when_heard() ? CONNECT_ATTEMPT_HEARD_MS : CONNECT_ATTEMPT_MS);
 }
 
 void ConnectionManager::drop_queued(ShellyBluDevice *device) {

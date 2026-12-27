@@ -153,6 +153,8 @@ class ShellyBluDevice {
   // Return true for a device that sends all the time by itself, but rarely. The bridge then connects on the next
   // advertisement (needs_connection() has to stay true until then) and hears the other devices while it waits.
   virtual bool connects_when_heard() const { return false; }
+  // How long a second attempt may take that follows directly when the first one missed such a device. 0 = none.
+  virtual uint32_t connect_retry_ms() const { return 0; }
 
   // Return the BLE SMP passkey to inject when the peer requests Passkey Entry.
   // Return 0 for devices that use Just Works (no passkey needed).

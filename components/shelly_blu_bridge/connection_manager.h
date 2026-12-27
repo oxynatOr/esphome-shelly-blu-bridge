@@ -59,7 +59,8 @@ class ConnectionManager {
   // An advertisement of this device has arrived: connect if it needs that and nothing else is going on.
   void on_device_heard(ShellyBluDevice *device);
   // The connection attempt ran out of time (BLE_HS_ETIMEOUT). True for a device with connects_when_heard(): that is no
-  // error, the bridge goes on and tries again at the next advertisement.
+  // error. A missed first attempt is followed by a second one (connect_retry_ms()), unless another device is waiting;
+  // after that the bridge scans and tries again at the next advertisement.
   bool on_connect_timeout();
   void connect_next();
   bool queue_empty() {
@@ -99,11 +100,12 @@ class ConnectionManager {
 
  protected:
   void enqueue_(ShellyBluDevice *device);
-  void connect_(ShellyBluDevice *device);
+  void connect_(ShellyBluDevice *device, int32_t attempt_ms);
   void check_missing_link_(uint32_t now);
 
   ConnectionHost &host_;
   uint32_t last_scan_check_{0};
+  bool retrying_{false};  // the running attempt is the second one
   bool link_missing_{false};
   uint32_t link_missing_since_{0};
   GapEventFn gap_cb_;

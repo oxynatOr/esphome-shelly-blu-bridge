@@ -43,6 +43,7 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   bool needs_connection() const override { return !command_queue_.empty() || pairing_requested_; }
   // It advertises every 8 to 9 s. Not while pairing: that keeps the long connection attempt.
   bool connects_when_heard() const override { return !pairing_requested_; }
+  uint32_t connect_retry_ms() const override { return connect_retry_ms_; }
   // The pairing run creates the bond: "no bond yet" on its connect is expected, not a failure to announce.
   bool is_bonding() const override { return pairing_requested_; }
 
@@ -59,6 +60,7 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   void set_bthome_force_update(uint16_t count)  { bthome_fore_update_count   = count; }
   void set_status_interval(uint32_t ms)         { status_interval_ms_ = ms; }
   void set_problem_status_interval(uint32_t ms) { problem_status_interval_ms_ = ms; }
+  void set_connect_retry_time(uint32_t ms)      { connect_retry_ms_ = ms; }
 
   uint16_t get_handle_data() const override { return handle_data_; }
   uint16_t get_handle_rx()   const override { return handle_rx_;   }
@@ -180,6 +182,7 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   uint16_t bthome_fore_update_count = 0;
   uint32_t status_interval_ms_         = 300000;  // how often the status is read
   uint32_t problem_status_interval_ms_ = 60000;   // ... while the TRV reports an error
+  uint32_t connect_retry_ms_           = 8000;    // second connection attempt after a missed one (0 = none)
 
   // --- Cached TRV state ---
   float current_temp_ = NAN;

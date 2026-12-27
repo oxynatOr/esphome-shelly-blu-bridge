@@ -73,6 +73,8 @@ class Device : public ShellyBluDevice {
  public:
   bool needs_connection() const override { return this->needs; }
   bool connects_when_heard() const override { return this->when_heard; }
+  uint32_t connect_retry_ms() const override { return this->retry_ms; }
+  uint32_t retry_ms{0};
   bool needs{false};
   bool when_heard{false};
 };
@@ -250,6 +252,7 @@ static void test_no_scan_before_connected() {
 static void test_connects_when_heard() {
   Rig r;
   r.a.when_heard = true;
+  r.a.retry_ms = 8000;
   r.conn.start_scan();
   r.conn.on_device_heard(&r.a);
   CHECK(ble.connects == 0, "nothing to do, no connection");
@@ -262,17 +265,42 @@ static void test_connects_when_heard() {
         "connects when heard: %s", r.state());
   CHECK(ble.connect_ms == CONNECT_ATTEMPT_HEARD_MS, "with a short attempt (%d)", (int) ble.connect_ms);
 
-  // The rest of the burst was missed: back to scanning at once, then the next advertisement.
+  // The rest of the burst was missed: a second attempt follows directly and has its full time.
+  r.run(CONNECT_ATTEMPT_HEARD_MS);
   CHECK(r.conn.on_connect_timeout(), "no error for this device");
+  CHECK(ble.connects == 2 && ble.connect_ms == 8000 && r.conn.active_device == &r.a &&
+            r.conn.state == BridgeState::CONNECTING, "tries on (%d ms): %s", (int) ble.connect_ms, r.state());
+  r.run(8000);
+  CHECK(ble.connect_cancels == 0 && r.conn.state == BridgeState::CONNECTING, "not cut short: %s", r.state());
+
+  // Missed again: back to scanning, then the next advertisement, with a short attempt first.
+  CHECK(r.conn.on_connect_timeout(), "still no error");
   CHECK(r.conn.state == BridgeState::IDLE && r.conn.scan_active && r.conn.active_device == nullptr, "scans: %s",
         r.state());
   r.conn.on_device_heard(&r.a);
-  CHECK(ble.connects == 2 && r.conn.state == BridgeState::CONNECTING, "tries again: %s", r.state());
+  CHECK(ble.connects == 3 && ble.connect_ms == CONNECT_ATTEMPT_HEARD_MS && r.conn.state == BridgeState::CONNECTING,
+        "tries again: %s", r.state());
+}
+
+static void test_retry_time() {
+  Rig r;
+  r.a.when_heard = r.a.needs = true;
+  r.conn.on_device_heard(&r.a);
+  r.conn.on_connect_timeout();
+  CHECK(ble.connects == 1 && r.conn.state == BridgeState::IDLE && r.conn.scan_active, "0: no second attempt: %s",
+        r.state());
+  // As long as the first attempt: still only one of them.
+  r.a.retry_ms = CONNECT_ATTEMPT_HEARD_MS;
+  r.conn.on_device_heard(&r.a);
+  r.conn.on_connect_timeout();
+  r.conn.on_connect_timeout();
+  CHECK(ble.connects == 3 && r.conn.state == BridgeState::IDLE, "one second attempt (%d): %s", ble.connects, r.state());
 }
 
 static void test_heard_while_busy() {
   Rig r;
   r.b.when_heard = r.b.needs = true;
+  r.b.retry_ms = 8000;
   r.connect();
   r.conn.request_connection(&r.b);
   r.conn.on_device_heard(&r.b);
@@ -299,6 +327,7 @@ static void test_other_devices_connect_at_once() {
 
 int main() {
   test_connects_when_heard();
+  test_retry_time();
   test_heard_while_busy();
   test_other_devices_connect_at_once();
   test_scan_while_connected();
