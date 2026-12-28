@@ -78,6 +78,7 @@ class MulticlickTask : public ShellyBluTask {
     this->verify_reads_left_ = 0;
     this->desired_ = this->speed_;
   }
+  // From loop() only; a task callback goes through ShellyBluTaskHost::task_defer().
   void publish_entities() const;
 
   // Called by the device info read when the multiclick speed arrived. Returns true when the read chain
@@ -190,6 +191,9 @@ class DeviceInfoTask : public ShellyBluTask {
   std::string bootloader_mac_;
   uint8_t max_clicks_{3};  // Max detectable clicks (feature reserved/undocumented)
   uint8_t status_byte_{0};
+
+  // Publishes a text from any thread (the read callbacks run in the NimBLE task). No-op without a sensor.
+  void publish_text_(text_sensor::TextSensor *sensor, const std::string &value);
 
   text_sensor::TextSensor *firmware_sensor_{nullptr};
   text_sensor::TextSensor *model_sensor_{nullptr};

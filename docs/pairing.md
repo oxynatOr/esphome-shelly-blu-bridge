@@ -3,7 +3,8 @@
 [← Back to the README](../README.md)
 
 How the bridge pairs with devices and reads their encryption key. Applies to Door/Window, H&T ZB, RC Button 4, Wall Switch 4,
-Button Tough 1 and (not needed to receive it) the Remote Control ZB; Button1 events need no pairing. For what the resulting key is used for, see [Encryption](encryption.md).
+Button1, Button Tough 1 and (not needed to receive it, and without a key) the Remote Control ZB. An unpaired Button1
+works too, but sends its events unencrypted: pair it. For what the resulting key is used for, see [Encryption](encryption.md).
 
 ## One button for every device
 
@@ -128,8 +129,8 @@ generates a random AES key and only advertises encrypted. Three ways to get that
    component rejects that combination at config time.
 
    The bridge then waits out the reboot, reads characteristic
-   `eb0fb41b-af4b-4724-a6f9-974f55aba81a`, stores the key in flash and prints it to the log
-   as a ready-to-paste YAML line.
+   `eb0fb41b-af4b-4724-a6f9-974f55aba81a` and stores the key in flash. The log
+   does not show it; [Showing the key](encryption.md#showing-the-key) says how to see it.
 
    **Nothing has to be copied back into the YAML.** Both the key and the passkey the device
    now expects are kept in flash and reloaded at boot. Paste the key in anyway if you want

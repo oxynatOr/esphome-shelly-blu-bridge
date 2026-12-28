@@ -42,6 +42,7 @@ class SwitchSettingTask : public ShellyBluTask {
     this->desired_ = desired;
     this->pending_ = true;
   }
+  // From loop() only; a task callback goes through ShellyBluTaskHost::task_defer().
   void publish_state() const;
 
   const char *name() const override { return this->what_; }

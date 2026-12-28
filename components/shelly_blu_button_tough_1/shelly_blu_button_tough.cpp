@@ -69,8 +69,7 @@ void ShellyBluButtonTough::start_provisioning() {
   key_rotation_passkey_1_ = 0;
   key_rotation_passkey_2_ = 0;
   dynamic_passkey_retry_count_ = 0;
-  ESP_LOGD(TAG, "prov: strategy=just_works_first fallback_configured=%06u fallback_legacy=%06u",
-           (unsigned) this->get_passkey_(), (unsigned) mitm_legacy_passkey_);
+  ESP_LOGD(TAG, "prov: strategy=just_works_first fallback=configured_passkey,legacy_passkey");
   ShellyBluButton::start_provisioning();
 }
 
@@ -84,47 +83,10 @@ void ShellyBluButtonTough::on_connected() {
     return;
   }
 
-  if (get_prov_phase_() == ProvPhase::READ_KEY) {
-    this->cancel_action_reminder_();  // connected: the press it asked for is not needed any more
-    ESP_LOGD(TAG, "prov: read_key start");
-    this->get_bridge()->gatt_read_char(UUID_ENC_KEY_LE, [this](bool ok, const uint8_t *data, uint16_t len) {
-      if (ok && len == 16) {
-        set_encryption_key_raw_(data);
-        save_key_to_flash_protected_();
-
-        if (!dynamic_key_rotation_enabled_) {
-          // Stable mode: this key is the final one, so announce it like every other model.
-          this->finish_provisioning_();
-          this->get_bridge()->disconnect();
-          return;
-        }
-        ESP_LOGD(TAG, "prov: intermediate key read, rotating");
-        // The step after the key read: the key read is step prov_step_total_() - 3 with the rotation on.
-        this->announce_prov_step_(prov_step_total_() - 2, "rotating the key");
-
-        set_prov_phase_(ProvPhase::KEY_ROTATION_1);
-        dynamic_passkey_retry_count_ = 0;
-        key_rotation_passkey_1_ = ::esp_random() % 1000000;
-        ESP_LOGI(TAG, "prov: key rotation phase 1");
-        ESP_LOGV(TAG, "prov: key rotation phase 1 passkey=%06u", (unsigned) key_rotation_passkey_1_);
-        // Start on next tick to avoid overlap with previous gatt_read_char discovery EDONE callback.
-        this->set_timeout("tough_key_rotation_1_write", 50, [this]() {
-          write_dynamic_passkey_(key_rotation_passkey_1_);
-        });
-      } else {
-        ESP_LOGW(TAG, "prov: read_key failed ok=%d len=%d", ok, len);
-        this->abort_provisioning_("the encryption key could not be read from the device",
-                                  "try again; if it keeps failing, factory reset the device");
-        this->get_bridge()->disconnect();
-      }
-    });
-    return;
-  }
-
   if (get_prov_phase_() == ProvPhase::RECONNECT) {
     set_prov_phase_(ProvPhase::KEY_ROTATION_2);
     dynamic_passkey_retry_count_ = 0;
-    key_rotation_passkey_2_ = ::esp_random() % 1000000;
+    key_rotation_passkey_2_ = random_passkey_(key_rotation_passkey_1_);
     ESP_LOGI(TAG, "prov: key rotation phase 2");
     ESP_LOGV(TAG, "prov: key rotation phase 2 passkey=%06u", (unsigned) key_rotation_passkey_2_);
     write_dynamic_passkey_(key_rotation_passkey_2_);
@@ -132,24 +94,72 @@ void ShellyBluButtonTough::on_connected() {
   }
 
   if (get_prov_phase_() == ProvPhase::READ_KEY_FINAL) {
-    ESP_LOGD(TAG, "prov: read_key_final start");
-    this->get_bridge()->gatt_read_char(UUID_ENC_KEY_LE, [this](bool ok, const uint8_t *data, uint16_t len) {
-      if (ok && len == 16) {
-        set_encryption_key_raw_(data);
-        save_key_to_flash_protected_();
-        this->finish_provisioning_();
-      } else {
-        ESP_LOGW(TAG, "prov: final read_key failed ok=%d len=%d", ok, len);
-        this->abort_provisioning_("the rotated encryption key could not be read back",
-                                  "the key in the log above may already be stale — "
-                                  "provision again");
-      }
-      this->get_bridge()->disconnect();
-    });
+    this->read_final_key_();
     return;
   }
 
+  // READ_KEY too: the base reads the key, retries while it is still zero, and asks continue_after_key().
   ShellyBluButton::on_connected();
+}
+
+uint32_t ShellyBluButtonTough::random_passkey_(uint32_t current) {
+  uint32_t passkey;
+  do {
+    passkey = 1 + ::esp_random() % 999999;
+  } while (passkey == current);
+  return passkey;
+}
+
+bool ShellyBluButtonTough::continue_after_key(const uint8_t *key16) {
+  if (!dynamic_key_rotation_enabled_)
+    return false;  // stable mode: this key is the final one
+  this->store_key(key16);
+  // A key means the configured passkey is active. Kept now, in case the rotation stops before its first write.
+  this->remember_passkey_(this->get_passkey_());
+  ESP_LOGD(TAG, "prov: intermediate key read, rotating");
+  // The step after the key read: the key read is step prov_step_total_() - 3 with the rotation on.
+  this->announce_prov_step_(prov_step_total_() - 2, "rotating the key");
+
+  set_prov_phase_(ProvPhase::KEY_ROTATION_1);
+  dynamic_passkey_retry_count_ = 0;
+  final_read_attempts_ = 0;
+  key_rotation_passkey_1_ = random_passkey_(this->get_passkey_());
+  ESP_LOGI(TAG, "prov: key rotation phase 1");
+  ESP_LOGV(TAG, "prov: key rotation phase 1 passkey=%06u", (unsigned) key_rotation_passkey_1_);
+  // Start on next tick to avoid overlap with previous gatt_read_char discovery EDONE callback.
+  this->set_timeout("tough_key_rotation_1_write", 50, [this]() {
+    write_dynamic_passkey_(key_rotation_passkey_1_);
+  });
+  return true;
+}
+
+void ShellyBluButtonTough::read_final_key_() {
+  final_read_attempts_++;
+  ESP_LOGD(TAG, "prov: read_key_final start attempt=%u/%u", final_read_attempts_, PROV_KEY_MAX_ATTEMPTS);
+  this->get_bridge()->gatt_read_char(UUID_ENC_KEY_LE, [this](bool ok, const uint8_t *data, uint16_t len) {
+    if (!ok || data == nullptr || len != 16) {
+      ESP_LOGW(TAG, "prov: final read_key failed ok=%d len=%d", ok, len);
+      this->abort_provisioning_("the rotated encryption key could not be read back",
+                                "the stored key may already be stale — provision again");
+    } else if (!is_zero_key(data)) {
+      this->store_key(data);
+      // The device expects the last random passkey now, not the one from the YAML.
+      this->finish_provisioning_(key_rotation_passkey_2_);
+      if (this->get_ble_passkey_override_() != 0) {
+        ESP_LOGW(TAG, "hint: ble_passkey in the YAML no longer fits this device: the rotation gave it a new one, which "
+                      "is stored in flash. Remove ble_passkey, or the next pairing uses the old one");
+      }
+    } else if (final_read_attempts_ < PROV_KEY_MAX_ATTEMPTS) {
+      // Not generated yet, the device is still busy with its reboot: drop the link and read again.
+      ESP_LOGI(TAG, "prov: final read_key: key_still_zero retry_in_s=%u attempt=%u/%u",
+               (unsigned) (PROV_KEY_RETRY_MS / 1000), final_read_attempts_, PROV_KEY_MAX_ATTEMPTS);
+      schedule_reconnect_(PROV_KEY_RETRY_MS);
+    } else {
+      this->abort_provisioning_("the device gave no key after the rotation, it is still unencrypted",
+                                "provision it again");
+    }
+    this->get_bridge()->disconnect();
+  });
 }
 
 bool ShellyBluButtonTough::on_status_19_disconnect() {
@@ -162,12 +172,14 @@ bool ShellyBluButtonTough::on_status_19_disconnect() {
   if (phase == ProvPhase::KEY_ROTATION_1) {
     expected_disconnect_cause_ = ExpectedDisconnectCause::KEY_ROTATION;
     ESP_LOGI(TAG, "Status 19 during key rotation phase 1 (expected)");
+    this->remember_passkey_(key_rotation_passkey_1_);  // the reboot applies it, acknowledged or not
     schedule_reconnect_(2500);
     return true;
   }
   if (phase == ProvPhase::KEY_ROTATION_2) {
     expected_disconnect_cause_ = ExpectedDisconnectCause::KEY_ROTATION;
     ESP_LOGI(TAG, "Status 19 during key rotation phase 2 (expected)");
+    this->remember_passkey_(key_rotation_passkey_2_);
     set_prov_phase_(ProvPhase::READ_KEY_FINAL);
     schedule_reconnect_(2500);
     return true;
@@ -210,8 +222,7 @@ void ShellyBluButtonTough::on_disconnected() {
   if (get_prov_phase_() == ProvPhase::BOND && pair_attempt_ == PairAttempt::JUST_WORKS) {
     pair_attempt_ = PairAttempt::MITM_CONFIGURED;
     expected_disconnect_cause_ = ExpectedDisconnectCause::BOND_ATTEMPT;
-    ESP_LOGW(TAG, "prov: just works refused, retrying with configured passkey %06u",
-                  (unsigned) this->get_passkey_());
+    ESP_LOGW(TAG, "prov: just works refused, retrying with the configured passkey");
     this->get_bridge()->delete_bond(this->get_mac());
     schedule_pair_fallback_retry_("MITM");
     return;
@@ -220,8 +231,7 @@ void ShellyBluButtonTough::on_disconnected() {
   if (get_prov_phase_() == ProvPhase::BOND && pair_attempt_ == PairAttempt::MITM_CONFIGURED) {
     pair_attempt_ = PairAttempt::MITM_LEGACY;
     expected_disconnect_cause_ = ExpectedDisconnectCause::BOND_ATTEMPT;
-    ESP_LOGW(TAG, "prov: configured passkey refused, retrying with legacy passkey %06u",
-                  (unsigned) mitm_legacy_passkey_);
+    ESP_LOGW(TAG, "prov: configured passkey refused, retrying with the legacy passkey");
     this->get_bridge()->delete_bond(this->get_mac());
     schedule_pair_fallback_retry_("legacy MITM");
     return;
@@ -271,9 +281,11 @@ void ShellyBluButtonTough::write_dynamic_passkey_(uint32_t passkey) {
 
   this->get_bridge()->gatt_write_char(UUID_PASSKEY_LE, data, 4, [this, passkey](bool ok) {
     if (ok) {
-      ESP_LOGD(TAG, "prov: dynamic passkey %06u written, expecting a status 19 disconnect",
-               (unsigned) passkey);
+      ESP_LOGD(TAG, "prov: dynamic passkey written, expecting a status 19 disconnect");
       dynamic_passkey_retry_count_ = 0;
+      // At once, not only at the end of the run: if the run stops here, the device already has this passkey, and
+      // without it a lost bond could only be repaired with a factory reset.
+      this->remember_passkey_(passkey);
     } else {
       if (dynamic_passkey_retry_count_ < 4) {
         dynamic_passkey_retry_count_++;
@@ -286,7 +298,7 @@ void ShellyBluButtonTough::write_dynamic_passkey_(uint32_t passkey) {
       } else {
         dynamic_passkey_retry_count_ = 0;
         this->abort_provisioning_("the device would not accept the rotated passkey",
-                                  "try again; the key logged earlier is still valid");
+                                  "try again; the passkey the device has now is stored");
         this->get_bridge()->disconnect();
       }
     }

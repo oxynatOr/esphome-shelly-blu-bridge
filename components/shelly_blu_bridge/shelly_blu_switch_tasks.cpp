@@ -30,12 +30,12 @@ void SwitchSettingTask::on_write_complete_(ShellyBluTaskHost &host, bool success
     this->enabled_ = this->desired_;
     this->pending_ = false;
     ESP_LOGI(TAG, "announce: %s: success state=%s", this->what_, this->enabled_ ? "on" : "off");
-    this->publish_state();
+    host.task_defer([this]() { this->publish_state(); });
     host.task_settings_changed();
   } else {
     this->pending_ = false;
     ESP_LOGE(TAG, "announce: %s: failed reason=write_failed", this->what_);
-    this->publish_state();
+    host.task_defer([this]() { this->publish_state(); });
   }
 
   ShellyBluTaskHost *h = &host;
@@ -47,7 +47,7 @@ void SwitchSettingTask::on_write_complete_(ShellyBluTaskHost &host, bool success
 
 void SwitchSettingTask::on_disconnected(ShellyBluTaskHost &host, bool expected) {
   if (this->pending_)
-    this->publish_state();
+    host.task_defer([this]() { this->publish_state(); });
   this->pending_ = false;
   host.task_finish(this, "done");
 }

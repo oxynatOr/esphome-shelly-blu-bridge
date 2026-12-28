@@ -24,8 +24,11 @@ void ShellyBluBtHomeDevice::announce_provisioning_instructions_() {
 }
 
 void ShellyBluBtHomeDevice::save_key_to_flash_() {
-  pref_.save(&encryption_key_);
-  ESP_LOGD(TAG, "state: encryption_key_saved_to_flash=true");
+  // The key read answers in the NimBLE task, and ESPHome's list of pending preference writes has no lock.
+  this->defer([this]() {
+    pref_.save(&encryption_key_);
+    ESP_LOGD(TAG, "state: encryption_key_saved_to_flash=true");
+  });
 }
 
 // The one place that writes a stored key to the log on request, without a connection to the device.

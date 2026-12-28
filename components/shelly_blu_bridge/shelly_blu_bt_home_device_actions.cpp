@@ -32,7 +32,7 @@ void ShellyBluBtHomeDevice::task_done(ShellyBluTask *task, bool ok) {
   publish_prov_status_("Idle");
 }
 
-void ShellyBluBtHomeDevice::task_settings_changed() { save_state_cache_(); }
+void ShellyBluBtHomeDevice::task_settings_changed() { request_state_cache_save_(); }
 
 // Called from the BLE task: the write to flash happens in the main loop.
 void ShellyBluBtHomeDevice::task_device_reset() {

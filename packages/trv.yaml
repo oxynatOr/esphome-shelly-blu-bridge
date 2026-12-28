@@ -66,6 +66,70 @@ shelly_blu_trv:
       name: "Set Clock"
       device_id: ${slug}_device
 
+    # Settings of the TRV, as in the web page of the BLU Gateway. Home Assistant lists them under "Configuration". The
+    # bridge connects once after the first status to read them, and again after every change. Delete what you do not
+    # want. Durations are in minutes (the TRV counts seconds; its "no limit" shows as unknown).
+    min_target_temperature:
+      name: "Minimum Target Temperature"
+      device_id: ${slug}_device
+    max_target_temperature:
+      name: "Maximum Target Temperature"
+      device_id: ${slug}_device
+    temperature_offset:
+      name: "Temperature Offset"
+      device_id: ${slug}_device
+    max_compensation:
+      name: "Maximum Temperature Compensation"
+      device_id: ${slug}_device
+    min_valve_position:
+      name: "Minimum Valve Position"
+      device_id: ${slug}_device
+    override_enable:
+      name: "Override"
+      device_id: ${slug}_device
+    default_override_temperature:
+      name: "Default Override Temperature"
+      device_id: ${slug}_device
+    default_override_duration:
+      name: "Default Override Duration"
+      device_id: ${slug}_device
+    default_boost_duration:
+      name: "Default Boost Duration"
+      device_id: ${slug}_device
+    display_brightness:
+      name: "Display Brightness"
+      device_id: ${slug}_device
+    display_flip:
+      name: "Display Flip"
+      device_id: ${slug}_device
+    temperature_units:
+      name: "Display Units"
+      device_id: ${slug}_device
+    child_lock:
+      name: "Child Lock"
+      device_id: ${slug}_device
+    floor_heating:
+      name: "Floor Heating"
+      device_id: ${slug}_device
+    accel:
+      name: "Accelerated Heating"
+      device_id: ${slug}_device
+    auto_calibrate:
+      name: "Auto Calibrate"
+      device_id: ${slug}_device
+    anticlog:
+      name: "Anti-Clog"
+      device_id: ${slug}_device
+    power_save:
+      name: "Power Save"
+      device_id: ${slug}_device
+    silent_mode:
+      name: "Silent Mode"
+      device_id: ${slug}_device
+    # device_name:
+    #   name: "TRV Name"
+    #   device_id: ${slug}_device
+
     # Sets a PIN on the TRV: writes `passkey` (6 digits, keep it in secrets.yaml). Pairing then needs it; only a factory
     # reset of the TRV (hold its button for over 30 s) removes it. It does not encrypt the advertisements.
     # passkey: !secret trv_passkey

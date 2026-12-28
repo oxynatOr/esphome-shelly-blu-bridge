@@ -7,14 +7,49 @@ versions follow [semantic versioning](https://semver.org/).
 Unreleased
 ----------
 
+### Added
+
+- TRV settings as optional YAML entities (Home Assistant "Configuration"), as in the web page of the BLU Gateway:
+  `min_target_temperature`, `max_target_temperature`, `temperature_offset`, `max_compensation`, `min_valve_position`,
+  `override_enable`, `default_override_temperature`, `default_override_duration`, `default_boost_duration`,
+  `display_brightness`, `display_flip`, `temperature_units`, `child_lock`, the flags `floor_heating`, `accel`,
+  `auto_calibrate`, `anticlog`, `power_save`, `silent_mode`, and `device_name`. The bridge reads them once after the
+  first status and again after every change; an entity shows what the TRV reports. `packages/trv.yaml` has them.
+  Tried on a TRV: writing `display_brightness`, `display_flip`, `child_lock`; reading the target limits and the
+  offset. The rest follows the Shelly documentation and is not tried.
+- The TRV example is part of the default Docker compile check.
+- Quick start without cloning the repository: `examples/quick_start.yaml` loads the components and packages of a release
+  from GitHub.
+- `docs/factory-reset.md`: how to set each device back to its factory state, and what to do to pair it again.
+- README: links to Shelly's product and Bluetooth documentation per device, a table of tested boards and devices, and
+  when the bridge is needed permanently. TRV page: what works at a glance.
+- README: a column that shows which devices encrypt their advertisements. The Button1 pages now recommend pairing, which
+  turns encryption on; before, they only said that pairing is not needed.
+- An issue form for test reports.
+
 ### Changed
 
+- Pairing no longer prints the bindkey. It is stored in flash as before; to see it, for Home Assistant or as a backup,
+  add `bindkey_log_button` to the device and press it.
+- The log no longer shows the content of an RPC message that contains the device's location (coordinates), only its
+  length, on every log level.
 - A device whose `ble_passkey` equals the passkey it inherits (from the bridge, or the default 123456) is rejected
   when the YAML is validated, as it already was when both stood in the same block. Give it a `passkey` of its own.
 - TRV: commands for a TRV that is not paired are ignored with a warning; they used to start a pairing.
 
 ### Fixed
 
+- `on_pairing_success` / `on_pairing_failed`, the entities of the device info, multiclick, buzzer, beacon and BTHome
+  sample, and the writes to flash after pairing now always run in the main loop. They ran in the Bluetooth task, where
+  an automation that switched a light could crash the node.
+- The bridge no longer stops connecting and scanning until a restart when a device drops the link at the moment the
+  bridge does. A disconnect that never completes is noticed after 10 s and cleared up.
+- Button Tough 1 with `dynamic_key_rotation`: the bridge remembers the PIN the rotation wrote last, not the one from
+  the YAML, so the button can be paired again when the bond is lost. A button rotated with an earlier version needs
+  a factory reset for that, once.
+- Button Tough 1: an all-zero key (encryption not active yet) is read again instead of being stored as the key.
+- Security: no passkey is logged above VERBOSE any more. The Door/Window, the H&T and the Button Tough 1 (also its
+  rotated ones), and a failed key read on every model, still wrote them at DEBUG or WARN.
 - The packages for the RC Button 4, the Wall Switch 4 and the Remote Control ZB set `passkey: 123456` and so ignored
   the `passkey` of the bridge. They inherit it now; it is written the next time the device is provisioned.
 - Factory reset: the bridge forgets the passkey of a device only once the device has confirmed the reset, and no
@@ -24,6 +59,12 @@ Unreleased
 - TRV: the command queue is only used in the main loop, keeps the last of several values for the same setting and
   holds at most 16 commands. Starting the pairing no longer removes the bond of another device that is connected.
 - Docs: the HCI log contains the Wi-Fi password that `wifi_setup` sends.
+
+### Not included
+
+- TRV schedules (`Trv.*ScheduleRule`): the documentation contradicts itself on the cron format (with or without
+  seconds), so they are left out for now.
+- TRV firmware update: there is no RPC for it, the Shelly apps do it over an encrypted OTA.
 
 0.2.0 - 2026-12-19
 ------------------

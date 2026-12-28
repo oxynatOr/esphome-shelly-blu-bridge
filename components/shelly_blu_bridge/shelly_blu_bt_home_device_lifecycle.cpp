@@ -94,9 +94,14 @@ void ShellyBluBtHomeDevice::store_key(const uint8_t *key16) {
 }
 
 void ShellyBluBtHomeDevice::notify_pairing_finished(bool success) {
-  pairing_finished_cb_.call(success);
-  if (bridge_ != nullptr)
-    bridge_->report_pairing_finished(success);
+  // A run mostly ends in a GATT callback, so in the NimBLE task, and these are the user's automations: they switch
+  // lights and publish entities, which is only allowed in loop(). Queued after the save of the key and the passkey,
+  // so an automation finds both stored.
+  this->defer([this, success]() {
+    pairing_finished_cb_.call(success);
+    if (bridge_ != nullptr)
+      bridge_->report_pairing_finished(success);
+  });
 }
 
 void ShellyBluBtHomeDevice::on_connected() {
@@ -340,10 +345,11 @@ void ShellyBluBtHomeDevice::remember_passkey_(uint32_t passkey) {
   if (remembered_passkey_ == passkey)
     return;
   remembered_passkey_ = passkey;
-  save_state_cache_();
+  request_state_cache_save_();
 }
 
 void ShellyBluBtHomeDevice::save_state_cache_() {
+  SHELLY_BLU_THREAD_CHECK("ShellyBluBtHomeDevice::save_state_cache_");
   ButtonStateCache cache{};
   cache.magic = BUTTON_STATE_CACHE_MAGIC;
   cache.version = BUTTON_STATE_CACHE_VERSION;

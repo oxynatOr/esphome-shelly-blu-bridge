@@ -2,7 +2,7 @@
 
 [← Back to the README](../../README.md) · [All devices](../../README.md#supported-devices)
 
-> **Status:** Button1 ✅ (firmware v1.0.23) · Button Tough 1 ✅ (pairing with and without key rotation, device info, time sync, locate, multiclick, buzzer level and the encrypted events `press`, `double_press`, `triple_press` and `long_press` confirmed) · Global pair button: works for both; not needed for plain events.
+> **Status:** Button1 ✅ (firmware v1.0.23) · Button Tough 1 ✅ (pairing with and without key rotation, device info, time sync, locate, multiclick, buzzer level and the encrypted events `press`, `double_press`, `triple_press` and `long_press` confirmed) · Global pair button: works for both. Pair the button to encrypt its events.
 
 Also covers the **Button Tough 1** (`shelly_blu_button_tough_1`), which uses the same protocol.
 
@@ -16,7 +16,7 @@ Also covers the **Button Tough 1** (`shelly_blu_button_tough_1`), which uses the
   - **Buzzer** and **Beacon Mode** switches, **Find** (locate) and **Sync Time** buttons: see
     [`packages/button1.yaml`](../../packages/button1.yaml) and
     [`packages/button_tough_1.yaml`](../../packages/button_tough_1.yaml)
-- No pairing needed for button events (BTHome broadcasts)
+- **Encrypted events** after pairing (AES-CCM); an unpaired button also works, but sends its events unencrypted
 - Optional connection for configuration changes
 
 ## Configuration
@@ -65,8 +65,8 @@ The component leverages the button's BLE protocol:
    - **Race condition solved**: Button auto-encrypts within ~7-16ms after connection
    - **Solution**: Start immediate service discovery before encryption switches GATT profile
    - **Result**: Config characteristics visible, settings can be written successfully
-3. **No pairing needed for events**: Button broadcasts work immediately
-4. **Pairing needed for config**: Button must be paired once for writing settings
+3. **Events work without pairing, but unencrypted**: anyone in range can read and forge them
+4. **Pair the button (recommended)**: it then encrypts its events, and the bridge can write its settings
 
 ## Supported settings
 

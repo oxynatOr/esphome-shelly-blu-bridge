@@ -165,25 +165,17 @@ void ShellyBluBtHomeDevice::flush_announcements_() {
         break;
 
       case AnnounceKind::DONE:
-        ESP_LOGI(TAG, "prov: DONE  key=%02X%02X%02X%02X%02X%02X%02X%02X"
-                      "%02X%02X%02X%02X%02X%02X%02X%02X",
-                 encryption_key_[0], encryption_key_[1], encryption_key_[2], encryption_key_[3],
-                 encryption_key_[4], encryption_key_[5], encryption_key_[6], encryption_key_[7],
-                 encryption_key_[8], encryption_key_[9], encryption_key_[10], encryption_key_[11],
-                 encryption_key_[12], encryption_key_[13], encryption_key_[14], encryption_key_[15]);
+        // Never the key itself: this block comes unasked and lands in every log sink. log_encryption_key() prints it
+        // on request.
+        ESP_LOGI(TAG, "prov: DONE");
         ESP_LOGW(TAG, "%s", FRAME);
         ESP_LOGW(TAG, "   device: %s", who.c_str());
         // The common misunderstanding is that both of these have to be copied back into
         // the YAML. Neither does: the key and the passkey are both in flash now.
         ESP_LOGW(TAG, "   nothing to change in the YAML — the key and the passkey the");
         ESP_LOGW(TAG, "   device now expects are both stored in flash");
-        ESP_LOGW(TAG, "   keep a copy anyway, so a re-flash of the ESP does not lose it:");
-        ESP_LOGW(TAG, "   encryption_key: \"%02X%02X%02X%02X%02X%02X%02X%02X"
-                      "%02X%02X%02X%02X%02X%02X%02X%02X\"",
-                 encryption_key_[0], encryption_key_[1], encryption_key_[2], encryption_key_[3],
-                 encryption_key_[4], encryption_key_[5], encryption_key_[6], encryption_key_[7],
-                 encryption_key_[8], encryption_key_[9], encryption_key_[10], encryption_key_[11],
-                 encryption_key_[12], encryption_key_[13], encryption_key_[14], encryption_key_[15]);
+        ESP_LOGW(TAG, "   to see the key (for Home Assistant, or as a backup) add");
+        ESP_LOGW(TAG, "   bindkey_log_button to the device and press it");
         ESP_LOGW(TAG, "%s", FRAME);
         break;
 
