@@ -57,7 +57,7 @@ void ConnectionManager::start_scan() {
 
 // ==================== Connection ====================
 
-void ConnectionManager::connect_(ShellyBluDevice *device) {
+void ConnectionManager::connect_(ShellyBluDevice *device, int32_t attempt_ms) {
   uint32_t connect_start = millis();
 
   // Checked first: the scan must keep running when nothing is going to connect.
@@ -120,7 +120,7 @@ void ConnectionManager::connect_(ShellyBluDevice *device) {
       ESP_LOGW(TAG, "ble: random own address failed rc=%d, using public", rr);
     }
   }
-  int rc = ble_gap_connect(own_addr_type, &addr, 10000, &conn_params, this->gap_cb_, this->gap_arg_);
+  int rc = ble_gap_connect(own_addr_type, &addr, attempt_ms, &conn_params, this->gap_cb_, this->gap_arg_);
 
   uint32_t connect_end = millis();
   ESP_LOGD(TAG, "timing: ble_gap_connect rc=%d elapsed_ms=%u", rc, (unsigned) (connect_end - connect_start));
@@ -143,7 +143,6 @@ void ConnectionManager::connect_(ShellyBluDevice *device) {
 
 void ConnectionManager::request_connection(ShellyBluDevice *device) {
   SHELLY_BLU_THREAD_CHECK("ShellyBluBridge::request_connection");
-  uint32_t request_start = millis();
 
   // Already connected/connecting to this device — it can send immediately via loop()
   if (this->active_device == device &&
@@ -153,6 +152,41 @@ void ConnectionManager::request_connection(ShellyBluDevice *device) {
     ESP_LOGD(TAG, "state: connect_request_ignored already=%s", bridge_state_to_str(this->state));
     return;
   }
+  if (device->connects_when_heard()) {
+    ESP_LOGD(TAG, "state: connect_when_heard mac=%s", format_mac(device->get_mac()).c_str());
+    return;
+  }
+  this->enqueue_(device);
+}
+
+void ConnectionManager::on_device_heard(ShellyBluDevice *device) {
+  if (this->state != BridgeState::IDLE && this->state != BridgeState::SCANNING)
+    return;
+  if (!device->needs_connection())
+    return;
+  ESP_LOGD(TAG, "state: device_needs_connection=true connecting=true");
+  this->enqueue_(device);
+}
+
+bool ConnectionManager::on_connect_timeout() {
+  if (this->active_device == nullptr || !this->active_device->connects_when_heard())
+    return false;
+  const uint32_t retry_ms = this->active_device->connect_retry_ms();
+  if (!this->retrying_ && retry_ms > 0 && this->queue_empty()) {
+    ESP_LOGD(TAG, "state: connect attempt missed the device, trying on for %u ms", (unsigned) retry_ms);
+    this->retrying_ = true;
+    this->state_entered_at = millis();  // the state stays CONNECTING, its timeout starts again
+    this->connect_(this->active_device, static_cast<int32_t>(retry_ms));
+    return true;
+  }
+  ESP_LOGD(TAG, "state: connect attempt missed the device, waiting for its next advertisement");
+  this->active_device = nullptr;
+  this->connect_next();
+  return true;
+}
+
+void ConnectionManager::enqueue_(ShellyBluDevice *device) {
+  const uint32_t request_start = millis();
   // Already in queue? Check and add under one lock.
   bool already_queued = false;
   {
@@ -202,7 +236,8 @@ void ConnectionManager::connect_next() {
     return;
   }
   this->active_device = next;
-  this->connect_(this->active_device);
+  this->retrying_ = false;
+  this->connect_(next, next->connects_when_heard() ? CONNECT_ATTEMPT_HEARD_MS : CONNECT_ATTEMPT_MS);
 }
 
 void ConnectionManager::drop_queued(ShellyBluDevice *device) {
@@ -363,6 +398,14 @@ void ConnectionManager::check_health(uint32_t now) {
       this->conn_handle == 0xFFFF && now - this->last_scan_check_ >= 1000) {
     this->last_scan_check_ = now;
     ESP_LOGI(TAG, "scan: not running while idle, starting it again");
+    this->start_scan();
+  }
+
+  // Listen to the other devices while a connection is open. Only in CONNECTED: connecting, encrypting and
+  // discovering have the radio to themselves. NimBLE cannot scan during a connection attempt at all.
+  if (this->state == BridgeState::CONNECTED && !this->scan_active && this->conn_handle != 0xFFFF &&
+      in_state_longer_than(SCAN_RESUME_DELAY_MS) && now - this->last_scan_check_ >= 1000) {
+    this->last_scan_check_ = now;
     this->start_scan();
   }
 
