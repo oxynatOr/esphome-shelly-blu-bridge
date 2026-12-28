@@ -109,4 +109,16 @@ inline std::string set_time_params(uint32_t unixtime, int offset_s) {
   return "{\"unixtime\":" + std::to_string(unixtime) + ",\"offset\":" + std::to_string(offset_s) + "}";
 }
 
+// What to do with the open connection once an operation is over.
+enum class TrvNextStep { SEND, REFRESH, DISCONNECT };
+
+// link_done: the connection is not to be used any more, whatever is waiting.
+inline TrvNextStep trv_next_step(bool commands_waiting, bool refresh_due, bool link_done) {
+  if (link_done)
+    return TrvNextStep::DISCONNECT;
+  if (commands_waiting)
+    return TrvNextStep::SEND;
+  return refresh_due ? TrvNextStep::REFRESH : TrvNextStep::DISCONNECT;
+}
+
 }  // namespace esphome::shelly_blu_trv

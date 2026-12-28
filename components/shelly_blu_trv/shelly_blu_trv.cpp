@@ -16,6 +16,9 @@ using namespace esphome::shelly_blu_bridge;
 
 static const char *const TAG = "shelly_blu_trv";
 
+// Commands wait until the TRV is heard. It sends every 8 to 9 s, so after this long something is wrong.
+static constexpr uint32_t COMMAND_WAIT_WARN_MS = 60000;
+
 // ==================== ESPHome Lifecycle ====================
 
 void ShellyBluTrv::setup() {
@@ -39,6 +42,14 @@ void ShellyBluTrv::loop() {
 
   uint32_t now = millis();
 
+  if (this->command_queue_.empty() || this->connection_active_) {
+    this->waiting_since_ms_ = now;
+    this->waiting_reported_ = false;
+  } else if (!this->waiting_reported_ && now - this->waiting_since_ms_ > COMMAND_WAIT_WARN_MS) {
+    this->waiting_reported_ = true;
+    ESP_LOGW(TAG, "%u command(s) waiting for %u s: no connection to the TRV yet. Is it in range, are its batteries ok?",
+             (unsigned) this->command_queue_.size(), (unsigned) (COMMAND_WAIT_WARN_MS / 1000));
+  }
 
   // Periodic status poll, more often while the TRV reports an error (the errors are only in the status)
   const uint32_t interval =
@@ -128,6 +139,8 @@ void ShellyBluTrv::handle_connected_() {
     this->disconnect_own_link_();
     return;
   }
+  this->connection_active_ = true;
+  this->link_done_ = false;
   if (!this->is_paired_) {
     // Pairing sequence: GetConfig → GetStatus → GetDeviceInfo → TRV.PairingComplete
     ESP_LOGI(TAG, "Starting pairing sequence...");
@@ -151,25 +164,42 @@ void ShellyBluTrv::handle_connected_() {
     });
   } else {
     // Already paired — process queued commands
-    this->connection_active_ = true;
     this->process_queue_();
   }
 }
 
 void ShellyBluTrv::handle_disconnected_() {
   this->refreshing_ = false;
-  // for notfy we need to set false
   this->connection_active_ = false;
+  this->cancel_timeout("trv_go_on");
 }
 
+// An operation is over: send what is waiting on the same connection, or disconnect. After a short pause, so a command
+// that comes right behind still gets this connection. The timer has a name: two calls must not send two commands.
 void ShellyBluTrv::disconnect_if_idle_() {
   if (!this->is_paired_) return;  // Während Pairing nicht trennen
   if (this->refreshing_) return;    // the refresh chain disconnects at its end
-  if (this->bridge_) {
-    ESP_LOGD(TAG, "Disconnecting after operation (queue size = %d)", (int)command_queue_.size());
-    this->set_timeout(100, [this]() { this->disconnect_own_link_(); });
+  if (this->bridge_)
+    this->set_timeout("trv_go_on", 100, [this]() { this->go_on_(); });
+}
+
+void ShellyBluTrv::go_on_() {
+  // Gone meanwhile: the open connection may be another device's.
+  if (!this->connection_active_ || !this->link_is_ours_()) return;
+  switch (trv_next_step(!this->command_queue_.empty(), this->refresh_due_, this->link_done_)) {
+    case TrvNextStep::SEND:
+      this->process_queue_();
+      break;
+    case TrvNextStep::REFRESH:
+      this->refresh_remote_state_();
+      break;
+    case TrvNextStep::DISCONNECT:
+      ESP_LOGD(TAG, "Disconnecting after operation (queue size = %d)", (int) this->command_queue_.size());
+      this->disconnect_own_link_();
+      break;
   }
 }
+
 // ==================== Actions ====================
 
 void ShellyBluTrv::set_target_temperature(float temp_c) {
@@ -233,6 +263,7 @@ void ShellyBluTrv::calibrate() {
     } else {
       ESP_LOGW(TAG, "Calibration command failed");
     }
+    this->link_done_ = true;
     this->disconnect_if_idle_();
   });
 }
@@ -328,6 +359,7 @@ void ShellyBluTrv::read_settings_step_(uint8_t step) {
   this->bridge_->send_rpc(setting_read_method(step), "{\"id\":0}", [this, step](bool ok, const std::string &json) {
     if (!ok) {
       ESP_LOGW(TAG, "settings: %s failed", setting_read_method(step));
+      this->link_done_ = true;
       this->finish_refresh_();
       return;
     }
@@ -359,6 +391,7 @@ void ShellyBluTrv::apply_settings_(const std::string &json) {
 void ShellyBluTrv::reboot() {
   this->queue_command_("Shelly.Reboot", "{\"id\":0}", [this](bool ok, const std::string &json) {
     ESP_LOGI(TAG, "Reboot %s", ok ? "sent" : "failed");
+    this->link_done_ = true;
     this->disconnect_if_idle_();
   });
 }
@@ -366,6 +399,7 @@ void ShellyBluTrv::reboot() {
 void ShellyBluTrv::factory_reset() {
   this->queue_command_("Shelly.FactoryReset", "{\"id\":0}", [this](bool ok, const std::string &json) {
     ESP_LOGW(TAG, "FactoryReset %s", ok ? "sent" : "failed");
+    this->link_done_ = true;
     this->disconnect_if_idle_();
   });
 }
@@ -611,7 +645,7 @@ void ShellyBluTrv::process_queue_() {
     this->disconnect_if_idle_();
     return;
   }
-  if (!this->link_is_ours_()) return;
+  if (!this->connection_active_ || !this->link_is_ours_()) return;
 
   auto cmd = this->command_queue_.front();
   this->command_queue_.pop_front();
@@ -622,28 +656,42 @@ void ShellyBluTrv::process_queue_() {
   }
 
   ESP_LOGD(TAG, "Sending queued command: %s", cmd.method.c_str());
-  this->bridge_->send_rpc(cmd.method, cmd.params, cmd.callback);
+  this->bridge_->send_rpc(cmd.method, cmd.params, [this, cb = cmd.callback](bool ok, const std::string &json) {
+    if (!ok)
+      this->link_done_ = true;
+    if (cb)
+      cb(ok, json);
+  });
 }
 
 // Reads config, status and device info one after the other on the open connection. The steps must not disconnect on
 // their own (a disconnect 100 ms after the first answer cut the chain off): refreshing_ holds that back, and the chain
-// disconnects once at its end or when a step fails.
+// disconnects once at its end or when a step fails. With more commands waiting it is put off until the last one is sent.
 void ShellyBluTrv::refresh_remote_state_() {
+  this->refresh_due_ = !this->command_queue_.empty();
+  if (this->refresh_due_) {
+    this->disconnect_if_idle_();  // goes on with the queue
+    return;
+  }
   this->refreshing_ = true;
   this->bridge_->send_rpc("Shelly.GetConfig", "", [this](bool ok, const std::string &json) {
     this->on_get_config_(ok, json);
     if (!ok) {
+      this->link_done_ = true;
       this->finish_refresh_();
       return;
     }
     this->bridge_->send_rpc("Shelly.GetStatus", "", [this](bool ok2, const std::string &json2) {
       this->on_get_status_(ok2, json2);
       if (!ok2) {
+        this->link_done_ = true;
         this->finish_refresh_();
         return;
       }
       this->bridge_->send_rpc("Shelly.GetDeviceInfo", "", [this](bool ok3, const std::string &json3) {
         this->on_get_device_info_(ok3, json3);
+        if (!ok3)
+          this->link_done_ = true;
         this->finish_refresh_();
       });
     });

@@ -5,7 +5,7 @@
 #   test_provisioning  ProvisioningTask against a fake link and fake timers
 #   test_pairing       PairingCoordinator: the global window, the winner, unknown devices, the model table
 #   test_tasks         the switch and sample tasks: entities are published in loop(), not in a BLE callback
-#   test_connection    ConnectionManager: the ways out of a disconnect, against a fake NimBLE
+#   test_connection    ConnectionManager: the ways out of a disconnect, connecting when heard, against a fake NimBLE
 # Needs only a C++17 compiler.
 set -eu
 

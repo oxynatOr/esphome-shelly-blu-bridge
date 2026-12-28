@@ -225,6 +225,15 @@ static void test_scan_report() {
         "nothing left over from the first scan: %s", again.format(scan_model_name, scan_configured).c_str());
 }
 
+static void test_trv_next_step() {
+  using namespace esphome::shelly_blu_trv;
+  CHECK(trv_next_step(false, false, false) == TrvNextStep::DISCONNECT, "nothing left");
+  CHECK(trv_next_step(true, false, false) == TrvNextStep::SEND, "the next command uses the same connection");
+  CHECK(trv_next_step(true, true, false) == TrvNextStep::SEND, "the read-back waits for the last command");
+  CHECK(trv_next_step(false, true, false) == TrvNextStep::REFRESH, "then it is done");
+  CHECK(trv_next_step(true, true, true) == TrvNextStep::DISCONNECT, "a failed or restarting link is not used again");
+}
+
 static void test_trv_status() {
   using namespace esphome::shelly_blu_trv;
   // The status of a TRV without errors: no errors array in the "trv" part, one in "temperature" that must be ignored.
@@ -396,6 +405,7 @@ int main() {
   test_state_cache();
   test_text_helpers();
   test_scan_report();
+  test_trv_next_step();
   test_trv_status();
   test_trv_queue();
   test_trv_status_poll();

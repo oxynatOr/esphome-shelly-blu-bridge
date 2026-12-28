@@ -44,6 +44,9 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   bool needs_connection() const override {
     return pairing_requested_ || (is_paired_ && !command_queue_.empty());
   }
+  // It advertises every 8 to 9 s. Not while pairing: that keeps the long connection attempt.
+  bool connects_when_heard() const override { return !pairing_requested_; }
+  uint32_t connect_retry_ms() const override { return connect_retry_ms_; }
   // The pairing run creates the bond: "no bond yet" on its connect is expected, not a failure to announce.
   bool is_bonding() const override { return pairing_requested_; }
 
@@ -60,6 +63,7 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   void set_bthome_force_update(uint16_t count)  { bthome_fore_update_count   = count; }
   void set_status_interval(uint32_t ms)         { status_interval_ms_ = ms; }
   void set_problem_status_interval(uint32_t ms) { problem_status_interval_ms_ = ms; }
+  void set_connect_retry_time(uint32_t ms)      { connect_retry_ms_ = ms; }
 
   uint16_t get_handle_data() const override { return handle_data_; }
   uint16_t get_handle_rx()   const override { return handle_rx_;   }
@@ -150,6 +154,7 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   void check_passkey_stored_();
   void push_command_(QueuedCommand &&cmd);
   void process_queue_();
+  void go_on_();
   // on_connected() / on_disconnected() come from the NimBLE task; these do the work, in loop(). The command queue and
   // the state are only touched there.
   void handle_connected_();
@@ -189,6 +194,7 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   uint16_t bthome_fore_update_count = 0;
   uint32_t status_interval_ms_         = 300000;  // how often the status is read
   uint32_t problem_status_interval_ms_ = 60000;   // ... while the TRV reports an error
+  uint32_t connect_retry_ms_           = 8000;    // second connection attempt after a missed one (0 = none)
 
   // --- Cached TRV state ---
   float current_temp_ = NAN;
@@ -212,6 +218,13 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
 
   // --- Command queue ---
   std::deque<QueuedCommand> command_queue_;
+  // No further command on this connection: one failed, or the TRV is busy or restarts. The rest gets a fresh one.
+  bool link_done_{false};
+  // A command changed something, but the read-back was put off because more commands were waiting.
+  bool refresh_due_{false};
+  // Since when commands wait for the TRV to be heard, and whether the log says so already.
+  uint32_t waiting_since_ms_{0};
+  bool waiting_reported_{false};
 
   uint32_t passkey_ = 0;
 
@@ -244,7 +257,7 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
 
   CallbackManager<void()> state_callbacks_;
 
-  bool connection_active_ = false;
+  bool connection_active_ = false;  // the open connection is the one to this TRV
   uint8_t bthome_skip_counter_ = 0;
   
 

@@ -82,6 +82,7 @@ CONF_BRIDGE_ID = "bridge_id"
 CONF_BTHOME_FORCE_UPDATE_COUNT = "bthome_force_update_count" 
 CONF_STATUS_INTERVAL = "status_interval"
 CONF_PROBLEM_STATUS_INTERVAL = "problem_status_interval"
+CONF_CONNECT_RETRY_TIME = "connect_retry_time"
 CONF_CLIMATE = "climate"
 CONF_BATTERY = "battery"
 CONF_VALVE_POSITION = "valve_position"
@@ -103,6 +104,13 @@ def _passkey_for_button(config):
     if CONF_SET_PASSKEY_BUTTON in config and CONF_PASSKEY not in config:
         raise cv.Invalid(f"{CONF_SET_PASSKEY_BUTTON} needs a {CONF_PASSKEY}")
     return config
+
+
+def _connect_retry_time(value):
+    value = cv.positive_time_period_milliseconds(value)
+    if value.total_milliseconds == 0:
+        return value
+    return cv.Range(min=cv.TimePeriod(seconds=1), max=cv.TimePeriod(seconds=30))(value)
 
 
 CONFIG_SCHEMA = cv.All(cv.Schema(
@@ -194,6 +202,9 @@ CONFIG_SCHEMA = cv.All(cv.Schema(
         cv.Optional(CONF_PROBLEM_STATUS_INTERVAL, default="1min"): cv.All(
             cv.positive_time_period_milliseconds, cv.Range(min=cv.TimePeriod(seconds=15))
         ),
+        # The bridge connects when it hears the TRV. If it came too late (2 s), it tries on for this long. The TRV sends
+        # every 8 to 9 s, so 8 s reach past the next time. The bridge hears no other device meanwhile. 0s = off.
+        cv.Optional(CONF_CONNECT_RETRY_TIME, default="8s"): _connect_retry_time,
     }
 ).extend(cv.COMPONENT_SCHEMA), _passkey_for_button)
 
@@ -218,6 +229,7 @@ async def to_code(config):
     cg.add(var.set_bthome_force_update(config[CONF_BTHOME_FORCE_UPDATE_COUNT]))
     cg.add(var.set_status_interval(config[CONF_STATUS_INTERVAL]))
     cg.add(var.set_problem_status_interval(config[CONF_PROBLEM_STATUS_INTERVAL]))
+    cg.add(var.set_connect_retry_time(config[CONF_CONNECT_RETRY_TIME]))
 
     if CONF_CLIMATE in config:
         clim_cfg = config[CONF_CLIMATE]

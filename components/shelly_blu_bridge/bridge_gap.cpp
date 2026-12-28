@@ -75,13 +75,15 @@ int ShellyBluBridge::on_gap_disc_(struct ble_gap_event *event) {
   for (auto *d : this->devices_) {
     if (d->matches_mac(desc.addr.val)) { found = d; break; }
   }
-  if (!found && rpc_.waiting_for_target() && rpc_.target().matches_mac(desc.addr.val)) {
+  // Not while connected: the target would be queued and connected to later, when it may no longer be advertising.
+  const bool rpc_looking = rpc_.waiting_for_target() && !conn_.is_connected_to_device();
+  if (!found && rpc_looking && rpc_.target().matches_mac(desc.addr.val)) {
     ESP_LOGI(TAG, "rpc: target seen rssi=%d addr_type=%u event_type=%u, connecting", desc.rssi,
              (unsigned) desc.addr.type, (unsigned) desc.event_type);
     rpc_.target_seen(desc.addr.type, millis());
     return 0;
   }
-  if (!found && rpc_.waiting_for_target()) {
+  if (!found && rpc_looking) {
     // Not the target: say which Shelly devices the scan does hear, once each, so a wrong
     // or differently-addressed MAC shows up in the log.
     struct ble_hs_adv_fields seen_fields;
@@ -306,6 +308,8 @@ int ShellyBluBridge::on_gap_connect_(struct ble_gap_event *event) {
       conn_.set_state(BridgeState::ERROR);
       ble_gap_terminate(conn_.conn_handle, BLE_ERR_REM_USER_CONN_TERM);
     }
+  } else if (event->connect.status == BLE_HS_ETIMEOUT && conn_.on_connect_timeout()) {
+    // It goes on with the next advertisement.
   } else {
     ESP_LOGW(TAG, "Connect failed (status=%d)", event->connect.status);
     if (conn_.active_device) {

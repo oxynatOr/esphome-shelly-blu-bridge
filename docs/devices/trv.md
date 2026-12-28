@@ -32,7 +32,8 @@ is welcome.
 - The TRV's clock is set from the ESP (it starts at 00:00 after every restart, and its schedules need the time)
 - Passive BTHome broadcast reception (no connection needed for temp/battery updates)
 - One-button pairing from Home Assistant
-- On-demand BLE connections (preserves TRV battery life)
+- On-demand BLE connections (preserves TRV battery life). The TRV sends every 8 to 9 seconds and the bridge connects when
+  it hears it, so a change usually takes up to about 10 seconds to arrive
 
 ## Configuration
 
@@ -61,6 +62,7 @@ Optional entities of `shelly_blu_trv:` (see `packages/trv.yaml` for all of them 
 |-----|------------|
 | `status_interval` | how often the bridge connects to read the status (valve position, errors, clock); default `5min`, at least `30s`. Every connection costs battery |
 | `problem_status_interval` | the same while the TRV reports an error, default `1min`, at least `15s`. The errors are only in the status, not in the BTHome packets |
+| `connect_retry_time` | default `8s`, `1s` to `30s`, `0s` = off. The bridge connects when it hears the TRV; if that attempt (2 s) comes too late, it tries on for this long, which covers the next time the TRV sends. Longer than `8s` rarely helps. In this time the bridge does not hear other devices, button presses can be lost; with `0s` it listens again at once, but commands can take longer to arrive |
 | `errors` | text sensor: `none`, or `not_calibrated`, `not_mounted`, `battery_low`, `ext_temp_missing` |
 | `problem` | binary sensor, on while any of those is reported |
 | `calibrate_button` | starts the calibration (up to 10 s; the status is read again afterwards) |
