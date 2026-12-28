@@ -69,6 +69,12 @@ heating, keep an eye on it for the first few days, see the [Legal notice](#legal
 You need an ESP32 board (see [Hardware](#hardware-and-compatibility)), [ESPHome](https://esphome.io/guides/installing_esphome/)
 2026.11.3 or newer and a Shelly BLU device. Nothing has to be cloned: ESPHome loads everything from GitHub.
 
+> [!WARNING]
+> **Do not use ESPHome 2026.12.0.** With it, an ESP32 can fail to join a WPA2/WPA3 mixed network, reported for a
+> FRITZ!Box, a Freebox and OpenWrt (`IE In 4-Way Handshake Differs` in the log). ESPHome 2026.12.1 fixes it, see the
+> [ESPHome issue](https://github.com/esphome/esphome/issues/24423). A node that is offline because of this needs the
+> new firmware over USB, or over Wi-Fi after you set the router to WPA2 only for the time of the update.
+
 **1. Create a node** in the ESPHome dashboard (or a new `.yaml` file) and replace its content with this. It is the
 whole node for a Door/Window sensor, also in [`examples/quick_start.yaml`](examples/quick_start.yaml):
 
