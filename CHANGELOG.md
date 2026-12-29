@@ -7,6 +7,12 @@ versions follow [semantic versioning](https://semver.org/).
 Unreleased
 ----------
 
+### Upgrading from 0.2.0
+
+- **The bindkey no longer appears in the log after pairing.** To see it, for Home Assistant's BTHome integration or as a
+  backup, add `bindkey_log_button` to the device in your YAML, install, and press the button. The key is stored in flash
+  as before, so a paired device does not have to be paired again. See `docs/encryption.md`.
+
 ### Added
 
 - TRV settings as optional YAML entities (Home Assistant "Configuration"), as in the web page of the BLU Gateway:
@@ -15,8 +21,9 @@ Unreleased
   `display_brightness`, `display_flip`, `temperature_units`, `child_lock`, the flags `floor_heating`, `accel`,
   `auto_calibrate`, `anticlog`, `power_save`, `silent_mode`, and `device_name`. The bridge reads them once after the
   first status and again after every change; an entity shows what the TRV reports. `packages/trv.yaml` has them.
-  Tried on a TRV: writing `display_brightness`, `display_flip`, `child_lock`; reading the target limits and the
-  offset. The rest follows the Shelly documentation and is not tried.
+  Confirmed on a TRV, writing and reading back: `min_target_temperature`, `max_target_temperature`,
+  `temperature_offset`, `display_brightness`, `display_flip`, `child_lock`. The rest follows the Shelly documentation
+  and is not tried.
 - The TRV example is part of the default Docker compile check.
 - Quick start without cloning the repository: `examples/quick_start.yaml` loads the components and packages of a release
   from GitHub.
@@ -26,6 +33,7 @@ Unreleased
 - README: a column that shows which devices encrypt their advertisements. The Button1 pages now recommend pairing, which
   turns encryption on; before, they only said that pairing is not needed.
 - An issue form for test reports.
+- README: the device table names the TRV V1. The TRV V2 has not been tested.
 
 ### Changed
 
@@ -37,8 +45,6 @@ Unreleased
   Commands that wait longer than 60 s are reported in the log.
 - TRV: commands that are waiting are sent on the open connection, one after the other, and the state is read back once
   after the last one. Before, every command had its own connection.
-- Pairing no longer prints the bindkey. It is stored in flash as before; to see it, for Home Assistant or as a backup,
-  add `bindkey_log_button` to the device and press it.
 - The log no longer shows the content of an RPC message that contains the device's location (coordinates), only its
   length, on every log level.
 - The Docker checks and node builds use ESPHome 2026.12.2 (was 2026.12.0). Firmware built with 2026.12.0 can fail to

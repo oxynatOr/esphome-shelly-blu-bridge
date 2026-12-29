@@ -39,7 +39,7 @@ An **unofficial ESPHome component** that lets an ESP32 receive, pair with and co
 | [Button Tough 1](docs/devices/button1.md) | [SBBT-002C](https://www.shelly.com/blogs/documentation/shelly-blu-button-tough-1) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU/button)) | ✅ | 🔑 | global button | Events, settings, provisioning |
 | [RC Button 4](docs/devices/rc-button-4.md) | [SBBT-004CUS](https://www.shelly.com/blogs/documentation/shelly-blu-rc-button-4) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU/wall_us)) | ✅ | 🔑 | global button | 4 buttons |
 | [Remote Control ZB](docs/devices/remote-control-zb.md) | [SBRC-005B](https://www.shelly.com/blogs/documentation/shelly-blu-remote-control-zb) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/blu_remote)) | ✅ | 🔓 | own button | Buttons, wheel, channel, magic wand |
-| [TRV](docs/devices/trv.md) | [SBTR-001AEU](https://www.shelly.com/blogs/documentation/shelly-blu-trv) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/trv)) | ✅ | 🔓 | own button | Climate entity, boost, calibration, errors, clock sync, settings (display, limits, flags) |
+| [TRV V1](docs/devices/trv.md) | [SBTR-001AEU](https://www.shelly.com/blogs/documentation/shelly-blu-trv) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/trv)) | ✅ | 🔓 | own button | Climate entity, boost, calibration, errors, clock sync, settings (display, limits, flags). **TRV V2: not tested** |
 | [Gen3 devices](docs/rpc-wifi-setup.md) (Bulb Gen3) | – | ✅ | – | not needed | Generic BLE RPC and Wi-Fi setup |
 
 **Encrypted when the device can do it.** 🔑 means: after pairing with the bridge, the device encrypts its Bluetooth
@@ -282,7 +282,7 @@ Shelly firmware that has been tested; other versions should work, but GATT handl
 
 | Device | Firmware | Status |
 |---|---|---|
-| TRV (SBTR-001AEU) | v1.5.2 | ✅ pairing, status, values and the commands of the climate entity and buttons |
+| TRV V1 (SBTR-001AEU) | v1.5.2 | ✅ pairing, status, values and the commands of the climate entity and buttons |
 | Button1 (SBBT-002C) | v1.0.23 | ✅ fully tested |
 
 ## Contributing
