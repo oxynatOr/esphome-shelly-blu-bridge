@@ -49,7 +49,7 @@ Unreleased
   after the last one. Before, every command had its own connection.
 - The log no longer shows the content of an RPC message that contains the device's location (coordinates), only its
   length, on every log level.
-- The Docker checks and node builds use ESPHome 2026.12.2 (was 2026.12.0). Firmware built with 2026.12.0 can fail to
+- The Docker checks and node builds use ESPHome 2026.12.3 (was 2026.12.0). Firmware built with 2026.12.0 can fail to
   join a WPA2/WPA3 mixed network, for example on a FRITZ!Box; the README warns about that version.
 - A device whose `ble_passkey` equals the passkey it inherits (from the bridge, or the default 123456) is rejected
   when the YAML is validated, as it already was when both stood in the same block. Give it a `passkey` of its own.

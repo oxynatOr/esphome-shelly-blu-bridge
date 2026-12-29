@@ -30,7 +30,7 @@ body:
     id: versions
     attributes:
       label: Bridge version and ESPHome version
-      placeholder: "e.g. v0.2.0, ESPHome 2026.12.2"
+      placeholder: "e.g. v0.2.0, ESPHome 2026.12.3"
     validations:
       required: true
   - type: checkboxes

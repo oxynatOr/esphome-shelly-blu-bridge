@@ -26,7 +26,7 @@ The steps come from Shelly's documentation; not every one was tried by this proj
 
 ## From Home Assistant
 
-Every model except the TRV has an optional `factory_reset_button`. In most packages it is commented out, because it
+Every model except the TRV has an optional `factory_reset_button`. In the packages it is commented out, because it
 cannot be undone. The bridge then also forgets the passkey it remembered for the device.
 
 ## Using the device with the bridge again
