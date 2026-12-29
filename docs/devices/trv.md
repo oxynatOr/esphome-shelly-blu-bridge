@@ -2,17 +2,17 @@
 
 [← Back to the README](../../README.md) · [All devices](../../README.md#supported-devices)
 
-> **Status:** ✅ pairing, status, BTHome values, target temperature and boost (set and clear) confirmed on hardware (ESPHome 2026.12.1, firmware v1.5.2); on/off, calibrate and the clock sync are tried on the device. The BTHome advertisements are not encrypted · Global pair button: no, use its own pairing.
+> **Status:** ✅ pairing, status, BTHome values, target temperature, on/off and boost (set and clear) confirmed on hardware (ESPHome 2026.12.2, firmware v1.5.2); calibrate and the clock sync are tried on the device. The BTHome advertisements are not encrypted · Global pair button: no, use its own pairing.
 
 ## What works
 
 | Function | Status |
 |---|---|
-| Pairing, target temperature, boost on and off | ✅ confirmed |
+| Pairing, target temperature, on/off, boost on and off | ✅ confirmed |
 | Temperature, battery, valve position, error messages | ✅ confirmed |
-| On/off, calibration, clock sync | ✅ tried on the device |
-| Settings: display brightness, display flip, child lock | ✅ confirmed; newer than release 0.2.0 |
-| The other [settings](#settings): limits, offset, override, flags | 🟡 in part only read, in part not tried; newer than release 0.2.0 |
+| Calibration, clock sync | ✅ tried on the device |
+| Settings: lowest and highest target temperature, temperature offset, display brightness, display flip, child lock | ✅ confirmed; newer than release 0.2.0 |
+| The other [settings](#settings): override, boost duration, valve, flags, units, name | 🧪 not tried; newer than release 0.2.0 |
 | Schedules | ❌ not supported yet |
 | Firmware update | ❌ use the Shelly app |
 | Encrypted advertisements | ❌ not possible with firmware v1.5.2, see [Encryption](#encryption) |
@@ -101,10 +101,10 @@ default override and boost durations: 1 – 1440 minutes and 4 – 30 °C for th
 limits. The TRV's "no limit" for the override duration (the largest 32-bit number) shows as unknown.
 `min_valve_position` and the flags can also be set by the C++ methods; the entities use the same RPC.
 
-**Status** (ESPHome 2026.12.2, ESP32-C5): writing and reading back `display_brightness`, `display_flip` and
-`child_lock` confirmed on a TRV; `min_target_temperature`, `max_target_temperature` and `temperature_offset` are read,
-their write is not tried. The other settings are not tried yet. If an entity stays unknown, the TRV's answer does not have that field in the form
-the documentation describes (a failed read logs `settings: ... failed`).
+**Status** (ESPHome 2026.12.2, ESP32-C5): writing and reading back `min_target_temperature`, `max_target_temperature`,
+`temperature_offset`, `display_brightness`, `display_flip` and `child_lock` confirmed on a TRV. The other settings are
+not tried yet. If an entity stays unknown, the TRV's answer does not have that field in the form the documentation
+describes (a failed read logs `settings: ... failed`).
 
 **Left out:** schedules (`Trv.AddScheduleRule` and friends: the documentation contradicts itself on whether the cron
 timespec has a seconds field) and the firmware update (no RPC; the Shelly apps do it over an encrypted OTA).
