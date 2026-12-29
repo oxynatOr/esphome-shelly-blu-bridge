@@ -12,6 +12,8 @@ Unreleased
 - **The bindkey no longer appears in the log after pairing.** To see it, for Home Assistant's BTHome integration or as a
   backup, add `bindkey_log_button` to the device in your YAML, install, and press the button. The key is stored in flash
   as before, so a paired device does not have to be paired again. See `docs/encryption.md`.
+- **Button Tough 1: the package no longer has the "Factory Reset" button switched on**, as in the other packages: one
+  click by mistake erased the pairing. If you use it, add `factory_reset_button` to the device in your YAML.
 
 ### Added
 
