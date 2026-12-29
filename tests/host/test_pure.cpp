@@ -6,6 +6,7 @@
 
 #include <cstddef>
 #include <cstdio>
+#include <functional>
 #include <cstring>
 #include <string>
 
@@ -318,6 +319,26 @@ static void test_trv_queue() {
         (unsigned) q.size(), (unsigned) dropped);
 }
 
+// The time is taken when the command is sent, however long it waited; everything else goes out as it was queued.
+static void test_trv_send_params() {
+  using namespace esphome::shelly_blu_trv;
+  struct Timed {
+    std::string method;
+    std::string params;
+    std::function<std::string()> make_params;
+  };
+  int now = 100;
+  std::deque<Timed> q;
+  trv_queue_push(q, Timed{"TRV.SetTarget", "21", {}});
+  trv_queue_push(q, Timed{"Sys.SetTime", "", [&now]() { return std::to_string(now); }});
+  now = 200;
+  trv_queue_push(q, Timed{"Sys.SetTime", "", [&now]() { return std::to_string(now); }});
+  now = 700;
+  CHECK(q.size() == 2, "only one waiting time command (%u)", (unsigned) q.size());
+  CHECK(trv_send_params(q.front()) == "21", "fixed params");
+  CHECK(trv_send_params(q.back()) == "700", "the time of sending: %s", trv_send_params(q.back()).c_str());
+}
+
 static void test_trv_status_poll() {
   using namespace esphome::shelly_blu_trv;
   CHECK(trv_status_poll_due(10, 300000, false, 0, false, 0), "first poll at once");
@@ -408,6 +429,7 @@ int main() {
   test_trv_next_step();
   test_trv_status();
   test_trv_queue();
+  test_trv_send_params();
   test_trv_status_poll();
   test_trv_settings();
   std::printf("%d checks, %d failures\n", g_checks, g_failures);

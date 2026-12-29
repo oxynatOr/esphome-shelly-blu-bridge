@@ -25,6 +25,7 @@ namespace shelly_blu_trv {
 struct QueuedCommand {
   std::string method;
   std::string params;
+  std::function<std::string()> make_params;  // if set, builds the params when the command is sent
   shelly_blu_bridge::RpcCallback callback;
   std::function<void()> run;
 };

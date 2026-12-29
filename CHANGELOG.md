@@ -66,6 +66,8 @@ Unreleased
 - TRV: a pairing that does not succeed ends after two minutes instead of connecting again and again.
 - TRV: the command queue is only used in the main loop, keeps the last of several values for the same setting and
   holds at most 16 commands. Starting the pairing no longer removes the bond of another device that is connected.
+- TRV: the clock is set to the time at which the command is sent. It was the time at which the command was queued, so the
+  TRV's clock was late by as long as the command had waited for the TRV.
 - Docs: the HCI log contains the Wi-Fi password that `wifi_setup` sends.
 
 ### Not included

@@ -448,27 +448,33 @@ void ShellyBluTrv::sync_time() {
     ESP_LOGW(TAG, "time sync: no time_id in the YAML");
     return;
   }
-  const ESPTime local = this->time_->now();
-  if (!local.is_valid()) {
+  if (!this->time_->now().is_valid()) {
     ESP_LOGW(TAG, "time sync: the time is not known yet");
     return;
   }
-  const ESPTime utc = ESPTime::from_epoch_utc(local.timestamp);
-  const int offset = utc_offset_seconds(local.hour * 3600 + local.minute * 60 + local.second,
-                                        utc.hour * 3600 + utc.minute * 60 + utc.second);
-  const uint32_t unixtime = static_cast<uint32_t>(local.timestamp);
-  this->queue_command_("Sys.SetTime", set_time_params(unixtime, offset),
-                       [this, unixtime, offset](bool ok, const std::string &json) {
-                         if (ok) {
-                           ESP_LOGI(TAG, "time sync: the TRV's clock is set (unixtime=%u offset=%d s)",
-                                    (unsigned) unixtime, offset);
-                           this->time_synced_ = true;
-                           this->last_time_sync_ms_ = millis();
-                         } else {
-                           ESP_LOGW(TAG, "time sync: the TRV refused the time");
-                         }
-                         this->disconnect_if_idle_();
-                       });
+  QueuedCommand cmd;
+  cmd.method = "Sys.SetTime";
+  // Taken when the command is sent, not now: it waits until the TRV is heard, and the clock would be late by that.
+  cmd.make_params = [this]() {
+    const ESPTime local = this->time_->now();
+    const ESPTime utc = ESPTime::from_epoch_utc(local.timestamp);
+    const int offset = utc_offset_seconds(local.hour * 3600 + local.minute * 60 + local.second,
+                                          utc.hour * 3600 + utc.minute * 60 + utc.second);
+    const uint32_t unixtime = static_cast<uint32_t>(local.timestamp);
+    ESP_LOGD(TAG, "time sync: sending unixtime=%u offset=%d s", (unsigned) unixtime, offset);
+    return set_time_params(unixtime, offset);
+  };
+  cmd.callback = [this](bool ok, const std::string &json) {
+    if (ok) {
+      ESP_LOGI(TAG, "time sync: the TRV's clock is set");
+      this->time_synced_ = true;
+      this->last_time_sync_ms_ = millis();
+    } else {
+      ESP_LOGW(TAG, "time sync: the TRV refused the time");
+    }
+    this->disconnect_if_idle_();
+  };
+  this->push_command_(std::move(cmd));
 }
 
 void ShellyBluTrv::probe_encryption() {
@@ -656,7 +662,7 @@ void ShellyBluTrv::process_queue_() {
   }
 
   ESP_LOGD(TAG, "Sending queued command: %s", cmd.method.c_str());
-  this->bridge_->send_rpc(cmd.method, cmd.params, [this, cb = cmd.callback](bool ok, const std::string &json) {
+  this->bridge_->send_rpc(cmd.method, trv_send_params(cmd), [this, cb = cmd.callback](bool ok, const std::string &json) {
     if (!ok)
       this->link_done_ = true;
     if (cb)

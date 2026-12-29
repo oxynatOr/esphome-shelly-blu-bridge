@@ -52,6 +52,12 @@ template<typename Command> size_t trv_queue_push(std::deque<Command> &queue, Com
   return dropped;
 }
 
+// The parameters of a command that is sent now. A command can wait for minutes until the TRV is heard: make_params builds
+// what must not be that old (the time).
+template<typename Command> std::string trv_send_params(const Command &cmd) {
+  return cmd.make_params ? cmd.make_params() : cmd.params;
+}
+
 // Whether the status is to be read now. `failed` is true when the last poll failed (at `failed_at`).
 inline bool trv_status_poll_due(uint32_t now, uint32_t interval_ms, bool ever_read, uint32_t last_read, bool failed,
                                 uint32_t failed_at) {
