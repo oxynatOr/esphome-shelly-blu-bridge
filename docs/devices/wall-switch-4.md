@@ -27,8 +27,9 @@ shelly_blu_wall_switch_4:
     bridge_id: ble_bridge
     mac_address: "AA:BB:CC:00:00:01"
 
-    # passkey: the new PIN that provisioning writes. ble_passkey: the factory PIN of the SBBT-104CEU.
-    passkey: 123456
+    # passkey: the new PIN that provisioning writes (default: the bridge-wide passkey, or 123456).
+    # passkey: 654321
+    # The factory PIN of the SBBT-104CEU.
     ble_passkey: 91797
 
     # Optional after provisioning / from Shelly app

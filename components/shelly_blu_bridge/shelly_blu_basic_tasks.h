@@ -62,9 +62,13 @@ class DeviceSettingsTask : public ShellyBluTask {
 class FactoryResetTask : public ShellyBluTask {
  public:
   const char *name() const override { return "factory_reset"; }
+  void on_start(ShellyBluTaskHost &host) override { this->written_ = false; }
   void on_connected(ShellyBluTaskHost &host) override;
   void on_disconnected(ShellyBluTaskHost &host, bool expected) override;
   bool on_status_19(ShellyBluTaskHost &host) override;
+
+ protected:
+  bool written_{false};  // the device acknowledged the reset command
 };
 
 // Reads the latest raw BTHome advertisement payload from the device and publishes it as hex.

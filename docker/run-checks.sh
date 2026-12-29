@@ -131,6 +131,11 @@ if [ "$STAGE" = config ] || [ "$STAGE" = all ]; then
   run_step "config:legacy_keys" sh tests/legacy/check.sh
 fi
 
+# Which passkey a device ends up with: rejected when it equals the PIN the device uses, inherited from the bridge.
+if [ "$STAGE" = config ] || [ "$STAGE" = all ]; then
+  run_step "config:passkeys" sh tests/passkeys/check.sh
+fi
+
 if [ "$STAGE" = compile ] || [ "$STAGE" = all ]; then
   if [ "$ALL_EXAMPLES" = 1 ]; then
     targets=$(example_list)

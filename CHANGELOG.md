@@ -49,6 +49,9 @@ Unreleased
   length, on every log level.
 - The Docker checks and node builds use ESPHome 2026.12.2 (was 2026.12.0). Firmware built with 2026.12.0 can fail to
   join a WPA2/WPA3 mixed network, for example on a FRITZ!Box; the README warns about that version.
+- A device whose `ble_passkey` equals the passkey it inherits (from the bridge, or the default 123456) is rejected
+  when the YAML is validated, as it already was when both stood in the same block. Give it a `passkey` of its own.
+- TRV: commands for a TRV that is not paired are ignored with a warning; they used to start a pairing.
 
 ### Fixed
 
@@ -63,6 +66,17 @@ Unreleased
 - Button Tough 1: an all-zero key (encryption not active yet) is read again instead of being stored as the key.
 - Security: no passkey is logged above VERBOSE any more. The Door/Window, the H&T and the Button Tough 1 (also its
   rotated ones), and a failed key read on every model, still wrote them at DEBUG or WARN.
+- The packages for the RC Button 4, the Wall Switch 4 and the Remote Control ZB set `passkey: 123456` and so ignored
+  the `passkey` of the bridge. They inherit it now; it is written the next time the device is provisioned.
+- Factory reset: the bridge forgets the passkey of a device only once the device has confirmed the reset, and no
+  longer reports "done" when the connection ended before that.
+- TRV: a failed status read is repeated after a minute at the latest, not at once, which drained the batteries.
+- TRV: a pairing that does not succeed ends after two minutes instead of connecting again and again.
+- TRV: the command queue is only used in the main loop, keeps the last of several values for the same setting and
+  holds at most 16 commands. Starting the pairing no longer removes the bond of another device that is connected.
+- TRV: the clock is set to the time at which the command is sent. It was the time at which the command was queued, so the
+  TRV's clock was late by as long as the command had waited for the TRV.
+- Docs: the HCI log contains the Wi-Fi password that `wifi_setup` sends.
 
 ### Not included
 

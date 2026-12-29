@@ -6,6 +6,7 @@
 
 #include <cstddef>
 #include <cstdio>
+#include <functional>
 #include <cstring>
 #include <string>
 
@@ -15,6 +16,7 @@
 #include "../../components/shelly_blu_bridge/rpc_frame.h"
 #include "../../components/shelly_blu_bridge/shelly_scan_report.h"
 #include "../../components/shelly_blu_bridge/shelly_blu_uuids.h"
+#include "../../components/shelly_blu_trv/trv_queue.h"
 #include "../../components/shelly_blu_trv/trv_settings.h"
 #include "../../components/shelly_blu_trv/trv_status.h"
 
@@ -284,6 +286,71 @@ static void test_trv_status() {
         set_time_params(1795345617, 3600).c_str());
 }
 
+struct TestCommand {
+  std::string method;
+  std::string params;
+};
+
+static void test_trv_queue() {
+  using namespace esphome::shelly_blu_trv;
+  std::deque<TestCommand> q;
+  trv_queue_push(q, TestCommand{"TRV.SetTarget", "20"});
+  trv_queue_push(q, TestCommand{"TRV.SetFlag", "a"});
+  trv_queue_push(q, TestCommand{"TRV.SetTarget", "22"});
+  CHECK(q.size() == 2 && q.back().method == "TRV.SetTarget" && q.back().params == "22", "the last target wins");
+
+  // Different settings through one method are all kept; on, off, on ends as on.
+  q.clear();
+  trv_queue_push(q, TestCommand{"Trv.SetConfig", "enable"});
+  trv_queue_push(q, TestCommand{"Trv.SetConfig", "min"});
+  CHECK(q.size() == 2, "different params are kept");
+  q.clear();
+  trv_queue_push(q, TestCommand{"TRV.SetFlag", "a"});
+  trv_queue_push(q, TestCommand{"TRV.ClearFlag", "a"});
+  trv_queue_push(q, TestCommand{"TRV.SetFlag", "a"});
+  CHECK(q.size() == 2 && q.back().method == "TRV.SetFlag", "the last switch position ends the queue");
+
+  // Steps without a method are never merged, and the limit drops the oldest.
+  q.clear();
+  size_t dropped = 0;
+  for (size_t i = 0; i < TRV_QUEUE_MAX + 3; i++)
+    dropped += trv_queue_push(q, TestCommand{"", std::to_string(i)});
+  CHECK(q.size() == TRV_QUEUE_MAX && dropped == 3 && q.front().params == "3", "limit: size=%u dropped=%u",
+        (unsigned) q.size(), (unsigned) dropped);
+}
+
+// The time is taken when the command is sent, however long it waited; everything else goes out as it was queued.
+static void test_trv_send_params() {
+  using namespace esphome::shelly_blu_trv;
+  struct Timed {
+    std::string method;
+    std::string params;
+    std::function<std::string()> make_params;
+  };
+  int now = 100;
+  std::deque<Timed> q;
+  trv_queue_push(q, Timed{"TRV.SetTarget", "21", {}});
+  trv_queue_push(q, Timed{"Sys.SetTime", "", [&now]() { return std::to_string(now); }});
+  now = 200;
+  trv_queue_push(q, Timed{"Sys.SetTime", "", [&now]() { return std::to_string(now); }});
+  now = 700;
+  CHECK(q.size() == 2, "only one waiting time command (%u)", (unsigned) q.size());
+  CHECK(trv_send_params(q.front()) == "21", "fixed params");
+  CHECK(trv_send_params(q.back()) == "700", "the time of sending: %s", trv_send_params(q.back()).c_str());
+}
+
+static void test_trv_status_poll() {
+  using namespace esphome::shelly_blu_trv;
+  CHECK(trv_status_poll_due(10, 300000, false, 0, false, 0), "first poll at once");
+  CHECK(!trv_status_poll_due(100000, 300000, true, 50000, false, 0), "not before the interval");
+  CHECK(trv_status_poll_due(400000, 300000, true, 50000, false, 0), "after the interval");
+  CHECK(!trv_status_poll_due(1100, 300000, false, 0, true, 1000), "not right after a failure (first poll)");
+  CHECK(!trv_status_poll_due(450000, 300000, true, 50000, true, 440000), "not right after a failure (later poll)");
+  CHECK(trv_status_poll_due(1000 + TRV_STATUS_RETRY_MS + 1, 300000, false, 0, true, 1000), "again after the pause");
+  CHECK(trv_status_poll_due(17000, 15000, false, 0, true, 1000), "a shorter interval shortens the pause");
+  CHECK(!trv_status_poll_due(100, 300000, false, 0, true, 0xFFFFFFF0u), "across the millis() wrap");
+}
+
 // The TRV settings: table, write parameters, and reading the values from the config answers.
 static void test_trv_settings() {
   using namespace esphome::shelly_blu_trv;
@@ -361,6 +428,9 @@ int main() {
   test_scan_report();
   test_trv_next_step();
   test_trv_status();
+  test_trv_queue();
+  test_trv_send_params();
+  test_trv_status_poll();
   test_trv_settings();
   std::printf("%d checks, %d failures\n", g_checks, g_failures);
   return g_failures == 0 ? 0 : 1;

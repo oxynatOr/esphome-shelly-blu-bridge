@@ -53,7 +53,8 @@ shelly_blu_trv:
 ```
 
 Pairing: press *Start Pairing*, then press the TRV's button once (pairing mode, 30 s). Holding the button for more
-than 30 seconds is the factory reset. A complete node: [`examples/trv.yaml`](../../examples/trv.yaml).
+than 30 seconds is the factory reset. The bridge tries for two minutes; after that the TRV is unpaired and *Start
+Pairing* has to be pressed again. Commands for a TRV that is not paired are ignored. A complete node: [`examples/trv.yaml`](../../examples/trv.yaml).
 
 Optional entities of `shelly_blu_trv:` (see `packages/trv.yaml` for all of them in use):
 

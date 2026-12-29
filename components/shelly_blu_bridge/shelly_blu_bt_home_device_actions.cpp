@@ -34,6 +34,11 @@ void ShellyBluBtHomeDevice::task_done(ShellyBluTask *task, bool ok) {
 
 void ShellyBluBtHomeDevice::task_settings_changed() { request_state_cache_save_(); }
 
+// Called from the BLE task: the write to flash happens in the main loop.
+void ShellyBluBtHomeDevice::task_device_reset() {
+  this->defer([this]() { remember_passkey_(0); });
+}
+
 void ShellyBluBtHomeDevice::task_finish(ShellyBluTask *task, const char *result) {
   runner_.finish(task);
   finish_config_(result);
@@ -79,8 +84,6 @@ void ShellyBluBtHomeDevice::trigger_factory_reset() {
     ESP_LOGW(TAG, "announce: factory_reset: busy reason=other_operation_in_progress");
     return;
   }
-  // The device goes back to its factory PIN, so anything we remembered is now wrong.
-  remember_passkey_(0);
   if (this->wait_for_device_to_connect_("this wakes the device so it can be reset, which cannot be undone"))
     return;
   announce_notice_("FACTORY RESET", "the bridge connects now and resets the device, this cannot be undone",

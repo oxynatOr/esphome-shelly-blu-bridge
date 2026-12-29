@@ -25,18 +25,27 @@ void FactoryResetTask::on_connected(ShellyBluTaskHost &host) {
       h->link().disconnect();
       return;
     }
+    this->written_ = true;
+    h->task_device_reset();
     // Device resets and drops the link with an expected Status 19; do not disconnect here.
     ESP_LOGI(TAG, "announce: factory_reset: command_sent waiting_for=status_19");
   });
 }
 
 void FactoryResetTask::on_disconnected(ShellyBluTaskHost &host, bool expected) {
+  if (!this->written_) {
+    host.task_fail(this, "the connection ended before the device confirmed the reset",
+                   "try again; if the device was reset all the same, set ble_passkey to its factory PIN to pair it");
+    return;
+  }
   // Disconnect (typically expected Status 19) completes the factory reset.
   host.task_finish(this, "done");
 }
 
 bool FactoryResetTask::on_status_19(ShellyBluTaskHost &host) {
-  // Factory reset makes the device reset and drop the link with Status 19: expected.
+  // Factory reset makes the device reset and drop the link with Status 19: expected, but only after the command.
+  if (!this->written_)
+    return false;
   ESP_LOGI(TAG, "announce: factory_reset: status_19_expected confirmed");
   return true;
 }

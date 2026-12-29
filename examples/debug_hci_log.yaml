@@ -4,6 +4,8 @@
 # to the log: "hcilog: ..." lines between "HCI log begin" and "HCI log end". Save the log and turn it into a btsnoop
 # file to open it in Wireshark; see docs/debugging.md. Do not leave this on: it keeps a ring buffer in RAM and the
 # dump holds the main loop for a second or two.
+#
+# The dump contains the Wi-Fi password that wifi_setup sends (as hex): do not share the log or the btsnoop file.
 
 substitutions:
   devicename: "shelly-blu-bridge-hcilog"

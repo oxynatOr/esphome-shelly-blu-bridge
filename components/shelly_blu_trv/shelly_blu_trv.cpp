@@ -62,7 +62,9 @@ void ShellyBluTrv::loop() {
     this->queue_action_([this]() { this->read_settings_step_(0); });
   }
 
-  if (!this->connection_active_ && (!this->initial_status_done_ || now - this->last_status_poll_ > interval)) {
+  if (!this->connection_active_ &&
+      trv_status_poll_due(now, interval, this->initial_status_done_, this->last_status_poll_, this->status_failed_,
+                          this->status_failed_at_)) {
     if (this->command_queue_.empty()) { // don't double-queue
       this->request_status_update();
     }
@@ -110,6 +112,33 @@ void ShellyBluTrv::on_bthome_data(const BtHomeData &data) {
 }
 
 void ShellyBluTrv::on_connected() {
+  this->defer([this]() { this->handle_connected_(); });
+}
+
+void ShellyBluTrv::on_disconnected() {
+  this->defer([this]() { this->handle_disconnected_(); });
+}
+
+bool ShellyBluTrv::link_is_ours_() const {
+  return this->bridge_ != nullptr && this->bridge_->get_conn_handle() != 0xFFFF &&
+         this->bridge_->conn().active_device == this;
+}
+
+void ShellyBluTrv::disconnect_own_link_() {
+  if (this->link_is_ours_())
+    this->bridge_->disconnect();
+}
+
+void ShellyBluTrv::handle_connected_() {
+  // The link may be gone again by now.
+  if (!this->link_is_ours_() || this->bridge_->get_state() != BridgeState::CONNECTED)
+    return;
+  if (!this->is_paired_ && !this->pairing_requested_) {
+    // The connection was requested before the pairing window closed.
+    ESP_LOGD(TAG, "state: connected without a pairing run, disconnecting");
+    this->disconnect_own_link_();
+    return;
+  }
   this->connection_active_ = true;
   this->link_done_ = false;
   if (!this->is_paired_) {
@@ -119,14 +148,14 @@ void ShellyBluTrv::on_connected() {
       this->on_get_config_(ok, json);
       if (!ok) {
         ESP_LOGW(TAG, "Pairing: GetConfig failed");
-        this->bridge_->disconnect();
+        this->disconnect_own_link_();
         return;
       }
       this->bridge_->send_rpc("Shelly.GetStatus", "", [this](bool ok, const std::string &json) {
         this->on_get_status_(ok, json);
         if (!ok) {
           ESP_LOGW(TAG, "Pairing: GetStatus failed");
-          this->bridge_->disconnect();
+          this->disconnect_own_link_();
           return;
         }
         this->bridge_->send_rpc("Shelly.GetDeviceInfo", "",
@@ -139,7 +168,7 @@ void ShellyBluTrv::on_connected() {
   }
 }
 
-void ShellyBluTrv::on_disconnected() {
+void ShellyBluTrv::handle_disconnected_() {
   this->refreshing_ = false;
   this->connection_active_ = false;
   this->cancel_timeout("trv_go_on");
@@ -155,7 +184,8 @@ void ShellyBluTrv::disconnect_if_idle_() {
 }
 
 void ShellyBluTrv::go_on_() {
-  if (!this->connection_active_) return;  // gone meanwhile: the open connection may be another device's
+  // Gone meanwhile: the open connection may be another device's.
+  if (!this->connection_active_ || !this->link_is_ours_()) return;
   switch (trv_next_step(!this->command_queue_.empty(), this->refresh_due_, this->link_done_)) {
     case TrvNextStep::SEND:
       this->process_queue_();
@@ -165,7 +195,7 @@ void ShellyBluTrv::go_on_() {
       break;
     case TrvNextStep::DISCONNECT:
       ESP_LOGD(TAG, "Disconnecting after operation (queue size = %d)", (int) this->command_queue_.size());
-      this->bridge_->disconnect();
+      this->disconnect_own_link_();
       break;
   }
 }
@@ -418,27 +448,33 @@ void ShellyBluTrv::sync_time() {
     ESP_LOGW(TAG, "time sync: no time_id in the YAML");
     return;
   }
-  const ESPTime local = this->time_->now();
-  if (!local.is_valid()) {
+  if (!this->time_->now().is_valid()) {
     ESP_LOGW(TAG, "time sync: the time is not known yet");
     return;
   }
-  const ESPTime utc = ESPTime::from_epoch_utc(local.timestamp);
-  const int offset = utc_offset_seconds(local.hour * 3600 + local.minute * 60 + local.second,
-                                        utc.hour * 3600 + utc.minute * 60 + utc.second);
-  const uint32_t unixtime = static_cast<uint32_t>(local.timestamp);
-  this->queue_command_("Sys.SetTime", set_time_params(unixtime, offset),
-                       [this, unixtime, offset](bool ok, const std::string &json) {
-                         if (ok) {
-                           ESP_LOGI(TAG, "time sync: the TRV's clock is set (unixtime=%u offset=%d s)",
-                                    (unsigned) unixtime, offset);
-                           this->time_synced_ = true;
-                           this->last_time_sync_ms_ = millis();
-                         } else {
-                           ESP_LOGW(TAG, "time sync: the TRV refused the time");
-                         }
-                         this->disconnect_if_idle_();
-                       });
+  QueuedCommand cmd;
+  cmd.method = "Sys.SetTime";
+  // Taken when the command is sent, not now: it waits until the TRV is heard, and the clock would be late by that.
+  cmd.make_params = [this]() {
+    const ESPTime local = this->time_->now();
+    const ESPTime utc = ESPTime::from_epoch_utc(local.timestamp);
+    const int offset = utc_offset_seconds(local.hour * 3600 + local.minute * 60 + local.second,
+                                          utc.hour * 3600 + utc.minute * 60 + utc.second);
+    const uint32_t unixtime = static_cast<uint32_t>(local.timestamp);
+    ESP_LOGD(TAG, "time sync: sending unixtime=%u offset=%d s", (unsigned) unixtime, offset);
+    return set_time_params(unixtime, offset);
+  };
+  cmd.callback = [this](bool ok, const std::string &json) {
+    if (ok) {
+      ESP_LOGI(TAG, "time sync: the TRV's clock is set");
+      this->time_synced_ = true;
+      this->last_time_sync_ms_ = millis();
+    } else {
+      ESP_LOGW(TAG, "time sync: the TRV refused the time");
+    }
+    this->disconnect_if_idle_();
+  };
+  this->push_command_(std::move(cmd));
 }
 
 void ShellyBluTrv::probe_encryption() {
@@ -556,16 +592,28 @@ void ShellyBluTrv::start_pairing() {
   this->is_paired_         = false;
   this->pairing_requested_ = true;
   this->save_paired_();
+  this->command_queue_.clear();  // meant for the old pairing
+  this->set_timeout("trv_pairing_window", TRV_PAIRING_WINDOW_MS, [this]() { this->on_pairing_window_over_(); });
 
-  // If currently connected, delete bond after disconnect (can't delete during SMP)
-  if (this->bridge_ && this->bridge_->get_conn_handle() != 0xFFFF &&
-      this->bridge_->get_state() != BridgeState::IDLE) {
+  // If currently connected to the TRV, delete its bond after the disconnect (can't delete during SMP)
+  if (this->link_is_ours_()) {
     ESP_LOGW(TAG, "state: connection_active=true bond_delete_on_disconnect=true");
     this->bridge_->request_bond_delete_on_disconnect();
-    this->bridge_->disconnect();
+    this->disconnect_own_link_();
   } else if (this->bridge_) {
     this->bridge_->delete_bond(this->peer_addr_);
   }
+}
+
+// Without an end a failed pairing would connect to the TRV again and again. The old bond is gone since the start, so
+// the TRV stays unpaired until the next try.
+void ShellyBluTrv::on_pairing_window_over_() {
+  if (!this->pairing_requested_)
+    return;
+  this->pairing_requested_ = false;
+  ESP_LOGW(TAG, "announce: pairing: failed reason=timeout_s=%u mode=trv", (unsigned) (TRV_PAIRING_WINDOW_MS / 1000));
+  ESP_LOGW(TAG, "hint: the TRV is not paired now. Press Start Pairing again, then the button on the TRV");
+  this->disconnect_own_link_();
 }
 
 // ==================== Command Queue ====================
@@ -576,16 +624,23 @@ void ShellyBluTrv::queue_command_(const std::string &method, const std::string &
   cmd.method   = method;
   cmd.params   = params;
   cmd.callback = callback;
-  this->command_queue_.push_back(cmd);
-
-  if (this->bridge_)
-    this->bridge_->request_connection(this);
+  this->push_command_(std::move(cmd));
 }
 
 void ShellyBluTrv::queue_action_(std::function<void()> run) {
   QueuedCommand cmd;
   cmd.run = std::move(run);
-  this->command_queue_.push_back(std::move(cmd));
+  this->push_command_(std::move(cmd));
+}
+
+void ShellyBluTrv::push_command_(QueuedCommand &&cmd) {
+  if (!this->is_paired_) {
+    ESP_LOGW(TAG, "command ignored: the TRV is not paired, press Start Pairing first");
+    return;
+  }
+  const size_t dropped = trv_queue_push(this->command_queue_, std::move(cmd));
+  if (dropped != 0)
+    ESP_LOGW(TAG, "command queue full (is the TRV out of reach?), dropped the oldest command");
 
   if (this->bridge_)
     this->bridge_->request_connection(this);
@@ -596,7 +651,7 @@ void ShellyBluTrv::process_queue_() {
     this->disconnect_if_idle_();
     return;
   }
-  if (!this->bridge_ || !this->connection_active_ || this->bridge_->get_conn_handle() == 0xFFFF) return;
+  if (!this->connection_active_ || !this->link_is_ours_()) return;
 
   auto cmd = this->command_queue_.front();
   this->command_queue_.pop_front();
@@ -607,7 +662,7 @@ void ShellyBluTrv::process_queue_() {
   }
 
   ESP_LOGD(TAG, "Sending queued command: %s", cmd.method.c_str());
-  this->bridge_->send_rpc(cmd.method, cmd.params, [this, cb = cmd.callback](bool ok, const std::string &json) {
+  this->bridge_->send_rpc(cmd.method, trv_send_params(cmd), [this, cb = cmd.callback](bool ok, const std::string &json) {
     if (!ok)
       this->link_done_ = true;
     if (cb)
@@ -665,6 +720,8 @@ void ShellyBluTrv::save_paired_() {
 void ShellyBluTrv::on_get_status_(bool success, const std::string &json) {
   if (!success) { 
     ESP_LOGW(TAG, "GetStatus failed"); 
+    this->status_failed_    = true;
+    this->status_failed_at_ = millis();
     this->disconnect_if_idle_(); 
     return; 
   }
@@ -699,6 +756,7 @@ void ShellyBluTrv::on_get_status_(bool success, const std::string &json) {
   }
 
   this->initial_status_done_ = true;
+  this->status_failed_       = false;
   this->last_status_poll_    = millis();
   this->update_entities_();
 
@@ -718,7 +776,7 @@ void ShellyBluTrv::on_get_config_(bool success, const std::string &json) {
 void ShellyBluTrv::on_get_device_info_(bool success, const std::string &json) {
   if (!success) {
     ESP_LOGW(TAG, "GetDeviceInfo failed");
-    if (!this->is_paired_) this->bridge_->disconnect();
+    if (!this->is_paired_) this->disconnect_own_link_();
     return;
   }
   this->device_id_          = json_extract_string_(json, "\"id\":\"");
@@ -737,10 +795,11 @@ void ShellyBluTrv::on_pairing_complete_(bool success, const std::string &json) {
     ESP_LOGI(TAG, "announce: pairing: success mode=trv bonded=true");
     this->is_paired_         = true;
     this->pairing_requested_ = false;
+    this->cancel_timeout("trv_pairing_window");
     this->save_paired_();
   } else {
     ESP_LOGW(TAG, "PairingComplete failed!");
-    this->bridge_->disconnect();
+    this->disconnect_own_link_();
   }
   this->disconnect_if_idle_();
 }
