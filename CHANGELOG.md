@@ -41,6 +41,8 @@ Unreleased
   add `bindkey_log_button` to the device and press it.
 - The log no longer shows the content of an RPC message that contains the device's location (coordinates), only its
   length, on every log level.
+- The Docker checks and node builds use ESPHome 2026.12.2 (was 2026.12.0). Firmware built with 2026.12.0 can fail to
+  join a WPA2/WPA3 mixed network, for example on a FRITZ!Box; the README warns about that version.
 
 ### Fixed
 
