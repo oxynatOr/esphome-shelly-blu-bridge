@@ -52,9 +52,13 @@ Unreleased
 - A device whose `ble_passkey` equals the passkey it inherits (from the bridge, or the default 123456) is rejected
   when the YAML is validated, as it already was when both stood in the same block. Give it a `passkey` of its own.
 - TRV: commands for a TRV that is not paired are ignored with a warning; they used to start a pairing.
+- `packages/base.yaml`: removed `CONFIG_BT_NIMBLE_SM_BONDING` and `CONFIG_BT_NIMBLE_SM_MITM`. ESP-IDF has no such options,
+  so they had no effect; the bridge sets bonding and MITM in its code, as before.
 
 ### Fixed
 
+- The bridge asks ESPHome for AES-CCM itself. Without `packages/base.yaml` (or its `CONFIG_MBEDTLS_CCM_C` line) recent
+  ESPHome versions leave it out, and encrypted advertisements could not be decrypted.
 - `on_pairing_success` / `on_pairing_failed`, the entities of the device info, multiclick, buzzer, beacon and BTHome
   sample, and the writes to flash after pairing now always run in the main loop. They ran in the Bluetooth task, where
   an automation that switched a light could crash the node.
