@@ -17,6 +17,7 @@ reset only works shortly after the battery was inserted.
 | Button Tough 1 | Re-insert the battery, hold the button for 30 s | not documented; the ZB version plays a melody: release then, holding on cancels the reset | [Shelly](https://www.shelly.com/blogs/documentation/shelly-blu-button-tough-1), [ZB version](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/button1_ZB) |
 | Door/Window | Re-insert the battery, hold the button for 30 s | not documented | [Shelly](https://www.shelly.com/blogs/documentation/shellyblu-door-window) |
 | H&T ZB | Re-insert the battery, hold the button for 30 s | one long LED flash | [Shelly](https://www.shelly.com/blogs/documentation/shelly-blu-h-t-zb) |
+| Motion ZB | Hold the button for 30 s | the red LED turns on | [Shelly](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/BluMotionZB) |
 | RC Button 4 | Re-insert the battery, hold any button for 30 s | not documented | [Shelly](https://www.shelly.com/blogs/documentation/shelly-blu-rc-button-4) |
 | Wall Switch 4 | Re-insert the battery, within 3 minutes hold any button for 30 s | LED turns on | [Shelly](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/button22_ZB) |
 | Remote Control ZB | Hold the left or right button for 30 s | all LEDs flash twice | [Shelly](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/blu_remote) |
@@ -46,5 +47,6 @@ old passkey. Set `ble_passkey:` to the model's factory PIN, pair again, then rem
 | Button1, Button Tough 1, Remote Control ZB | 526527 |
 | Door/Window | 288466 |
 | H&T ZB | 388953 |
+| Motion ZB | 858990 |
 | RC Button 4 | 521241 |
 | Wall Switch 4 | 91797 |

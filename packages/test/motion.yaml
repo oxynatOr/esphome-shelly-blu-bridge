@@ -1,0 +1,104 @@
+# Test package: Motion ZB
+# Every entity of the model is switched on, the pressable ones first. Meant for the bench, not for daily
+# use: it contains destructive buttons (factory reset) and one that writes the bindkey to the log.
+#
+#   packages:
+#     motion: !include
+#       file: packages/test/motion.yaml
+#       vars:
+#         slug: motion
+#         name: Motion              # name of the device in Home Assistant
+#         mac: "AA:BB:CC:00:00:01"
+#
+# `area` (optional) as in the normal packages. Each device is its own sub-device in Home Assistant.
+esphome:
+  devices:
+    - id: ${slug}_device
+      name: "${name}"
+      area_id: ${area}
+      relation: child
+
+logger:
+  logs:
+    shelly_blu_btn: DEBUG
+    shelly_blu_motion: DEBUG
+
+shelly_blu_motion:
+  - id: ${slug}
+    bridge_id: ble_bridge
+    mac_address: ${mac}
+
+    # --- Press these ---
+    provisioning_button:
+      name: "Start Provisioning"
+      device_id: ${slug}_device
+    bindkey_log_button:
+      name: "Bindkey to log"
+      device_id: ${slug}_device
+    device_info_button:
+      name: "Read Device Info"
+      device_id: ${slug}_device
+    hold_time:
+      name: "Hold Time"
+      device_id: ${slug}_device
+    motion_sensitivity:
+      name: "Motion Sensitivity"
+      device_id: ${slug}_device
+    led_level:
+      name: "LED Level"
+      device_id: ${slug}_device
+    dark_threshold:
+      name: "Dark Threshold"
+      device_id: ${slug}_device
+    bright_threshold:
+      name: "Bright Threshold"
+      device_id: ${slug}_device
+    beacon_switch:
+      name: "Beacon Mode"
+      device_id: ${slug}_device
+    zigbee_switch:
+      name: "Zigbee"
+      device_id: ${slug}_device
+    bthome_sample_button:
+      name: "BTHome Sample"
+      device_id: ${slug}_device
+    factory_reset_button:
+      name: "Factory Reset"
+      device_id: ${slug}_device
+
+    # --- Look at these ---
+    provisioning_status:
+      name: "Provisioning"
+      device_id: ${slug}_device
+    motion:
+      name: "Motion"
+      device_id: ${slug}_device
+    light_level:
+      name: "Light Level"
+      device_id: ${slug}_device
+    battery:
+      name: "Battery"
+      device_id: ${slug}_device
+    connectivity:
+      name: "Online"
+      device_id: ${slug}_device
+    firmware_version:
+      name: "Firmware"
+      device_id: ${slug}_device
+    mic_failures:
+      name: "MIC Failures"
+      device_id: ${slug}_device
+    counter:
+      name: "Counter"
+      device_id: ${slug}_device
+    bthome_sample:
+      name: "BTHome Sample Value"
+      device_id: ${slug}_device
+
+    # Without a frame for this long the states become unknown and Online goes off.
+    timeout: 35min
+
+    # --- Events (log lines, so a press shows up in the log) ---
+    on_press:
+      then:
+        - logger.log: "press"

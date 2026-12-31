@@ -17,6 +17,12 @@ Unreleased
 
 ### Added
 
+- `shelly_blu_motion` for the Shelly BLU Motion ZB (SBMO-103Z): motion, light level (dark, twilight, bright), battery,
+  button, encrypted advertisements, pairing with key read-back, beacon mode, and the settings of the device as entities
+  (`hold_time`, `motion_sensitivity`, `led_level`, `dark_threshold`, `bright_threshold`, `zigbee_switch`). Built from a
+  capture of the official app with firmware 1.2.20 and the Shelly documentation;
+  pairing, encrypted advertisements, motion, settings and beacon mode confirmed on hardware.
+- BTHome parser: motion (`0x21`) and light level (`0x64`).
 - TRV settings as optional YAML entities (Home Assistant "Configuration"), as in the web page of the BLU Gateway:
   `min_target_temperature`, `max_target_temperature`, `temperature_offset`, `max_compensation`, `min_valve_position`,
   `override_enable`, `default_override_temperature`, `default_override_duration`, `default_boost_duration`,
@@ -61,6 +67,9 @@ Unreleased
 
 - The bridge asks ESPHome for AES-CCM itself. Without `packages/base.yaml` (or its `CONFIG_MBEDTLS_CCM_C` line) recent
   ESPHome versions leave it out, and encrypted advertisements could not be decrypted.
+- Reading a characteristic by UUID right after writing another one could return the values shifted by one, so a changed
+  setting was reported as not taken and others showed wrong numbers. The read now waits until the search for the written
+  characteristic has ended.
 - `on_pairing_success` / `on_pairing_failed`, the entities of the device info, multiclick, buzzer, beacon and BTHome
   sample, and the writes to flash after pairing now always run in the main loop. They ran in the Bluetooth task, where
   an automation that switched a light could crash the node.

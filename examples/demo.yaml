@@ -37,6 +37,7 @@ external_components:
       - shelly_blu_wall_switch_4
       - shelly_blu_remote_control_zb
       - shelly_blu_ht
+      - shelly_blu_motion
       # - shelly_blu_trv   # for the TRV block below
 
 packages:
@@ -105,6 +106,14 @@ packages:
       slug: living_room_ht
       name: Living Room
       mac: "AA:BB:CC:00:00:11"
+
+  # Motion ZB (SBMO-103Z)
+  hallway_motion: !include
+    file: ../packages/motion.yaml
+    vars:
+      slug: hallway_motion
+      name: Hallway Motion
+      mac: "AA:BB:CC:00:00:12"
 
   # TRV (SBTR-001AEU). Enable it together with `shelly_blu_trv` in the external_components list above
   # (the demo has the sntp time the TRV's clock is set from).
