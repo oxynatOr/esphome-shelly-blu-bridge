@@ -8,6 +8,7 @@ Shelly BLU Bridge is a hobby project; this list shows direction, not promises or
 |---|---|---|
 | Door/Window | SBDW-002C | Passive BTHome (encrypted), pairing and key read-back |
 | H&T ZB | SBHT-203C | Passive BTHome (encrypted), provisioning, key read-back and offsets, confirmed on hardware |
+| Motion ZB | SBMO-103Z | Passive BTHome (encrypted), provisioning and settings, confirmed on hardware |
 | Button1 | SBBT-002C | Events (encrypted), settings, provisioning |
 | Button Tough 1 | | Events, settings, provisioning |
 | RC Button 4 | SBBT-004CUS | Events, secure mode, provisioning |
@@ -25,6 +26,6 @@ Shelly BLU Bridge is a hobby project; this list shows direction, not promises or
 
 ## Later
 
-- [ ] More Shelly BLU models (Motion) once a capture of each is available
+- [ ] More Shelly BLU models once a capture of each is available
 - [ ] Documentation of the pairing flow per device, with the log output to expect
 - [ ] Pairing status LED patterns that work without Home Assistant

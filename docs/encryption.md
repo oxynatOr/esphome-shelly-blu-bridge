@@ -65,7 +65,7 @@ boot the log line `Encryption key: yes, from the YAML` (or `stored in flash`) te
 The bridge never prints the key on its own, not even after pairing, and no entity shows it.
 These ways show it:
 
-- **Bindkey button** (`bindkey_log_button`, optional on Door/Window, Button1, Button Tough 1, H&T ZB, RC Button 4 and Wall Switch 4):
+- **Bindkey button** (`bindkey_log_button`, optional on Door/Window, Button1, Button Tough 1, H&T ZB, Motion ZB, RC Button 4 and Wall Switch 4):
   writes the stored key to the log, in full, on a button press. No connection to the device and no
   button press on it are needed, so it also works when the device is out of reach or the info read fails.
   Add it to the device while you need it:
@@ -94,7 +94,7 @@ shelly_blu_door_window:
 ```
 
 Optional for every device component (`shelly_blu_door_window`, `shelly_blu_button1`,
-`shelly_blu_button_tough_1`, `shelly_blu_rc_button_4`, `shelly_blu_wall_switch_4`, `shelly_blu_remote_control_zb`). Without any
+`shelly_blu_button_tough_1`, `shelly_blu_ht`, `shelly_blu_motion`, `shelly_blu_rc_button_4`, `shelly_blu_wall_switch_4`, `shelly_blu_remote_control_zb`). Without any
 key (none in the YAML, none in flash) only unencrypted advertisements are accepted, which is right
 for a factory-reset device. With a key only encrypted advertisements are accepted: plain ones are ignored (one
 warning in the log), since anyone in range could send them. A device that was factory reset therefore stays

@@ -21,6 +21,7 @@ external_components:
       - shelly_blu_button_tough_1
       - shelly_blu_door_window
       - shelly_blu_ht
+      - shelly_blu_motion
       - shelly_blu_rc_button_4
       - shelly_blu_remote_control_zb
       - shelly_blu_wall_switch_4
@@ -52,3 +53,6 @@ packages:
   ws4: !include
     file: ../packages/test/wall_switch_4.yaml
     vars: { slug: ws4, name: Test Wall Switch 4, mac: "AA:BB:CC:00:00:07" }
+  motion: !include
+    file: ../packages/test/motion.yaml
+    vars: { slug: motion, name: Test Motion, mac: "AA:BB:CC:00:00:08" }

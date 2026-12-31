@@ -39,6 +39,7 @@ FACTORY_BLE_PASSKEY = {
     "SBBT-104CEU": 91797,  # Wall Switch 4 (default passkey from the Shelly debug app log)
     "SBRC-005B": 526527,   # Remote Control ZB
     "SBHT-203C": 388953,   # H&T ZB (default passkey from the Shelly debug app log)
+    "SBMO-103Z": 858990,   # Motion ZB (what the Shelly debug app writes to switch the encryption off again)
 }
 
 # Inverted for the validator's error message: PIN → the models that ship with it.

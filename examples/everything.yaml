@@ -23,6 +23,7 @@ external_components:
       - shelly_blu_button_tough_1
       - shelly_blu_door_window
       - shelly_blu_ht
+      - shelly_blu_motion
       - shelly_blu_rc_button_4
       - shelly_blu_remote_control_zb
       - shelly_blu_wall_switch_4
@@ -244,6 +245,40 @@ shelly_blu_ht:
       - logger.log: "HT press"
     on_hold:
       - logger.log: "HT hold"
+
+# ============================================================================================
+# Motion ZB (SBMO-103Z)
+# ============================================================================================
+shelly_blu_motion:
+  - id: motion_example
+    bridge_id: ble_bridge
+    mac_address: "AA:BB:CC:00:00:12"
+    passkey: 654321
+    ble_passkey: 858990                 # factory PIN of this model
+    motion: { name: "MO Motion" }
+    light_level: { name: "MO Light level" }                 # dark, twilight, bright
+    hold_time: { name: "MO Hold time" }                     # written to the device, seconds
+    motion_sensitivity: { name: "MO Motion sensitivity" }   # low, medium, high
+    led_level: { name: "MO LED level" }                     # off, low, high
+    dark_threshold: { name: "MO Dark threshold" }           # about lux
+    bright_threshold: { name: "MO Bright threshold" }       # about lux
+    zigbee_switch: { name: "MO Zigbee" }
+    beacon_switch: { name: "MO Beacon mode" }
+    timeout: 35min                      # no frame for this long: states unknown, connectivity off (0 = never)
+    connectivity: { name: "MO Online" }
+    battery: { name: "MO Battery" }
+    firmware_version: { name: "MO Firmware" }
+    mic_failures: { name: "MO MIC failures" }
+    counter: { name: "MO Counter" }
+    provisioning_button: { name: "MO Start provisioning" }
+    bindkey_log_button: { name: "MO Bindkey to log" }
+    provisioning_status: { name: "MO Provisioning status" }
+    device_info_button: { name: "MO Read info" }
+    factory_reset_button: { name: "MO Factory reset" }
+    bthome_sample_button: { name: "MO BTHome sample button" }
+    bthome_sample: { name: "MO BTHome sample" }
+    on_press:
+      - logger.log: "MO press"
 
 # ============================================================================================
 # RC Button 4 (SBBT-004CUS)
