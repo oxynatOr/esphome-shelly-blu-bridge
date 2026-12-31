@@ -2,6 +2,8 @@
 
 [← Back to the README](../../README.md) · [All devices](../../README.md#supported-devices)
 
+Shelly documentation: [Button1](https://www.shelly.com/blogs/documentation/shellyblu-button1) · [Button Tough 1](https://www.shelly.com/blogs/documentation/shelly-blu-button-tough-1) · [Bluetooth API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU/button)
+
 > **Status:** Button1 ✅ (firmware v1.0.23) · Button Tough 1 ✅ (pairing with and without key rotation, device info, time sync, locate, multiclick, buzzer level and the encrypted events `press`, `double_press`, `triple_press` and `long_press` confirmed) · Global pair button: works for both. Pair the button to encrypt its events.
 
 Also covers the **Button Tough 1** (`shelly_blu_button_tough_1`), which uses the same protocol.

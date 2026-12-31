@@ -2,6 +2,8 @@
 
 [← Back to the README](../../README.md) · [All devices](../../README.md#supported-devices)
 
+Shelly documentation: [product page](https://www.shelly.com/blogs/documentation/shelly-blu-rc-button-4) · [Bluetooth API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU/wall_us)
+
 > **Status:** ✅ pairing and the encrypted events `press`, `double_press`, `triple_press`, `long_press` and `hold` confirmed on hardware (2026-12-19) · Global pair button: yes.
 
 ## Features

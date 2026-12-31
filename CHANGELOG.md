@@ -36,15 +36,23 @@ Unreleased
 - Quick start without cloning the repository: `examples/quick_start.yaml` loads the components and packages of a release
   from GitHub.
 - `docs/factory-reset.md`: how to set each device back to its factory state, and what to do to pair it again.
-- README: links to Shelly's product and Bluetooth documentation per device, a table of tested boards and devices, and
-  when the bridge is needed permanently. TRV page: what works at a glance.
+- README: shorter and restructured, with a table of tested boards and devices. The device pages link to Shelly's product
+  and Bluetooth documentation. `docs/how-it-works.md`: Bluetooth proxies, and when the bridge is needed permanently. TRV
+  page: what works at a glance.
 - README: a column that shows which devices encrypt their advertisements. The Button1 pages now recommend pairing, which
   turns encryption on; before, they only said that pairing is not needed.
 - An issue form for test reports.
 - README: the device table names the TRV V1. The TRV V2 has not been tested.
+- `docs/troubleshooting.md`: what to do when pairing fails or values are missing. `docs/pairing.md` says how to find the MAC
+  address and how to put each device into pairing mode. README: how to update to a new version.
 
 ### Changed
 
+- README: shorter and in a new order. One table for the devices and one for everything that was tested (boards, firmware,
+  daily use). The explanations moved to `docs/how-it-works.md`, the repository layout and the local build to
+  `CONTRIBUTING.md`, and Shelly's links to the device pages. A drawing shows the setup with a bridge and
+  Bluetooth proxies, and `docs/how-it-works.md` explains how to add them.
+- The documentation calls the TRV (SBTR-001AEU) "TRV V1", since the V2 is not tested. The component is still `shelly_blu_trv`.
 - The bridge listens to the other devices again while a connection is open (pairing, settings, TRV commands), from
   500 ms after the connection is ready. While it is being set up there is still no scan.
 - TRV: the bridge connects when it hears the TRV, instead of trying blindly until the TRV sends. It listens to the other

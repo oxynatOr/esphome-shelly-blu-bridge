@@ -115,6 +115,6 @@ Treat the key like a password: keep it in `secrets.yaml`
 
 - **Remote Control ZB (SBRC-005B)** always advertises in plaintext, even after provisioning with
   the official app. No key is needed or available; see its [device page](devices/remote-control-zb.md).
-- The **TRV** (firmware v1.5.2) advertises unencrypted: it takes a passkey as its PIN but makes no key, which
+- The **TRV V1** (firmware v1.5.2) advertises unencrypted: it takes a passkey as its PIN but makes no key, which
   looks like a firmware limitation. It is
   controlled over a bonded, encrypted connection. See its [device page](devices/trv.md).

@@ -1,6 +1,8 @@
-# Shelly BLU TRV (SBTR-001AEU)
+# Shelly BLU TRV V1 (SBTR-001AEU)
 
 [← Back to the README](../../README.md) · [All devices](../../README.md#supported-devices)
+
+Shelly documentation: [product page](https://www.shelly.com/blogs/documentation/shelly-blu-trv) · [Bluetooth API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/trv)
 
 > **Status:** ✅ pairing, status, BTHome values, target temperature, on/off and boost (set and clear) confirmed on hardware (ESPHome 2026.12.2, firmware v1.5.2); calibrate and the clock sync are tried on the device. The BTHome advertisements are not encrypted · Global pair button: no, use its own pairing.
 
@@ -170,4 +172,4 @@ are not tested on the device. The TRV's flags and further configuration are the 
 
 ## Compatibility
 
-Shelly BLU TRV (SBTR-001AEU), firmware v1.5.2 on ESPHome 2026.11: pairing and status verified. Firmware v1.0.1 worked on older ESPHome.
+Shelly BLU TRV V1 (SBTR-001AEU), firmware v1.5.2 on ESPHome 2026.11: pairing and status verified. Firmware v1.0.1 worked on older ESPHome.

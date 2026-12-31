@@ -21,7 +21,7 @@ reset only works shortly after the battery was inserted.
 | RC Button 4 | Re-insert the battery, hold any button for 30 s | not documented | [Shelly](https://www.shelly.com/blogs/documentation/shelly-blu-rc-button-4) |
 | Wall Switch 4 | Re-insert the battery, within 3 minutes hold any button for 30 s | LED turns on | [Shelly](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/button22_ZB) |
 | Remote Control ZB | Hold the left or right button for 30 s | all LEDs flash twice | [Shelly](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/blu_remote) |
-| TRV | Hold the button next to the battery cover for more than 30 s | not documented | [Shelly](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/trv) |
+| TRV V1 | Hold the button next to the battery cover for more than 30 s | not documented | [Shelly](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/trv) |
 
 The steps come from Shelly's documentation; not every one was tried by this project.
 

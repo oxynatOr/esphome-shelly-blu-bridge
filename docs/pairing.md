@@ -6,6 +6,33 @@ How the bridge pairs with devices and reads their encryption key. Applies to Doo
 Button1, Button Tough 1 and (not needed to receive it, and without a key) the Remote Control ZB. An unpaired Button1
 works too, but sends its events unencrypted: pair it. For what the resulting key is used for, see [Encryption](encryption.md).
 
+## Finding the MAC address
+
+The bridge needs the MAC address of each device in the YAML. Two ways to find it:
+
+- **With the bridge itself.** Install the node with the example address, press **Pair a Shelly BLU device** and put the
+  device into pairing mode. The log then shows its address and model as `UNKNOWN DEVICE IN PAIRING MODE`. Enter the address
+  in the YAML and install again. This works for the models that use the global pair button.
+- **With an Android phone.** The Shelly BLE Debug App, or any Bluetooth scanner app, lists the devices nearby with their
+  address. Press the button of the device so that it sends. iPhones do not show MAC addresses.
+
+## Putting the device into pairing mode
+
+| Device | Press | Sign | Source |
+|---|---|---|---|
+| Button1 | Hold the button for 10 s | not documented | [Shelly](https://www.shelly.com/blogs/documentation/shellyblu-button1) |
+| Button Tough 1 | Hold the button for 10 s | a melody plays | [Shelly](https://www.shelly.com/blogs/documentation/shelly-blu-button-tough-1) |
+| RC Button 4 | Hold two buttons together for 10 s; before firmware 1.0.22 one button is enough | LED flashes blue | [Shelly](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU/wall_us) |
+| Wall Switch 4 | Press any button 4 times | LED flashes once every 2 s, for one minute | [Shelly](https://www.shelly.com/blogs/documentation/shelly-blu-wall-switch-4-zb) |
+| Remote Control ZB | Press a button 4 times quickly | LEDs flash from left to right | [Shelly](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/blu_remote) |
+| Door/Window | Hold the button for 10 s | not documented | [Shelly](https://www.shelly.com/blogs/documentation/shellyblu-door-window) |
+| H&T ZB | Press the button 4 times quickly, or hold it for 10 s | LED flashes once every 2 s, for one minute | [Shelly](https://www.shelly.com/blogs/documentation/shelly-blu-h-t-zb) |
+| Motion ZB | Press the button 4 times, or hold it for 10 s | LED flashes blue, for one minute | [device page](devices/motion.md#pairing) |
+| TRV V1 | Press the button next to the battery cover once | not documented | [Shelly](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/trv) |
+
+Do not hold the button for 30 seconds: that is the [factory reset](factory-reset.md) on most models. On the Zigbee (ZB)
+models, five presses start Zigbee pairing instead. If something goes wrong, see [Troubleshooting](troubleshooting.md).
+
 ## One button for every device
 
 `shelly_blu_bridge` can expose a single `pair_button` instead of one per device:
