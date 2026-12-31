@@ -32,6 +32,8 @@ Unreleased
 - README: a column that shows which devices encrypt their advertisements. The Button1 pages now recommend pairing, which
   turns encryption on; before, they only said that pairing is not needed.
 - An issue form for test reports.
+- `docs/troubleshooting.md`: what to do when pairing fails or values are missing. `docs/pairing.md` says how to find the MAC
+  address and how to put each device into pairing mode. README: how to update to a new version.
 
 ### Changed
 

@@ -110,7 +110,7 @@ shelly_blu_door_window:
       device_id: office_window_device
 ```
 
-Set the `mac:` of your device and the file of your board:
+Set the `mac:` of your device ([how to find it](docs/pairing.md#finding-the-mac-address)) and the file of your board:
 
 | Board | File in `boards/` |
 |---|---|
@@ -127,8 +127,9 @@ Set the `mac:` of your device and the file of your board:
 
 **3. Install it** on the ESP32 and add the node to Home Assistant.
 
-**4. Pair.** Press **Pair a Shelly BLU device**, put the device into pairing mode and follow the prompts in the log, see
-[Pairing](docs/pairing.md).
+**4. Pair.** Press **Pair a Shelly BLU device**, put the device into
+[pairing mode](docs/pairing.md#putting-the-device-into-pairing-mode) and follow the prompts in the log. If it does not work,
+see [Troubleshooting](docs/troubleshooting.md).
 
 If Home Assistant's own BTHome integration also finds the device and asks for its bindkey, press **Bindkey to log** and
 copy the key from the log, see [Encryption](docs/encryption.md#showing-the-key).
@@ -140,6 +141,11 @@ copy the key from the log, see [Encryption](docs/encryption.md#showing-the-key).
   `shelly_blu_ht` to `components:` and `packages/ht.yaml` to `files:`.
 
 There is a complete node for every device in [`examples/`](examples/). More in [Several devices](docs/multi-device.md).
+
+### Updating
+
+Change the version in both places of your YAML (`@v0.2.0` and `ref: v0.2.0`) to the new one and install again. The ESP32
+keeps keys and passkeys, unless you erase its flash. The [changelog](CHANGELOG.md) says what is new.
 
 ## Good to know
 
@@ -170,6 +176,7 @@ More in [How it works](docs/how-it-works.md).
 | [Encryption](docs/encryption.md) | Where the BTHome key comes from and how to give it to Home Assistant |
 | [Several devices](docs/multi-device.md) | Multiple packages on one bridge, Home Assistant sub-devices |
 | [How it works](docs/how-it-works.md) | Bridge or Bluetooth proxy, and whether you need the bridge permanently |
+| [Troubleshooting](docs/troubleshooting.md) | What to do when pairing fails or values are missing |
 | [Factory reset](docs/factory-reset.md) | How to set each device back to its original state |
 | [RPC and Wi-Fi setup](docs/rpc-wifi-setup.md) | Wi-Fi provisioning for Shelly Gen3 devices over BLE |
 | [Debugging](docs/debugging.md) | Record the Bluetooth traffic (HCI log) for Wireshark |
