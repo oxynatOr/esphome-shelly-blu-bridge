@@ -109,10 +109,11 @@ if [ "$STAGE" = test ] || [ "$STAGE" = all ]; then
   fi
 fi
 
-# H&T and Motion tests: only public vectors, so they run in every checkout.
+# H&T, Motion and Door/Window ZB tests: only public vectors, so they run in every checkout.
 if [ "$STAGE" = test ] || [ "$STAGE" = all ]; then
   run_step "host-test-ht" sh tests/host/bthome/run_tests_ht.sh
   run_step "host-test-motion" sh tests/host/bthome/run_tests_motion.sh
+  run_step "host-test-dw-zb" sh tests/host/bthome/run_tests_dw_zb.sh
 fi
 
 # The pure parts of the bridge and the tasks against fakes: UUID tables, base64url, RPC frame, NVS record, text

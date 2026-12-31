@@ -1,0 +1,26 @@
+# Shelly BLU Bridge example: Shelly BLU Door/Window Mini ZB (SBDW-203C)
+#
+# Copy this file next to your secrets.yaml (see ../secrets.yaml.example) and change the MAC
+# address below to your device's. Swap the board line to match your hardware:
+#   ../boards/esp32dev.yaml  |  ../boards/esp32-c6-devkit.yaml  |  ../boards/esp32-c5-devkitc1.yaml
+
+substitutions:
+  devicename: "shelly-blu-dw-mini-zb"
+  friendly_name: Shelly BLU Bridge Door Window Mini ZB
+
+# Use the components straight from GitHub. For a checkout of this repository use
+#   source: { type: local, path: ../components }
+external_components:
+  - source: github://oxynatOr/esphome-shelly-blu-bridge@main
+    components: [shelly_blu_bridge, shelly_blu_door_window_zb]
+
+packages:
+  board: !include ../boards/esp32dev.yaml
+  base: !include ../packages/base.yaml
+  bridge: !include ../packages/bridge.yaml
+  bath_window: !include
+    file: ../packages/door_window_mini_zb.yaml
+    vars:
+      slug: bath_window
+      name: Bath Window
+      mac: "AA:BB:CC:00:00:20"

@@ -62,6 +62,8 @@ inline constexpr ShellyModel SHELLY_MODELS[] = {
   {0x0011, "SBHT-203C",   "Shelly BLU H&T ZB"},
   {0x0013, "SBMO-103Z",   "Shelly BLU Motion ZB"},
   {0x0015, "SBBT-104CEU", "Shelly BLU Wall Switch 4 ZB"},
+  {0x0020, "SBDW-203C",   "Shelly BLU Door/Window Mini ZB"},
+  {0x0021, "SBDW-302C",   "Shelly BLU Door/Window Outdoor ZB"},
   {0x000B, "SBWS-90CM",   "Shelly BLU Wall Switch"},
   {0x000C, "SBHT-103C",   "Shelly BLU H&T Gen3"},
 };

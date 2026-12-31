@@ -20,6 +20,7 @@ external_components:
       - shelly_blu_button1
       - shelly_blu_button_tough_1
       - shelly_blu_door_window
+      - shelly_blu_door_window_zb
       - shelly_blu_ht
       - shelly_blu_motion
       - shelly_blu_rc_button_4
@@ -41,6 +42,12 @@ packages:
   door_window: !include
     file: ../packages/test/door_window.yaml
     vars: { slug: dw, name: Test Door Window, mac: "AA:BB:CC:00:00:03" }
+  door_window_zb: !include
+    file: ../packages/test/door_window_zb.yaml
+    vars: { slug: dw_zb, name: Test Door Window ZB, mac: "AA:BB:CC:00:00:09" }
+  door_window_mini_zb: !include
+    file: ../packages/test/door_window_mini_zb.yaml
+    vars: { slug: dw_mini_zb, name: Test Door Window Mini ZB, mac: "AA:BB:CC:00:00:10" }
   ht: !include
     file: ../packages/test/ht.yaml
     vars: { slug: ht, name: Test H&T, mac: "AA:BB:CC:00:00:04" }

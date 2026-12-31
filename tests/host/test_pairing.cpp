@@ -148,6 +148,10 @@ static void test_model_table() {
   CHECK(m != nullptr && std::string(m->sku) == "SBHT-203C", "H&T ZB");
   m = shelly_model_by_id(0x0013);
   CHECK(m != nullptr && std::string(m->sku) == "SBMO-103Z", "Motion ZB");
+  m = shelly_model_by_id(0x0021);
+  CHECK(m != nullptr && std::string(m->sku) == "SBDW-302C", "Door/Window Outdoor ZB");
+  m = shelly_model_by_id(0x0020);
+  CHECK(m != nullptr && std::string(m->sku) == "SBDW-203C", "Door/Window Mini ZB");
   m = shelly_model_by_id(0x0006);
   CHECK(m != nullptr && std::string(m->sku) == "SBBT-004CEU", "0x0006 is the Wall Switch 4");
   m = shelly_model_by_id(0x0007);
