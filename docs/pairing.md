@@ -2,7 +2,7 @@
 
 [← Back to the README](../README.md)
 
-How the bridge pairs with devices and reads their encryption key. Applies to Door/Window, H&T ZB, RC Button 4, Wall Switch 4,
+How the bridge pairs with devices and reads their encryption key. Applies to Door/Window, H&T ZB, Motion ZB, RC Button 4, Wall Switch 4,
 Button1, Button Tough 1 and (not needed to receive it, and without a key) the Remote Control ZB. An unpaired Button1
 works too, but sends its events unencrypted: pair it. For what the resulting key is used for, see [Encryption](encryption.md).
 
@@ -40,14 +40,14 @@ after the passkey write and the bridge only reads it back — and without a YAML
 would be nowhere to store it and no entities for its values.
 
 **The per-device `provisioning_button` stays.** The pairing-mode flag is confirmed on the
-Button1, the Door/Window, the RC Button 4, the Wall Switch 4 and the Button Tough 1; it has never been observed
+Button1, the Door/Window, the RC Button 4, the Wall Switch 4 and the Button Tough 1; the Motion ZB sends it in the capture (not tried with the bridge yet); it has never been observed
 on the Remote Control ZB, the H&T ZB sends it too rarely for the bridge to see, and it is untested on the TRV.
 These three models need their own button. It is also still the way to re-provision one specific device on purpose.
 
 `passkey` on the bridge is the **new** PIN to write, inherited by any device that does not
 set its own. Only that one is global: `ble_passkey` is the PIN a device currently expects,
 and that is a per-model factory value (288466 Door/Window, 526527 the Button1/Tough family,
-521241 RC Button 4, 91797 Wall Switch 4). Setting `passkey` to any of those is rejected at config time, because
+521241 RC Button 4, 91797 Wall Switch 4, 388953 H&T ZB, 858990 Motion ZB). Setting `passkey` to any of those is rejected at config time, because
 writing a device its own current PIN is acknowledged but changes nothing.
 
 ## Reacting to the outcome

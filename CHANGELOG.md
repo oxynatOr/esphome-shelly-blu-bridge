@@ -9,6 +9,12 @@ Unreleased
 
 ### Added
 
+- `shelly_blu_motion` for the Shelly BLU Motion ZB (SBMO-103Z): motion, light level (dark, twilight, bright), battery,
+  button, encrypted advertisements, pairing with key read-back, beacon mode, and the settings of the device as entities
+  (`hold_time`, `motion_sensitivity`, `led_level`, `dark_threshold`, `bright_threshold`, `zigbee_switch`). Built from a
+  capture of the official app with firmware 1.2.20 and the Shelly documentation;
+  pairing, encrypted advertisements, motion, settings and beacon mode confirmed on hardware.
+- BTHome parser: motion (`0x21`) and light level (`0x64`).
 - TRV settings as optional YAML entities (Home Assistant "Configuration"), as in the web page of the BLU Gateway:
   `min_target_temperature`, `max_target_temperature`, `temperature_offset`, `max_compensation`, `min_valve_position`,
   `override_enable`, `default_override_temperature`, `default_override_duration`, `default_boost_duration`,

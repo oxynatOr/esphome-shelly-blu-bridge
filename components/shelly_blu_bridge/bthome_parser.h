@@ -53,6 +53,12 @@ struct BtHomeData {
   // Window / opening state (BTHome 0x2D): 0 = closed, 1 = open
   bool    has_window  = false;
   bool    window_open = false;
+  // Motion (BTHome 0x21): 0 = clear, 1 = motion detected
+  bool    has_motion = false;
+  bool    motion     = false;
+  // Light level (BTHome 0x64): 0 = dark, 1 = twilight, 2 = bright (the SBMO-103Z sends this instead of lux)
+  bool    has_light_level = false;
+  uint8_t light_level     = 0;
   // Illuminance (BTHome 0x05): uint24, factor 0.01 lx
   float   illuminance = NAN;
   // Device type id (BTHome 0xF0): uint16. Shelly BLU Door/Window = 0x0002.
@@ -171,6 +177,16 @@ class BtHomeParser {
           } else {
             return;
           }
+          break;
+        case 0x21:  // motion (uint8): 0 = clear, 1 = detected
+          if (pos >= length) return;
+          result.has_motion = true;
+          result.motion     = data[pos++] != 0;
+          break;
+        case 0x64:  // light level (uint8): 0 = dark, 1 = twilight, 2 = bright
+          if (pos >= length) return;
+          result.has_light_level = true;
+          result.light_level     = data[pos++];
           break;
         case 0x2D:  // window / opening (uint8): 0 = closed, 1 = open
           if (pos >= length) return;

@@ -11,7 +11,7 @@ body:
     id: model
     attributes:
       label: Model code and name
-      placeholder: "e.g. SBMO-003Z Motion"
+      placeholder: "e.g. SBMO-003Z Motion (the first generation, without Zigbee)"
     validations:
       required: true
   - type: textarea
