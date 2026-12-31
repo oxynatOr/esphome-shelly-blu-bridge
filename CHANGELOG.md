@@ -35,6 +35,9 @@ Unreleased
 
 ### Changed
 
+- README: shorter and in a new order. One table for the devices and one for everything that was tested (boards, firmware,
+  daily use). The explanations moved to `docs/how-it-works.md`, the repository layout and the local build to
+  `CONTRIBUTING.md`, and Shelly's links to the device pages.
 - The bridge listens to the other devices again while a connection is open (pairing, settings, TRV commands), from
   500 ms after the connection is ready. While it is being set up there is still no scan.
 - TRV: the bridge connects when it hears the TRV, instead of trying blindly until the TRV sends. It listens to the other

@@ -2,6 +2,8 @@
 
 [← Back to the README](../../README.md) · [All devices](../../README.md#supported-devices)
 
+Shelly documentation: [product page](https://www.shelly.com/blogs/documentation/shelly-blu-wall-switch-4-zb) · [Bluetooth API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/button22_ZB)
+
 > **Status:** ✅ pairing, provisioning, key read-back, `device_info_button` and the encrypted events `press`, `double_press`, `triple_press`, `long_press` and `hold` on all four buttons confirmed on hardware (2026-11-15). `long_double_press` is confirmed on button 1; `long_double_press` on the other buttons and `long_triple_press` are not yet seen · Global pair button: yes (the device advertises the pairing-mode flag).
 
 ## Features

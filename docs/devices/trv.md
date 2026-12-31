@@ -2,6 +2,8 @@
 
 [← Back to the README](../../README.md) · [All devices](../../README.md#supported-devices)
 
+Shelly documentation: [product page](https://www.shelly.com/blogs/documentation/shelly-blu-trv) · [Bluetooth API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/trv)
+
 > **Status:** ✅ pairing, status, BTHome values, target temperature and boost (set and clear) confirmed on hardware (ESPHome 2026.12.1, firmware v1.5.2); on/off, calibrate and the clock sync are tried on the device. The BTHome advertisements are not encrypted · Global pair button: no, use its own pairing.
 
 ## What works
