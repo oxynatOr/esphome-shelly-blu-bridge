@@ -25,6 +25,7 @@ packages:
   ws4: !include { file: ../../packages/wall_switch_4.yaml, vars: { slug: ws4, name: WS4, mac: "AA:BB:CC:00:00:02" } }
   zb: !include { file: ../../packages/remote_control_zb.yaml, vars: { slug: zb, name: ZB, mac: "AA:BB:CC:00:00:03" } }
   mo: !include { file: ../../packages/motion.yaml, vars: { slug: mo, name: MO, mac: "AA:BB:CC:00:00:05" } }
+  dwz: !include { file: ../../packages/door_window_zb.yaml, vars: { slug: dwz, name: DWZ, mac: "AA:BB:CC:00:00:06" } }
 shelly_blu_bridge:
   id: ble_bridge
   pair_button: { id: shelly_blu_pair_button, name: "Pair" }
@@ -52,6 +53,7 @@ expect() {  # ok|rejected, what
 write_yaml "" "    ble_passkey: 123456";                              expect rejected "ble_passkey = default passkey"
 write_yaml 654987 "    ble_passkey: 654987";                          expect rejected "ble_passkey = passkey of the bridge"
 sed -i "s/^shelly_blu_ht:/shelly_blu_motion:/" case.yaml;             expect rejected "the same on the Motion ZB"
+sed -i "s/^shelly_blu_motion:/shelly_blu_door_window_zb:/" case.yaml;  expect rejected "the same on the Door/Window ZB"
 write_yaml 654987 "    ble_passkey: 123456";                          expect ok "the default does not count when the bridge has a passkey"
 printf '%s\n' "    ble_passkey: 123456" "    passkey: 654321" > extra.txt
 write_yaml "" "$(cat extra.txt)";                                     expect ok "a passkey of its own"
@@ -62,7 +64,7 @@ ESPHOME_DATA_DIR=/tmp/passkeys-gen esphome compile --only-generate case.yaml > o
   { echo "FAIL code generation"; tail -n 20 out.txt; failed=1; }
 main=$(find /tmp/passkeys-gen -name main.cpp 2>/dev/null | head -n 1)
 [ -n "$main" ] || exit 1
-for id in ht mo rc4 ws4 zb; do
+for id in dwz ht mo rc4 ws4 zb; do
   if grep -q "$id->set_passkey(654987)" "$main"; then
     echo "ok   $id inherits the passkey of the bridge"
   else

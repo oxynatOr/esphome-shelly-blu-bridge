@@ -37,6 +37,8 @@ documentation.
 | [Wall Switch 4](docs/devices/wall-switch-4.md) | SBBT-104CEU | 4 buttons, hold | 🔑 | global | `wall_switch_4` |
 | [Remote Control ZB](docs/devices/remote-control-zb.md) | SBRC-005B | Buttons, wheel, channel, magic wand | 🔓 | own | `remote_control_zb` |
 | [Door/Window](docs/devices/door-window.md) | SBDW-002C | Contact, lux, tilt, battery | 🔑 | global | `door_window` |
+| [Door/Window Outdoor ZB](docs/devices/door-window-zb.md) | SBDW-302C | Contact, tilt, battery; angle threshold | 🔑 | global | `door_window_zb` ² |
+| [Door/Window Mini ZB](docs/devices/door-window-zb.md) | SBDW-203C | Contact, tilt, light level, battery; thresholds | 🔑 | global | `door_window_mini_zb` ² |
 | [H&T ZB](docs/devices/ht.md) | SBHT-203C | Temperature, humidity, battery | 🔑 | own | `ht` |
 | [Motion ZB](docs/devices/motion.md) | SBMO-103Z | Motion, light level, battery; sensitivity, hold time | 🔑 | global | `motion` ² |
 | [TRV V1](docs/devices/trv.md) | SBTR-001AEU | Climate entity, boost, calibration, errors, settings | 🔓 | own | `trv` ¹ |
@@ -62,6 +64,8 @@ Bulb Gen3).
 | Wall Switch 4 | v1.2.13 | ✅ | ➖ | ➖ | ➖ | ➖ | |
 | Remote Control ZB | | ✅ | ➖ | ➖ | ➖ | ➖ | |
 | Door/Window | | ✅ | ➖ | ➖ | ➖ | ➖ | |
+| Door/Window Outdoor ZB | v1.2.22 | ✅ | ➖ | ➖ | ➖ | ➖ | |
+| Door/Window Mini ZB | v1.2.22 | ✅ | ➖ | ➖ | ➖ | ➖ | |
 | H&T ZB | | ✅ | ✅ ¹ | ✅ ¹ | ✅ ¹ | ✅ ¹ | mid-November 2026 |
 | Motion ZB | v1.2.20 | ✅ | ➖ | ➖ | ➖ | ➖ | |
 | TRV V1 | v1.5.2 | ✅ | ➖ | ➖ | ➖ | ➖ | autumn 2026 |
@@ -144,7 +148,9 @@ copy the key from the log, see [Encryption](docs/encryption.md#showing-the-key).
 
 - **Same type:** add the package again under `files:` with a different `slug`, `name` and `mac`.
 - **Another type:** take the name from the *Package* column [above](#supported-devices), for example `ht`. Add
-  `shelly_blu_ht` to `components:` and `packages/ht.yaml` to `files:`.
+  `shelly_blu_ht` to `components:` and `packages/ht.yaml` to `files:`. The Door/Window Mini ZB shares the component
+  `shelly_blu_door_window_zb` with the Outdoor ZB.
+- **More than 10 paired devices:** raise the [limit](docs/multi-device.md#more-than-10-paired-devices) first.
 
 There is a complete node for every device in [`examples/`](examples/). More in [Several devices](docs/multi-device.md).
 

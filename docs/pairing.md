@@ -2,7 +2,7 @@
 
 [← Back to the README](../README.md)
 
-How the bridge pairs with devices and reads their encryption key. Applies to Door/Window, H&T ZB, Motion ZB, RC Button 4, Wall Switch 4,
+How the bridge pairs with devices and reads their encryption key. Applies to Door/Window, Door/Window Outdoor ZB and Mini ZB, H&T ZB, Motion ZB, RC Button 4, Wall Switch 4,
 Button1, Button Tough 1 and (not needed to receive it, and without a key) the Remote Control ZB. An unpaired Button1
 works too, but sends its events unencrypted: pair it. For what the resulting key is used for, see [Encryption](encryption.md).
 
@@ -29,6 +29,7 @@ away, and the bridge cannot use it. The LED tells them apart.
 | [Wall Switch 4](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/button22_ZB) | Press any button 4 times, or hold two buttons together for 10 s | one flash every 2 s | 5 presses, two flashes every 2 s |
 | [Remote Control ZB](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/blu_remote) | Press a button 4 times quickly | LEDs run from left to right | 5 presses, LEDs run from right to left |
 | [Door/Window](https://www.shelly.com/blogs/documentation/shellyblu-door-window) | Hold the button for 10 s | not documented | – |
+| Door/Window Outdoor ZB, Mini ZB ([documented for the sibling SBDW-103C](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/dw_ZB)) | Press the button 4 times quickly, or hold it for 10 s | one flash every 2 s | 5 presses, two flashes every 2 s |
 | [H&T ZB](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/ht_ZB) | Press the button 4 times quickly, or hold it for 10 s | one flash every 2 s | 5 presses, two flashes every 2 s |
 | [Motion ZB](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/BluMotionZB) | Press the button 4 times quickly, or hold it for 10 s | flashes **blue** | 5 presses, flashes **purple** |
 | [TRV V1](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/trv) | Press the button next to the battery cover once | not documented | 3 presses |
@@ -71,13 +72,15 @@ after the passkey write and the bridge only reads it back — and without a YAML
 would be nowhere to store it and no entities for its values.
 
 **The per-device `provisioning_button` stays.** The pairing-mode flag is confirmed on the
-Button1, the Door/Window, the RC Button 4, the Wall Switch 4, the Button Tough 1 and the Motion ZB; it has never been observed
+Button1, the Door/Window, the RC Button 4, the Wall Switch 4, the Button Tough 1, the Motion ZB
+and the Door/Window Outdoor ZB and Mini ZB; it has never been observed
 on the Remote Control ZB, the H&T ZB sends it too rarely for the bridge to see, and it is untested on the TRV.
 These three models need their own button. It is also still the way to re-provision one specific device on purpose.
 
 `passkey` on the bridge is the **new** PIN to write, inherited by any device that does not
 set its own. Only that one is global: `ble_passkey` is the PIN a device currently expects,
-and that is a per-model factory value (288466 Door/Window, 526527 the Button1/Tough family,
+and that is a per-model factory value (288466 Door/Window, 33645 Door/Window Outdoor ZB, 854519 Door/Window Mini ZB,
+526527 the Button1/Tough family,
 521241 RC Button 4, 91797 Wall Switch 4, 388953 H&T ZB, 858990 Motion ZB). Setting `passkey` to any of those is
 rejected at config time, because writing a device its own current PIN is acknowledged but changes nothing. For the same
 reason a device's `ble_passkey` must not equal the `passkey` it inherits. That happens when a device already uses your

@@ -17,6 +17,13 @@ Unreleased
 
 ### Added
 
+- `shelly_blu_door_window_zb` for the Shelly BLU Door/Window Outdoor ZB (SBDW-302C): contact, tilt angle, battery, button,
+  encrypted advertisements, pairing with key read-back, beacon mode, and the settings `angle_threshold` and
+  `zigbee_switch`. Built from a capture of the official app with firmware 1.2.19;
+  pairing, encrypted advertisements, contact, tilt angle, button and `angle_threshold` confirmed on hardware.
+- Shelly BLU Door/Window Mini ZB (SBDW-203C): `shelly_blu_door_window_zb` with `model: SBDW-203C`. Adds `light_level` (dark,
+  twilight, bright), `dark_threshold` and `bright_threshold`. Built from an app log with firmware 1.2.22, confirmed on
+  hardware.
 - `shelly_blu_motion` for the Shelly BLU Motion ZB (SBMO-103Z): motion, light level (dark, twilight, bright), battery,
   button, encrypted advertisements, pairing with key read-back, beacon mode, and the settings of the device as entities
   (`hold_time`, `motion_sensitivity`, `led_level`, `dark_threshold`, `bright_threshold`, `zigbee_switch`). Built from a
@@ -45,6 +52,7 @@ Unreleased
 - README: the device table names the TRV V1. The TRV V2 has not been tested.
 - `docs/troubleshooting.md`: what to do when pairing fails or values are missing. `docs/pairing.md` says how to find the MAC
   address and how to put each device into pairing mode. README: how to update to a new version.
+- `docs/multi-device.md`: how to raise the limit of 10 paired devices.
 
 ### Changed
 

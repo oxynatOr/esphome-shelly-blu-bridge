@@ -18,6 +18,21 @@ a long list on the bridge's device. Entity names do not repeat the device name.
 names, so Home Assistant treats them as new entities with new entity IDs. The old ones stay behind
 as unavailable and can be removed; automations that use them need the new IDs.
 
+## More than 10 paired devices
+
+`packages/base.yaml` has room for 10 paired devices (bonds). The bridge refuses the next one, so that no existing pairing is
+lost: the log then says `BLE bond store full`. Raise the limit in your node before you pair more:
+
+```yaml
+esp32:
+  framework:
+    sdkconfig_options:
+      CONFIG_BT_NIMBLE_MAX_BONDS: "16"
+```
+
+The devices that are already paired stay paired. At boot, the line `bond_list: total=… capacity=…` shows how many places are
+taken.
+
 ## Areas
 
 Each sub-device can sit in a Home Assistant area. Declare the areas once under `esphome: areas:`,
