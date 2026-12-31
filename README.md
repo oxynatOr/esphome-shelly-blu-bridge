@@ -35,6 +35,8 @@ An **unofficial ESPHome component** that lets an ESP32 receive, pair with and co
 | [Button1](docs/devices/button1.md) | [SBBT-002C](https://www.shelly.com/blogs/documentation/shellyblu-button1) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU/button)) | ✅ | 🔑 | global button | Press, double, triple, long; multiclick settings |
 | [Wall Switch 4](docs/devices/wall-switch-4.md) | [SBBT-104CEU](https://www.shelly.com/blogs/documentation/shelly-blu-wall-switch-4-zb) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/button22_ZB)) | ✅ | 🔑 | global button | 4 buttons, hold |
 | [Door/Window](docs/devices/door-window.md) | [SBDW-002C](https://www.shelly.com/blogs/documentation/shellyblu-door-window) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU/dw)) | ✅ | 🔑 | global button | Contact, lux, tilt, battery |
+| [Door/Window Outdoor ZB](docs/devices/door-window-zb.md) | SBDW-302C | ✅ | 🔑 | global button | Contact, tilt, battery; angle threshold |
+| [Door/Window Mini ZB](docs/devices/door-window-zb.md) | SBDW-203C | ✅ | 🔑 | global button | Contact, tilt, light level, battery; thresholds |
 | [H&T ZB](docs/devices/ht.md) | [SBHT-203C](https://www.shelly.com/blogs/documentation/shelly-blu-h-t-zb) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/ht_ZB)) | ✅ | 🔑 | own button | Temperature, humidity, battery; key read-back |
 | [Motion ZB](docs/devices/motion.md) | SBMO-103Z ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/BluMotionZB)) | ✅ | 🔑 | global button | Motion, light level, battery; hold time, sensitivity, thresholds |
 | [Button Tough 1](docs/devices/button1.md) | [SBBT-002C](https://www.shelly.com/blogs/documentation/shelly-blu-button-tough-1) ([API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU/button)) | ✅ | 🔑 | global button | Events, settings, provisioning |
@@ -151,6 +153,8 @@ add its component to `components:` and its package to `files:`. Button1, Button 
 | Device | Component | Package |
 |---|---|---|
 | Door/Window | `shelly_blu_door_window` | `packages/door_window.yaml` |
+| Door/Window Outdoor ZB | `shelly_blu_door_window_zb` | `packages/door_window_zb.yaml` |
+| Door/Window Mini ZB | `shelly_blu_door_window_zb` | `packages/door_window_mini_zb.yaml` |
 | H&T ZB | `shelly_blu_ht` | `packages/ht.yaml` |
 | Motion ZB | `shelly_blu_motion` | `packages/motion.yaml` |
 | Button1 | `shelly_blu_button1` | `packages/button1.yaml` |
@@ -220,7 +224,8 @@ To use the ESP32 only for pairing and make it a proxy again:
 
 ## Documentation
 
-**Per device:** [Door/Window](docs/devices/door-window.md) · [H&T ZB](docs/devices/ht.md) ·
+**Per device:** [Door/Window](docs/devices/door-window.md) ·
+[Door/Window Outdoor ZB / Mini ZB](docs/devices/door-window-zb.md) · [H&T ZB](docs/devices/ht.md) ·
 [Motion ZB](docs/devices/motion.md) ·
 [Button1 / Button Tough 1](docs/devices/button1.md) · [RC Button 4](docs/devices/rc-button-4.md) ·
 [Wall Switch 4](docs/devices/wall-switch-4.md) · [Remote Control ZB](docs/devices/remote-control-zb.md) ·
@@ -263,6 +268,8 @@ runs the NimBLE stack, so it needs a Bluetooth LE chip with ESP-IDF support; any
 |---|:-:|:-:|:-:|:-:|:-:|
 | H&T ZB | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Door/Window | ✅ | ➖ | ➖ | ➖ | ➖ |
+| Door/Window Outdoor ZB | ✅ | ➖ | ➖ | ➖ | ➖ |
+| Door/Window Mini ZB | ✅ | ➖ | ➖ | ➖ | ➖ |
 | Motion ZB | ✅ | ➖ | ➖ | ➖ | ➖ |
 | Button1 | ✅ | ➖ | ➖ | ➖ | ➖ |
 | Button Tough 1 | ✅ | ➖ | ➖ | ➖ | ➖ |

@@ -31,6 +31,7 @@ external_components:
     components:
       - shelly_blu_bridge
       - shelly_blu_door_window
+      - shelly_blu_door_window_zb
       - shelly_blu_button1
       - shelly_blu_button_tough_1
       - shelly_blu_rc_button_4
@@ -57,6 +58,22 @@ packages:
       slug: office_window
       name: Office Window
       mac: "AA:BB:CC:00:00:02"
+
+  # Door/Window Outdoor ZB (SBDW-302C)
+  garden_door: !include
+    file: ../packages/door_window_zb.yaml
+    vars:
+      slug: garden_door
+      name: Garden Door
+      mac: "AA:BB:CC:00:00:21"
+
+  # Door/Window Mini ZB (SBDW-203C)
+  bath_window: !include
+    file: ../packages/door_window_mini_zb.yaml
+    vars:
+      slug: bath_window
+      name: Bath Window
+      mac: "AA:BB:CC:00:00:20"
 
   # Button1 (SBBT-002C)
   hall_button: !include

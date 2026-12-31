@@ -34,6 +34,8 @@ CONF_BLE_PASSKEY = "ble_passkey"
 # check covers every model at once rather than only the one being configured.
 FACTORY_BLE_PASSKEY = {
     "SBDW-002C": 288466,   # Door/Window
+    "SBDW-302C": 33645,    # Door/Window Outdoor ZB (default passkey from the Shelly debug app log)
+    "SBDW-203C": 854519,   # Door/Window Mini ZB (default passkey from the Shelly debug app log)
     "SBBT-002C": 526527,   # Button1, and the Button Tough family
     "SBBT-004CUS": 521241,  # RC Button 4
     "SBBT-104CEU": 91797,  # Wall Switch 4 (default passkey from the Shelly debug app log)

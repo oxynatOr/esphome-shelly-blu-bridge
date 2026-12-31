@@ -1,0 +1,128 @@
+# Shelly BLU Door/Window Outdoor ZB (SBDW-302C): reed contact, tilt angle, battery, button.
+#
+# Include once per sensor and pass its values with `vars` (a package can be included
+# several times):
+#
+#   packages:
+#     garden_door: !include
+#       file: packages/door_window_zb.yaml
+#       vars:
+#         slug: garden_door        # unique id fragment, lowercase, no spaces
+#         name: Garden Door        # name of the device in Home Assistant
+#         mac: "AA:BB:CC:00:00:21"    # MAC of the sensor
+#
+# Factory-reset sensors advertise in the clear, so this works out of the box. To switch to
+# encrypted operation press the bridge's pair button (or this sensor's provisioning button) and
+# press the device button 4 times when asked; the bridge reads the bindkey back and remembers it.
+
+# Home Assistant shows the sensor as a device of its own (`${slug}_device`), named `name`. Every
+# entity below belongs to it, so entity names do not repeat the device name.
+#
+# `area` (optional) is the id of an area declared under `esphome: areas:`. Pass it in `vars:` for
+# this device, or set it once for all devices with `substitutions: area: <id>`. Without either,
+# the device goes into the default area "Shelly BLU" from packages/base.yaml.
+esphome:
+  devices:
+    - id: ${slug}_device
+      name: "${name}"
+      area_id: ${area}
+      relation: child
+
+logger:
+  logs:
+    shelly_blu_btn: DEBUG
+    shelly_blu_dw_zb: DEBUG
+
+shelly_blu_door_window_zb:
+  - id: ${slug}
+    bridge_id: ble_bridge
+    mac_address: ${mac}
+
+    # --- Encrypted operation -------------------------------------------------
+    # Only needed to override the key the bridge read while pairing (it is kept in flash).
+    # encryption_key: "00112233445566778899AABBCCDDEEFF"
+
+    # passkey: the NEW BTHome passkey provisioning writes. It must differ from the PIN the
+    # device already uses (33645 on a factory-reset SBDW-302C). Defaults to 123456, or to
+    # the bridge-wide passkey.
+    # passkey: 123456
+    # ble_passkey: the device's CURRENT PIN for the bond; normally not needed.
+    # ble_passkey: 33645
+
+    provisioning_status:
+      name: "Provisioning"
+      device_id: ${slug}_device
+
+    window:
+      name: "Window"
+      device_id: ${slug}_device
+    # Tilt angle. Below the angle threshold the device reports 0.
+    rotation:
+      name: "Angle"
+      device_id: ${slug}_device
+    battery:
+      name: "Battery"
+      device_id: ${slug}_device
+    # On while the device is heard. After `timeout` without any frame
+    # window, angle and battery become unknown, and this goes off.
+    connectivity:
+      name: "Online"
+      device_id: ${slug}_device
+    # timeout: 130min     # 0s switches the check off
+    firmware_version:
+      name: "Firmware"
+      device_id: ${slug}_device
+
+    # Counts advertisements whose MIC did not verify (wrong encryption_key).
+    mic_failures:
+      name: "MIC Failures"
+      device_id: ${slug}_device
+
+    # Settings stored in the device. A change waits until the device is reachable (press its button, or the next
+    # window event), then shows the value the device reports. "Read Device Info" fills them from the device.
+    angle_threshold:
+      name: "Angle Threshold"
+      device_id: ${slug}_device
+    # Sends regularly instead of only on events (every 60 s according to Shelly). Costs battery.
+    beacon_switch:
+      name: "Beacon Mode"
+      device_id: ${slug}_device
+    # Reads every setting, the beacon mode, firmware, bootloader MAC, device time and whether the key on the device is
+    # the one the bridge holds.
+    device_info_button:
+      name: "Read Device Info"
+      device_id: ${slug}_device
+
+    provisioning_button:
+      name: "Start Provisioning"
+      device_id: ${slug}_device
+
+    # on_press:
+    #   then:
+    #     - logger.log: "button press"
+
+    # ---- Complete the model: every other entity the component offers. -----------------------
+    # The ones that change or reveal something important stay commented: switch them on when you need them.
+    # Encryption counter: restarts at 0 when the device reboots.
+    counter:
+      name: "Counter"
+      device_id: ${slug}_device
+    # The device's Zigbee radio. The bridge does not need it.
+    # zigbee_switch:
+    #   name: "Zigbee"
+    #   device_id: ${slug}_device
+    # Writes the stored bindkey to the log, in full, without connecting to the device. The log then holds a secret: do not post it.
+    # bindkey_log_button:
+    #   name: "Bindkey to log"
+    #   device_id: ${slug}_device
+    # Resets the device to factory settings and forgets its keys: it has to be paired again.
+    # factory_reset_button:
+    #   name: "Factory Reset"
+    #   device_id: ${slug}_device
+    # Reads the latest raw BTHome payload from the device into the sensor below.
+    # bthome_sample_button:
+    #   name: "BTHome Sample"
+    #   device_id: ${slug}_device
+    # bthome_sample:
+    #   name: "BTHome Sample Value"
+    #   device_id: ${slug}_device
