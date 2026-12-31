@@ -18,20 +18,24 @@ The bridge needs the MAC address of each device in the YAML. Two ways to find it
 
 ## Putting the device into pairing mode
 
-| Device | Press | Sign | Source |
-|---|---|---|---|
-| Button1 | Hold the button for 10 s | not documented | [Shelly](https://www.shelly.com/blogs/documentation/shellyblu-button1) |
-| Button Tough 1 | Hold the button for 10 s | a melody plays | [Shelly](https://www.shelly.com/blogs/documentation/shelly-blu-button-tough-1) |
-| RC Button 4 | Hold two buttons together for 10 s; before firmware 1.0.22 one button is enough | LED flashes blue | [Shelly](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU/wall_us) |
-| Wall Switch 4 | Press any button 4 times | LED flashes once every 2 s, for one minute | [Shelly](https://www.shelly.com/blogs/documentation/shelly-blu-wall-switch-4-zb) |
-| Remote Control ZB | Press a button 4 times quickly | LEDs flash from left to right | [Shelly](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/blu_remote) |
-| Door/Window | Hold the button for 10 s | not documented | [Shelly](https://www.shelly.com/blogs/documentation/shellyblu-door-window) |
-| H&T ZB | Press the button 4 times quickly, or hold it for 10 s | LED flashes once every 2 s, for one minute | [Shelly](https://www.shelly.com/blogs/documentation/shelly-blu-h-t-zb) |
-| Motion ZB | Press the button 4 times, or hold it for 10 s | LED flashes blue, for one minute | [device page](devices/motion.md#pairing) |
-| TRV V1 | Press the button next to the battery cover once | not documented | [Shelly](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/trv) |
+The bridge needs **Bluetooth** pairing mode. The models with Zigbee have a second pairing mode that is only one press
+away, and the bridge cannot use it. The LED tells them apart.
 
-Do not hold the button for 30 seconds: that is the [factory reset](factory-reset.md) on most models. On the Zigbee (ZB)
-models, five presses start Zigbee pairing instead. If something goes wrong, see [Troubleshooting](troubleshooting.md).
+| Device | Bluetooth pairing | LED or sound | Not this: Zigbee pairing |
+|---|---|---|---|
+| [Button1](https://www.shelly.com/blogs/documentation/shellyblu-button1) | Hold the button for 10 s | not documented | – |
+| [Button Tough 1](https://www.shelly.com/blogs/documentation/shelly-blu-button-tough-1) | Hold the button for 10 s | a melody plays | – |
+| [RC Button 4](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU/wall_us) | Hold two buttons together for 10 s; before firmware 1.0.22 one button is enough | flashes blue | – |
+| [Wall Switch 4](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/button22_ZB) | Press any button 4 times, or hold two buttons together for 10 s | one flash every 2 s | 5 presses, two flashes every 2 s |
+| [Remote Control ZB](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/blu_remote) | Press a button 4 times quickly | LEDs run from left to right | 5 presses, LEDs run from right to left |
+| [Door/Window](https://www.shelly.com/blogs/documentation/shellyblu-door-window) | Hold the button for 10 s | not documented | – |
+| [H&T ZB](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/ht_ZB) | Press the button 4 times quickly, or hold it for 10 s | one flash every 2 s | 5 presses, two flashes every 2 s |
+| [Motion ZB](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/BluMotionZB) | Press the button 4 times quickly, or hold it for 10 s | flashes **blue** | 5 presses, flashes **purple** |
+| [TRV V1](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/trv) | Press the button next to the battery cover once | not documented | 3 presses |
+
+The steps come from Shelly's documentation, which is linked in the first column. If you are not sure how many presses the
+device counted, hold the button for 10 s where the table offers it. Do not hold it for 30 seconds: that is the
+[factory reset](factory-reset.md) on most models. If something goes wrong, see [Troubleshooting](troubleshooting.md).
 
 ## One button for every device
 

@@ -75,6 +75,7 @@ Unreleased
 
 - The bridge asks ESPHome for AES-CCM itself. Without `packages/base.yaml` (or its `CONFIG_MBEDTLS_CCM_C` line) recent
   ESPHome versions leave it out, and encrypted advertisements could not be decrypted.
+- RC Button 4: when pairing fails, the hint in the log says to hold two buttons, as the remote needs since firmware 1.0.22.
 - Reading a characteristic by UUID right after writing another one could return the values shifted by one, so a changed
   setting was reported as not taken and others showed wrong numbers. The read now waits until the search for the written
   characteristic has ended.
