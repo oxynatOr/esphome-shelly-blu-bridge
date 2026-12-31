@@ -269,9 +269,17 @@ static int gatt_read_by_uuid_cb(uint16_t conn_handle, const struct ble_gatt_erro
   return 0;
 }
 
-void GattClient::read_by_uuid_start_(const void *uuid_ptr, GattReadCallback cb) {
+void GattClient::read_by_uuid_start_(const void *uuid_ptr, GattReadCallback cb, uint8_t attempt) {
   const auto *uuid = static_cast<const ble_uuid_t *>(uuid_ptr);
   auto &r = this->read_uuid;
+  if (this->disc_pending && !this->op.active && attempt < GATT_DISC_WAIT_MAX_TRIES) {
+    ble_uuid_any_t uuid_copy;
+    ble_uuid_copy(&uuid_copy, uuid);
+    this->host_.gatt_after(GATT_DISC_WAIT_MS, [this, uuid_copy, cb, attempt]() mutable {
+      this->read_by_uuid_start_(&uuid_copy.u, std::move(cb), attempt + 1);
+    });
+    return;
+  }
   if (r.active || this->op.active || this->op.disc_in_progress) {
     ESP_LOGW(TAG, "gatt_read_uuid: previous gatt op still in progress");
     if (cb)
@@ -295,14 +303,14 @@ void GattClient::read_by_uuid_start_(const void *uuid_ptr, GattReadCallback cb) 
 
 void GattClient::read_uuid16(uint16_t uuid16, GattReadCallback cb) {
   ble_uuid16_t uuid = BLE_UUID16_INIT(uuid16);
-  this->read_by_uuid_start_(&uuid.u, std::move(cb));
+  this->read_by_uuid_start_(&uuid.u, std::move(cb), 0);
 }
 
 void GattClient::read_uuid128(const uint8_t uuid128_le[16], GattReadCallback cb) {
   ble_uuid128_t uuid;
   uuid.u.type = BLE_UUID_TYPE_128;
   memcpy(uuid.value, uuid128_le, 16);
-  this->read_by_uuid_start_(&uuid.u, std::move(cb));
+  this->read_by_uuid_start_(&uuid.u, std::move(cb), 0);
 }
 
 void GattClient::on_link_down() {
