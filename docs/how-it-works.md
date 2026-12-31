@@ -26,6 +26,34 @@
 > listens to the others again. What is sent in between is missed: a sensor value arrives with a later advertisement, a
 > button press can be lost.
 
+## Adding Bluetooth proxies
+
+<img src="img/setup.svg" alt="Bridge and optional Bluetooth proxies side by side, both connected to Home Assistant" width="760">
+
+Buttons and sensors broadcast their values, and every receiver in range hears them. Bluetooth proxies pass these
+broadcasts on to Home Assistant's BTHome integration, so each proxy adds range. You may already have the hardware:
+
+- **Shelly plugs and relays, Gen2 or newer, with the original firmware.** In Home Assistant, open the options of the device
+  in the Shelly integration and set *Bluetooth scanning mode* to *Auto*. Battery-powered models cannot do this.
+- **Plugs and other devices that run ESPHome on an ESP32 with Bluetooth.** Add this to their YAML, next to what they
+  already do:
+
+  ```yaml
+  esp32_ble_tracker:
+
+  bluetooth_proxy:
+  ```
+
+  Not possible on an ESP8266 or ESP32-S2, which have no Bluetooth, and not on the bridge node, see above.
+
+**What happens when several proxies hear the same button press?** All of them pass it on. Home Assistant sorts out the
+copies, and the BTHome integration recognises a message it already had by its packet id. The press counts once.
+
+**The bridge is separate from that.** If a device is set up in the bridge's YAML and also in the BTHome integration, Home
+Assistant shows it twice, and a button press arrives once from each. Use only one of the two in an automation.
+
+**Proxies do not extend the range of the bridge.** Pairing, changing settings and the TRV need the bridge itself in range.
+
 ## Do I need the bridge permanently?
 
 | You want to | Bridge needed |

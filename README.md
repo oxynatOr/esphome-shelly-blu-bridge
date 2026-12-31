@@ -9,7 +9,7 @@
 [![ESPHome](https://img.shields.io/badge/ESPHome-external%20component-black.svg)](https://esphome.io/components/external_components/)
 [![Unofficial](https://img.shields.io/badge/Shelly-unofficial%20%2F%20not%20affiliated-lightgrey.svg)](#legal-notice)
 
-[Devices](#supported-devices) · [Tested combinations](#tested-combinations) · [Quick start](#quick-start) · [Documentation](#documentation) · [Changelog](CHANGELOG.md)
+[Devices](#supported-devices) · [Tested combinations](#tested-combinations) · [Quick start](#quick-start) · [Good to know](#good-to-know) · [Documentation](#documentation) · [Changelog](CHANGELOG.md)
 
 <img src="docs/img/flow.svg" alt="Shelly BLU devices talk Bluetooth to the ESP32 bridge, which talks to Home Assistant over Wi-Fi" width="640">
 
@@ -39,7 +39,7 @@ documentation.
 | [Door/Window](docs/devices/door-window.md) | SBDW-002C | Contact, lux, tilt, battery | 🔑 | global | `door_window` |
 | [H&T ZB](docs/devices/ht.md) | SBHT-203C | Temperature, humidity, battery | 🔑 | own | `ht` |
 | [Motion ZB](docs/devices/motion.md) | SBMO-103Z | Motion, light level, battery; sensitivity, hold time | 🔑 | global | `motion` ² |
-| [TRV](docs/devices/trv.md) | SBTR-001AEU | Climate entity, boost, calibration, errors, settings | 🔓 | own | `trv` ¹ |
+| [TRV V1](docs/devices/trv.md) | SBTR-001AEU | Climate entity, boost, calibration, errors, settings | 🔓 | own | `trv` ¹ |
 
 - **Encrypted:** 🔑 the device encrypts its advertisements once it is paired. 🔓 its firmware cannot do that, see
   [Encryption](docs/encryption.md#exceptions).
@@ -143,13 +143,24 @@ There is a complete node for every device in [`examples/`](examples/). More in [
 
 ## Good to know
 
-- **A bridge node is not a Bluetooth proxy**, and one ESP32 cannot be both. Use a second ESP32 for `bluetooth_proxy`.
-- **The TRV needs the bridge permanently.** Buttons and sensors need it for pairing and changing settings only, if you have a
-  Bluetooth proxy.
-- **A button press can be lost** while the bridge is setting up a connection to another device, usually for one to two
-  seconds.
+<img src="docs/img/setup.svg" alt="The TRV has a two-way connection to the ESP32 bridge. Buttons and sensors only broadcast, to the bridge and to optional Bluetooth proxies such as Shelly plugs or ESP32 devices. Home Assistant gets every copy and counts each message once." width="760">
 
-The reasons and details are in [How it works](docs/how-it-works.md).
+**More range with Bluetooth proxies.** Buttons and sensors broadcast to everyone in range. Shelly plugs (Gen2 or newer) and
+most ESP32 devices with ESPHome can pass that on to Home Assistant next to their normal job. Several of them may hear the
+same button press; Home Assistant counts it once. How to set it up:
+[Adding Bluetooth proxies](docs/how-it-works.md#adding-bluetooth-proxies).
+
+A few limits come from Bluetooth and the ESP32:
+
+- **Bridge and Bluetooth proxy need two ESP32s.** The bridge and ESPHome's `bluetooth_proxy` use different Bluetooth
+  stacks (NimBLE and Bluedroid), and ESP-IDF allows only one per firmware.
+- **The TRV always needs the bridge.** It is controlled over a Bluetooth connection, which the bridge opens. Buttons and
+  sensors only broadcast, so after pairing a Bluetooth proxy can receive them too. Proxies do not extend the range of the
+  bridge itself.
+- **A button press can get lost while the bridge connects to another device.** The Bluetooth stack cannot listen while a
+  connection is being set up, usually for one to two seconds, with the TRV up to about ten.
+
+More in [How it works](docs/how-it-works.md).
 
 ## Documentation
 

@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 376" width="760" height="376" role="img" aria-labelledby="t d">
+  <title id="t">Setup with a bridge and optional Bluetooth proxies</title>
+  <desc id="d">The TRV keeps a two-way Bluetooth connection to the ESP32 bridge. Buttons and sensors only broadcast. The bridge receives the broadcast and passes it on through the ESPHome integration. Optional Bluetooth proxies, such as Shelly plugs from Gen2 on, plugs with ESPHome and other ESP32 devices, receive the same broadcast and add range. They pass every copy to Home Assistant, where the BTHome integration counts each message once.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#7d7d78" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif" text-anchor="middle">
+    <rect x="10" y="10" width="160" height="52" rx="8" fill="#F1EFE8" stroke="#5F5E5A"/>
+    <text x="90" y="32" font-size="15" font-weight="600" fill="#2C2C2A">TRV</text>
+    <text x="90" y="50" font-size="12" fill="#444441">needs a connection</text>
+    <rect x="10" y="78" width="160" height="52" rx="8" fill="#F1EFE8" stroke="#5F5E5A"/>
+    <text x="90" y="100" font-size="15" font-weight="600" fill="#2C2C2A">Buttons, sensors</text>
+    <text x="90" y="118" font-size="12" fill="#444441">only broadcast</text>
+
+    <rect x="260" y="10" width="220" height="120" rx="8" fill="#E1F5EE" stroke="#0F6E56"/>
+    <text x="370" y="58" font-size="15" font-weight="600" fill="#04342C">ESP32 bridge</text>
+    <text x="370" y="79" font-size="12" fill="#085041">pairs, decrypts, configures,</text>
+    <text x="370" y="95" font-size="12" fill="#085041">controls the TRV</text>
+
+    <rect x="260" y="156" width="220" height="210" rx="8" fill="#E8F1FB" stroke="#2B6CB0" stroke-dasharray="5 4"/>
+    <text x="370" y="178" font-size="15" font-weight="600" fill="#12304F">Bluetooth proxies</text>
+    <text x="370" y="195" font-size="12" fill="#1F4A78">optional, each one adds range</text>
+    <g fill="#FFFFFF" stroke="#2B6CB0">
+      <rect x="276" y="207" width="188" height="40" rx="6"/>
+      <rect x="276" y="259" width="188" height="40" rx="6"/>
+      <rect x="276" y="311" width="188" height="40" rx="6"/>
+    </g>
+    <g font-size="13" fill="#12304F">
+      <text x="370" y="232">Shelly plug, Gen2 or newer</text>
+      <text x="370" y="284">Plug with ESPHome (ESP32)</text>
+      <text x="370" y="336">Any other ESP32 device</text>
+    </g>
+
+    <rect x="570" y="10" width="180" height="356" rx="8" fill="#EEEDFE" stroke="#534AB7"/>
+    <text x="660" y="33" font-size="15" font-weight="600" fill="#26215C">Home Assistant</text>
+    <g fill="#FFFFFF" stroke="#534AB7">
+      <rect x="582" y="46" width="156" height="56" rx="6"/>
+      <rect x="582" y="239" width="156" height="80" rx="6"/>
+    </g>
+    <text x="660" y="69" font-size="13" font-weight="600" fill="#26215C">ESPHome integration</text>
+    <text x="660" y="88" font-size="12" fill="#3C3489">entities of the bridge</text>
+    <text x="660" y="262" font-size="13" font-weight="600" fill="#26215C">BTHome integration</text>
+    <text x="660" y="281" font-size="12" fill="#3C3489">has the bindkey, counts</text>
+    <text x="660" y="299" font-size="12" font-weight="600" fill="#3C3489">each message once</text>
+
+    <g fill="none" stroke="#7d7d78" stroke-width="1.5">
+      <line x1="173" y1="36" x2="257" y2="36" marker-start="url(#a)" marker-end="url(#a)"/>
+      <line x1="172" y1="104" x2="257" y2="104" marker-end="url(#a)"/>
+      <line x1="482" y1="74" x2="579" y2="74" marker-end="url(#a)"/>
+      <g stroke-dasharray="5 4">
+        <path d="M90 132V331H273" marker-end="url(#a)"/>
+        <path d="M90 227H273" marker-end="url(#a)"/>
+        <path d="M90 279H273" marker-end="url(#a)"/>
+        <path d="M466 227H525V279"/>
+        <path d="M466 331H525V279"/>
+        <path d="M466 279H579" marker-end="url(#a)"/>
+      </g>
+    </g>
+    <g font-size="12" fill="#7d7d78">
+      <text x="215" y="28">connection</text>
+      <text x="215" y="96">broadcast</text>
+      <text x="175" y="219">same broadcast</text>
+      <text x="175" y="271">same broadcast</text>
+      <text x="175" y="323">same broadcast</text>
+      <text x="525" y="66">values</text>
+      <text x="525" y="219">all copies</text>
+    </g>
+  </g>
+</svg>

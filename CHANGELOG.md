@@ -37,7 +37,9 @@ Unreleased
 
 - README: shorter and in a new order. One table for the devices and one for everything that was tested (boards, firmware,
   daily use). The explanations moved to `docs/how-it-works.md`, the repository layout and the local build to
-  `CONTRIBUTING.md`, and Shelly's links to the device pages.
+  `CONTRIBUTING.md`, and Shelly's links to the device pages. A drawing shows the setup with a bridge and
+  Bluetooth proxies, and `docs/how-it-works.md` explains how to add them.
+- The documentation calls the TRV (SBTR-001AEU) "TRV V1", since the V2 is not tested. The component is still `shelly_blu_trv`.
 - The bridge listens to the other devices again while a connection is open (pairing, settings, TRV commands), from
   500 ms after the connection is ready. While it is being set up there is still no scan.
 - TRV: the bridge connects when it hears the TRV, instead of trying blindly until the TRV sends. It listens to the other

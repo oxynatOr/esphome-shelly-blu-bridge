@@ -1,4 +1,4 @@
-# Shelly BLU TRV (SBTR-001AEU)
+# Shelly BLU TRV V1 (SBTR-001AEU)
 
 [← Back to the README](../../README.md) · [All devices](../../README.md#supported-devices)
 
@@ -171,4 +171,4 @@ are not tested on the device. The TRV's flags and further configuration are the 
 
 ## Compatibility
 
-Shelly BLU TRV (SBTR-001AEU), firmware v1.5.2 on ESPHome 2026.11: pairing and status verified. Firmware v1.0.1 worked on older ESPHome.
+Shelly BLU TRV V1 (SBTR-001AEU), firmware v1.5.2 on ESPHome 2026.11: pairing and status verified. Firmware v1.0.1 worked on older ESPHome.
