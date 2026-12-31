@@ -1,6 +1,7 @@
 #include "shelly_blu_trv.h"
 #include "../shelly_blu_bridge/const.h"
 #include "../shelly_blu_bridge/common_format.h"
+#include "../shelly_blu_bridge/rpc_frame.h"
 #include "../shelly_blu_bridge/shelly_blu_uuids.h"
 #include "esphome/core/log.h"
 #include "esphome/core/hal.h"
@@ -663,7 +664,8 @@ void ShellyBluTrv::process_queue_() {
 
   ESP_LOGD(TAG, "Sending queued command: %s", cmd.method.c_str());
   this->bridge_->send_rpc(cmd.method, trv_send_params(cmd), [this, cb = cmd.callback](bool ok, const std::string &json) {
-    if (!ok)
+    // A refused command says nothing about the link: what is waiting still goes out on it.
+    if (!ok && shelly_blu_bridge::rpc_refused_code(json) == 0)
       this->link_done_ = true;
     if (cb)
       cb(ok, json);
@@ -791,7 +793,9 @@ void ShellyBluTrv::on_get_device_info_(bool success, const std::string &json) {
 }
 
 void ShellyBluTrv::on_pairing_complete_(bool success, const std::string &json) {
-  if (success) {
+  // The bond exists by now and the TRV has answered three calls. A refusal of this last one (logged by the bridge) does
+  // not undo that, so it does not fail the pairing.
+  if (success || shelly_blu_bridge::rpc_refused_code(json) != 0) {
     ESP_LOGI(TAG, "announce: pairing: success mode=trv bonded=true");
     this->is_paired_         = true;
     this->pairing_requested_ = false;

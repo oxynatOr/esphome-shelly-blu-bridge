@@ -109,6 +109,20 @@ static void test_rpc_frame() {
   CHECK(frame.size() == big.size() + rest.size(), "long frame length %u", (unsigned) frame.size());
 }
 
+static void test_rpc_response_ok() {
+  // As the TRV answered on hardware: to TRV.SetTarget, and to a TRV.SetBoost it refused.
+  const std::string done = "{\"id\":19,\"src\":\"rpc\",\"dst\":\"shelly-app\",\"result\":null}";
+  const std::string refused =
+      "{\"id\":35,\"src\":\"rpc\",\"dst\":\"shelly-app\",\"result\":{\"code\":-102,\"message\":\"Error\"}}";
+  CHECK(rpc_response_ok(done) && rpc_refused_code(done) == 0, "null result is a success");
+  CHECK(!rpc_response_ok(refused) && rpc_refused_code(refused) == -102, "refusal inside the result");
+  const std::string top = "{\"id\":4,\"error\":{\"code\":-114,\"message\":\"No handler\"}}";
+  CHECK(!rpc_response_ok(top) && rpc_refused_code(top) == 0, "top-level error");
+  CHECK(rpc_response_ok("{\"id\":5,\"result\":{\"ok\":true,\"error\":null}}"), "a key called error in a result");
+  CHECK(rpc_response_ok("{\"id\":6,\"result\":{\"code\":0,\"message\":\"\"}}"), "code 0 is no refusal");
+  CHECK(rpc_response_ok("{\"id\":7,\"result\":{\"id\":0,\"code\":-5}}"), "a code further in is data");
+}
+
 static void test_rpc_log_text() {
   CHECK(rpc_log_text("{\"id\":5,\"result\":null}", 120) == "{\"id\":5,\"result\":null}", "a short frame is shown whole");
   CHECK(rpc_log_text(std::string(120, 'x'), 120) == std::string(120, 'x'), "exactly the limit is not cut");
@@ -422,6 +436,7 @@ int main() {
   test_uuids();
   test_base64url();
   test_rpc_frame();
+  test_rpc_response_ok();
   test_rpc_log_text();
   test_state_cache();
   test_text_helpers();

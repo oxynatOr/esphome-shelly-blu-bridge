@@ -158,6 +158,7 @@ void RpcChannel::send_rpc(const std::string &method, const std::string &params, 
 
   PendingRpc pending;
   pending.id = this->next_id_ - 1;
+  pending.method = method;
   pending.callback = std::move(callback);
   pending.sent_at = millis();
   pending.link_gen = this->link_gen_.load();
@@ -232,12 +233,10 @@ void RpcChannel::dispatch_response_(const std::string &json) {
 
   for (auto it = this->pending_.begin(); it != this->pending_.end(); ++it) {
     if (it->id == id) {
-      // A failure carries a top-level "error" instead of "result". A key called "error" inside a result must not
-      // turn a success into a failure, so only an "error" ahead of any "result" counts.
-      const size_t error_pos = json.find("\"error\"");
-      const size_t result_pos = json.find("\"result\"");
-      const bool success = error_pos == std::string::npos || (result_pos != std::string::npos && result_pos < error_pos);
+      const bool success = rpc_response_ok(json);
       ESP_LOGD(TAG, "rpc: response id=%u success=%s", (unsigned) id, success ? "yes" : "no");
+      if (!success)
+        ESP_LOGW(TAG, "rpc: the device refused %s: %s", it->method.c_str(), rpc_log_text(json, 160).c_str());
       RpcCallback cb = std::move(it->callback);
       this->pending_.erase(it);  // erase BEFORE callback (callback may push_back)
       if (cb)

@@ -102,6 +102,9 @@ Unreleased
   the `passkey` of the bridge. They inherit it now; it is written the next time the device is provisioned.
 - Factory reset: the bridge forgets the passkey of a device only once the device has confirmed the reset, and no
   longer reports "done" when the connection ended before that.
+- A command that a device refuses is no longer taken for a success. The TRV reports a refusal inside a normal answer
+  (`"result":{"code":-102,"message":"Error"}`), seen with a boost. The log now shows a warning with that
+  answer, and commands that are waiting are still sent on the same connection.
 - TRV: a failed status read is repeated after a minute at the latest, not at once, which drained the batteries.
 - TRV: a pairing that does not succeed ends after two minutes instead of connecting again and again.
 - TRV: the command queue is only used in the main loop, keeps the last of several values for the same setting and

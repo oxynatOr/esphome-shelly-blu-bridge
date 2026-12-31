@@ -18,6 +18,7 @@ namespace shelly_blu_bridge {
 
 struct PendingRpc {
   uint32_t id;
+  std::string method;  // for the log
   RpcCallback callback;
   uint32_t sent_at;
   uint32_t link_gen;  // which connection it was sent on (RpcChannel::link_gen_)
