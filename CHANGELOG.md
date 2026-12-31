@@ -44,6 +44,9 @@ Unreleased
 
 ### Fixed
 
+- Reading a characteristic by UUID right after writing another one could return the values shifted by one, so a changed
+  setting was reported as not taken and others showed wrong numbers. The read now waits until the search for the written
+  characteristic has ended.
 - `on_pairing_success` / `on_pairing_failed`, the entities of the device info, multiclick, buzzer, beacon and BTHome
   sample, and the writes to flash after pairing now always run in the main loop. They ran in the Bluetooth task, where
   an automation that switched a light could crash the node.

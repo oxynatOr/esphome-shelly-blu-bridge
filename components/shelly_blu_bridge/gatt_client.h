@@ -70,14 +70,16 @@ class GattClient {
   // True from the start of a characteristic discovery until its end-of-procedure event arrives. A second
   // operation started while the discovery of the previous one is still finishing used to get that
   // discovery's end-of-procedure event as its own "characteristic not found"; it therefore waits (in 25 ms
-  // steps, at most ~2.5 s) until the previous discovery has ended.
+  // steps, at most ~2.5 s) until the previous discovery has ended. That goes for a read by UUID too: it uses the
+  // same ATT request as the discovery, so NimBLE handed it the discovery's answer and every later read got the
+  // value of the one before.
   volatile bool disc_pending = false;
 
  protected:
   void write_char_(const uint8_t uuid128_le[16], const uint8_t *data, uint16_t len, GattWriteCallback cb,
                    bool prefer_no_rsp, uint8_t attempt);
   void read_char_(const uint8_t uuid128_le[16], GattReadCallback cb, uint8_t attempt);
-  void read_by_uuid_start_(const void *uuid, GattReadCallback cb);
+  void read_by_uuid_start_(const void *uuid, GattReadCallback cb, uint8_t attempt);
 
   GattHost &host_;
 };
