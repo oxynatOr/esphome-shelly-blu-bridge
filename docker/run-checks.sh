@@ -53,6 +53,31 @@ fi
 
 cd "$REPO"
 sed -i 's#source: github://oxynatOr/esphome-shelly-blu-bridge@main#source: { type: local, path: ../components }#' examples/*.yaml
+
+# quick_start.yaml loads a release from GitHub. Serve this checkout under that version instead: the tag of the next
+# release does not exist yet while it is being checked, and this way the check covers what is about to be released.
+REPO_URL=https://github.com/oxynatOr/esphome-shelly-blu-bridge
+QS_TAG=$(sed -n 's/^ *ref: *\([^ ]*\).*/\1/p' examples/quick_start.yaml | head -n 1)
+rm -rf /tmp/release
+cp -r "$REPO" /tmp/release
+rm -rf /tmp/release/local
+(
+  cd /tmp/release
+  git init -q
+  git add -A
+  git -c user.name=check -c user.email=check@localhost commit -qm "checkout"
+  git tag "$QS_TAG"
+)
+git config --global --add safe.directory '*'
+git config --global "url.file:///tmp/release/.git.insteadOf" "$REPO_URL.git"
+git config --global --add "url.file:///tmp/release/.git.insteadOf" "$REPO_URL"
+# ESPHome keeps its clones in the build volume for a day: drop the ones of this repository from the last run.
+for d in /build/packages/* /build/external_components/*; do
+  if [ -d "$d/.git" ] && git config -f "$d/.git/config" remote.origin.url | grep -q "^$REPO_URL"; then
+    rm -rf "$d"
+  fi
+done
+
 if [ "$STAGE" = gen ]; then
   # A fixed key keeps the generated code reproducible, so two runs can be compared byte for byte.
   KEY="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
