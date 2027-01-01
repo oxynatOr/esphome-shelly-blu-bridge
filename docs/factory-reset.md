@@ -3,10 +3,11 @@
 [← Back to the README](../README.md)
 
 Pairing changes two things on a device: it writes a new passkey, and most models then create an encryption key.
-Settings you change through the bridge are stored on the device too. A factory reset erases the pairing keys and
-restores the default settings, see the
-[Shelly documentation](https://shelly-api-docs.shelly.cloud/docs-ble/common). The device can then be paired again
-like a new one.
+Settings you change through the bridge are stored on the device too. **None of this is permanent:** a factory reset erases
+the pairing keys and restores the default settings, see the
+[Shelly documentation](https://shelly-api-docs.shelly.cloud/docs-ble/common), and the device uses its factory passkey
+again. It can then be paired like a new one, with the bridge or with the Shelly app. The bridge does not change the
+firmware of the device.
 
 **For most models: take the battery out, put it back in, then hold the button for 30 seconds.** On those models the
 reset only works shortly after the battery was inserted.

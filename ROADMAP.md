@@ -16,7 +16,7 @@ Shelly BLU Bridge is a hobby project; this list shows direction, not promises or
 | RC Button 4 | SBBT-004CUS | Events, secure mode, provisioning |
 | Wall Switch 4 | SBBT-104CEU | Events, secure mode, provisioning, confirmed on hardware |
 | Remote Control ZB | SBRC-005B | Buttons and wheel; Just-Works bond, no encrypted advertisements |
-| TRV V1, V2 | SBTR-001AEU | Pairing, status, target, boost, on/off, calibration, errors and clock on hardware (firmware v1.5.2); advertisements unencrypted; schedules to follow; V2 tested unmounted only (no boost, no calibration) |
+| TRV V1, V2 | SBTR-001AEU | Pairing, status, target, boost, on/off, calibration, errors and clock on hardware (firmware v1.5.2); advertisements unencrypted; schedules in the TRV itself not supported, use Home Assistant; V2 tested unmounted only (no boost, no calibration) |
 
 ## In progress
 
@@ -43,15 +43,15 @@ Articles about earlier versions named some weak points. This is where they stand
 
 | Feedback | State |
 |---|---|
-| The bridge hears nothing while it is connected to a device | ✅ 0.3.0: it listens during a connection. 🟡 A gap remains while a connection is set up, see [How it works](docs/how-it-works.md) |
-| Changing a device feels risky | ✅ 0.3.0: [factory reset](docs/factory-reset.md) steps for every device |
-| The TRV needs more testing before it runs the heating | 🟡 0.3.0: many fixes, tests out of range and of failed pairing, a first test of the V2. Schedules are missing |
+| The bridge hears nothing while it is connected to a device | ✅ 0.3.0: it listens during a connection. A gap remains while a connection is set up: the Bluetooth stack cannot do both at once. It can get shorter, but not disappear, see [How it works](docs/how-it-works.md) |
+| Changing a device feels risky | ✅ Nothing permanent is written: a [factory reset](docs/factory-reset.md) brings back the factory passkey and settings. 0.3.0 has the steps for every device |
+| The TRV needs more testing before it runs the heating | 🟡 0.3.0: many fixes, tests out of range and of failed pairing, a first test of the V2 |
 | Hardly tested on boards other than the ESP32-C5 | 🟡 The README shows what was [tested where](README.md#tested-combinations). More boards need reports |
-| The bridge cannot be a Bluetooth proxy at the same time | ❌ Not possible in one firmware. The docs explain [why](docs/how-it-works.md), and how to go back to a proxy after pairing |
+| The bridge cannot be a Bluetooth proxy at the same time | ❌ Not with ESPHome's `bluetooth_proxy`: it needs another Bluetooth stack, and a firmware can contain only one. The docs explain [why](docs/how-it-works.md), and how to go back to a proxy after pairing |
 
 ## Later
 
-- [ ] TRV schedules, once the cron format is clear (Shelly's documentation contradicts itself)
+- [ ] The schedules stored in the TRV itself, which also run without Home Assistant. Schedules in Home Assistant work today, with automations
 - [ ] More Shelly BLU models once a capture of each is available
 - [ ] Documentation of the pairing flow per device, with the log output to expect
 - [ ] Pairing status LED patterns that work without Home Assistant

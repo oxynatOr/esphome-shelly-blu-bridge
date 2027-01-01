@@ -185,6 +185,10 @@ A few limits come from Bluetooth and the ESP32:
 - **A button press can get lost while the bridge connects to another device.** The Bluetooth stack cannot listen while a
   connection is being set up, usually for one to two seconds, with the TRV up to about ten.
 
+**Nothing permanent is written to your devices.** Pairing and settings change the passkey, the key and the settings of a
+device. A [factory reset](docs/factory-reset.md) brings back the factory passkey and the default settings. The bridge does
+not touch the firmware of the device.
+
 More in [How it works](docs/how-it-works.md).
 
 ## Documentation

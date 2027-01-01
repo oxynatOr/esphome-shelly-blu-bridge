@@ -15,7 +15,7 @@ Shelly documentation: [product page](https://www.shelly.com/blogs/documentation/
 | Calibration, clock sync | ✅ tried on the device |
 | Settings: lowest and highest target temperature, temperature offset, display brightness, display flip, child lock | ✅ confirmed |
 | The other [settings](#settings): override, boost duration, valve, flags, units, name | 🧪 not tried |
-| Schedules | ❌ not supported yet |
+| Schedules | Use Home Assistant, for example an automation. The schedules stored in the TRV itself are not supported |
 | Firmware update | ❌ use the Shelly app |
 | Encrypted advertisements | ❌ not possible with firmware v1.5.2, see [Encryption](#encryption) |
 
