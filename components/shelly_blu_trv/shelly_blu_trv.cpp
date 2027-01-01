@@ -588,13 +588,14 @@ void ShellyBluTrv::request_status_update() {
 
 void ShellyBluTrv::start_pairing() {
   ESP_LOGI(TAG, "announce: pairing: requested mode=trv");
-  ESP_LOGW(TAG, "announce: action_required: press_sync_button_on_trv");
 
   this->is_paired_         = false;
   this->pairing_requested_ = true;
+  this->pairing_started_at_ = millis();
   this->save_paired_();
   this->command_queue_.clear();  // meant for the old pairing
   this->set_timeout("trv_pairing_window", TRV_PAIRING_WINDOW_MS, [this]() { this->on_pairing_window_over_(); });
+  this->announce_pairing_(true);
 
   // If currently connected to the TRV, delete its bond after the disconnect (can't delete during SMP)
   if (this->link_is_ours_()) {
@@ -606,12 +607,33 @@ void ShellyBluTrv::start_pairing() {
   }
 }
 
+// Same frame as the pairing of the other devices. Silent while the pairing calls run: the press has arrived by then.
+void ShellyBluTrv::announce_pairing_(bool first) {
+  static const char *const FRAME = "==================================================";
+  const uint32_t elapsed = millis() - this->pairing_started_at_;
+  if (!this->pairing_requested_ || elapsed >= TRV_PAIRING_WINDOW_MS)
+    return;
+  if (first || !this->connection_active_) {
+    ESP_LOGW(TAG, "%s", FRAME);
+    ESP_LOGE(TAG, "   >>>  PRESS THE BUTTON ON THE TRV ONCE  <<<");
+    ESP_LOGW(TAG, "   device: %s", device_log_label(this->climate_, this->peer_addr_).c_str());
+    if (first) {
+      ESP_LOGW(TAG, "   press it briefly: holding it for more than 30 s is the factory reset");
+      ESP_LOGW(TAG, "   the bridge notices by itself and carries on");
+    }
+    ESP_LOGW(TAG, "   %us left", (unsigned) ((TRV_PAIRING_WINDOW_MS - elapsed) / 1000));
+    ESP_LOGW(TAG, "%s", FRAME);
+  }
+  this->set_timeout("trv_pairing_reminder", TRV_PAIRING_REMINDER_MS, [this]() { this->announce_pairing_(false); });
+}
+
 // Without an end a failed pairing would connect to the TRV again and again. The old bond is gone since the start, so
 // the TRV stays unpaired until the next try.
 void ShellyBluTrv::on_pairing_window_over_() {
   if (!this->pairing_requested_)
     return;
   this->pairing_requested_ = false;
+  this->cancel_timeout("trv_pairing_reminder");
   ESP_LOGW(TAG, "announce: pairing: failed reason=timeout_s=%u mode=trv", (unsigned) (TRV_PAIRING_WINDOW_MS / 1000));
   ESP_LOGW(TAG, "hint: the TRV is not paired now. Press Start Pairing again, then the button on the TRV");
   this->disconnect_own_link_();
@@ -800,6 +822,7 @@ void ShellyBluTrv::on_pairing_complete_(bool success, const std::string &json) {
     this->is_paired_         = true;
     this->pairing_requested_ = false;
     this->cancel_timeout("trv_pairing_window");
+    this->cancel_timeout("trv_pairing_reminder");
     this->save_paired_();
   } else {
     ESP_LOGW(TAG, "PairingComplete failed!");

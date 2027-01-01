@@ -16,6 +16,8 @@ inline constexpr size_t TRV_QUEUE_MAX = 16;
 inline constexpr uint32_t TRV_STATUS_RETRY_MS = 60000;
 // How long "Start Pairing" keeps trying.
 inline constexpr uint32_t TRV_PAIRING_WINDOW_MS = 120000;
+// How often the log repeats that the button has to be pressed.
+inline constexpr uint32_t TRV_PAIRING_REMINDER_MS = 10000;
 
 // Commands that set one value as a whole: of several waiting ones only the last matters, whatever their parameters.
 inline bool trv_last_one_wins(const std::string &method) {

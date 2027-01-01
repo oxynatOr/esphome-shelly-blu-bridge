@@ -161,6 +161,8 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   void handle_connected_();
   void handle_disconnected_();
   void on_pairing_window_over_();
+  // The framed request to press the button, with the time left. Repeats itself until the pairing run ends.
+  void announce_pairing_(bool first);
   // The bridge serves several devices: its current link may belong to another one.
   bool link_is_ours_() const;
   void disconnect_own_link_();
@@ -212,6 +214,7 @@ class ShellyBluTrv : public shelly_blu_bridge::ShellyBluDevice, public Component
   // --- Pairing / connection state ---
   bool     is_paired_         = false;
   bool     pairing_requested_ = false;
+  uint32_t pairing_started_at_ = 0;
   uint32_t last_status_poll_  = 0;
   bool     initial_status_done_ = false;
   bool     status_failed_       = false;  // the last status poll failed, at status_failed_at_

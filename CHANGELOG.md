@@ -75,6 +75,8 @@ Unreleased
   join a WPA2/WPA3 mixed network, for example on a FRITZ!Box; the README warns about that version.
 - A device whose `ble_passkey` equals the passkey it inherits (from the bridge, or the default 123456) is rejected
   when the YAML is validated, as it already was when both stood in the same block. Give it a `passkey` of its own.
+- TRV: while pairing, the log shows the same framed request as for the other devices, with the time left, and repeats it
+  every 10 s.
 - TRV: commands for a TRV that is not paired are ignored with a warning; they used to start a pairing.
 - `packages/base.yaml`: removed `CONFIG_BT_NIMBLE_SM_BONDING` and `CONFIG_BT_NIMBLE_SM_MITM`. ESP-IDF has no such options,
   so they had no effect; the bridge sets bonding and MITM in its code, as before.
