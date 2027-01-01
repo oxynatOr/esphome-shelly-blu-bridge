@@ -6,6 +6,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![CI](https://github.com/oxynatOr/esphome-shelly-blu-bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/oxynatOr/esphome-shelly-blu-bridge/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/oxynatOr/esphome-shelly-blu-bridge)](https://github.com/oxynatOr/esphome-shelly-blu-bridge/releases)
 [![ESPHome](https://img.shields.io/badge/ESPHome-external%20component-black.svg)](https://esphome.io/components/external_components/)
 [![Unofficial](https://img.shields.io/badge/Shelly-unofficial%20%2F%20not%20affiliated-lightgrey.svg)](#legal-notice)
 
@@ -23,6 +24,10 @@ Home Assistant.
 - **One package per device:** copy an example, set the MAC address, done.
 
 Unofficial community project, not affiliated with Shelly, see the [Legal notice](#legal-notice).
+
+> **New in 0.3.0:** the bridge listens during a connection, three new devices, more control over the TRV
+> ([changelog](CHANGELOG.md)). **In progress:** firmware updates through the bridge and a shorter gap while it connects. The
+> [roadmap](ROADMAP.md) shows the state, and what became of your feedback.
 
 ## Supported devices
 
@@ -195,7 +200,7 @@ More in [How it works](docs/how-it-works.md).
 | [RPC and Wi-Fi setup](docs/rpc-wifi-setup.md) | Wi-Fi provisioning for Shelly Gen3 devices over BLE |
 | [Debugging](docs/debugging.md) | Record the Bluetooth traffic (HCI log) for Wireshark |
 | [How this was built](docs/how-this-was-built.md) | Where the protocol knowledge comes from |
-| [Roadmap](ROADMAP.md) | Where this is going |
+| [Roadmap](ROADMAP.md) | What is in progress, what comes later, and what became of the feedback |
 
 ## Contributing
 

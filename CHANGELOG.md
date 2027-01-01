@@ -9,6 +9,18 @@ versions follow [semantic versioning](https://semver.org/).
 
 Needs ESPHome 2026.11.3 or newer. Tested on an ESP32-C5 with ESPHome 2026.12.3.
 
+### Highlights
+
+- **The bridge listens during a connection.** It now hears button presses while it talks to a TRV or changes a setting. A
+  gap remains while the connection is set up.
+- **Three new devices:** Door/Window Outdoor ZB, Door/Window Mini ZB and Motion ZB.
+- **TRV:** commands arrive faster, its settings are entities in Home Assistant, refused commands are reported, and its clock
+  is set correctly. First tests with the TRV V2.
+- **Easier start:** copy one YAML, no clone needed. New pages for troubleshooting and for the factory reset of every device.
+
+Several of these points come from your feedback. What became of it, and what is being worked on now, is in the
+[roadmap](ROADMAP.md).
+
 ### Upgrading from 0.2.0
 
 - **The bindkey no longer appears in the log after pairing.** To see it, for Home Assistant's BTHome integration or as a
