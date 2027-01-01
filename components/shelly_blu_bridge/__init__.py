@@ -112,8 +112,23 @@ def _request_idf_components():
     request_bluetooth()
 
 
+def _request_aes_ccm():
+    """Keep AES-CCM in mbedTLS: BtHomeParser decrypts encrypted advertisements with it (through PSA Crypto).
+
+    ESPHome switches CONFIG_MBEDTLS_CCM_C off to save flash unless a component asks for it. A value in the
+    user's sdkconfig_options still wins. Older ESPHome versions lack the API, hence the guard; for those
+    packages/base.yaml sets the option as well.
+    """
+    try:
+        from esphome.components.esp32 import require_mbedtls_tls_extras
+    except ImportError:
+        return
+    require_mbedtls_tls_extras(["CONFIG_MBEDTLS_CCM_C"])
+
+
 async def to_code(config):
     _request_idf_components()
+    _request_aes_ccm()
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
 

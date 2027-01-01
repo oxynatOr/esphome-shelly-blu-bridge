@@ -8,13 +8,13 @@ substitutions:
   friendly_name: Shelly BLU Bridge
 
 external_components:
-  - source: github://oxynatOr/esphome-shelly-blu-bridge@v0.2.0
+  - source: github://oxynatOr/esphome-shelly-blu-bridge@v0.3.0
     components: [shelly_blu_bridge, shelly_blu_door_window]
 
 packages:
   shelly_blu:
     url: https://github.com/oxynatOr/esphome-shelly-blu-bridge
-    ref: v0.2.0                       # same version as above
+    ref: v0.3.0                       # same version as above
     files:
       - boards/esp32dev.yaml          # your board
       - packages/base.yaml

@@ -97,6 +97,31 @@ only hold what is specific to one device.
 | `shelly_blu_uuids.h`, `base64url.h`, `button_state_cache.h`, `common_format.*`, `bthome_parser.h` | Pure code without ESPHome or NimBLE dependencies; covered by the host tests |
 | `common.py`, `shared.py`, `__init__.py` | Python side: schemas and code generation shared by every model |
 
+The YAML side:
+
+| Folder | What it is |
+|---|---|
+| `boards/` | The hardware: one file per board |
+| `packages/base.yaml` | Logging, API, OTA, Wi-Fi and the NimBLE settings |
+| `packages/bridge.yaml` | The bridge itself, with one pair button for every device (always required) |
+| `packages/<device>.yaml` | One file per device type; include it once per physical device |
+| `examples/` | A complete node for each device, and `multi_device.yaml` with several |
+
+Building an example from a local copy
+-------------------------------------
+
+```bash
+git clone https://github.com/oxynatOr/esphome-shelly-blu-bridge.git
+cd esphome-shelly-blu-bridge
+```
+
+Copy `secrets.yaml.example` to `secrets.yaml` next to the example you build and fill it in. Pick a file from
+[`examples/`](examples/), set the `mac:` and the board line, and flash it:
+
+```bash
+esphome run examples/door_window.yaml
+```
+
 Building your own node
 ----------------------
 
@@ -127,7 +152,7 @@ A new model needs all four parts, so the README table never promises more than e
 1. Component in `components/shelly_blu_<model>/`
 2. Package in `packages/<model>.yaml`
 3. Example in `examples/<model>.yaml`
-4. Page in `docs/devices/<model>.md`, plus a row in the README and in [ROADMAP.md](ROADMAP.md)
+4. Page in `docs/devices/<model>.md`, plus a row in both README tables (devices, tested combinations) and in [ROADMAP.md](ROADMAP.md)
 
 Status markers in the docs: ✅ confirmed on hardware · 🟡 works in parts or checked by capture analysis only · 🧪 untested · ❌ known not to work.
 

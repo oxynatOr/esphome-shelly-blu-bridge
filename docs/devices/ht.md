@@ -2,6 +2,8 @@
 
 [← Back to the README](../../README.md) · [All devices](../../README.md#supported-devices)
 
+Shelly documentation: [product page](https://www.shelly.com/blogs/documentation/shelly-blu-h-t-zb) · [Bluetooth API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/ht_ZB)
+
 > **Status:** ✅ provisioning (bond, passkey, key read-back), offsets and the encrypted temperature, humidity, battery and button events confirmed on hardware (2026-12-19). Global pair button: not reliable, the device sends its pairing-mode flag too rarely for the bridge to see; use the device's own provisioning button.
 
 ## Features

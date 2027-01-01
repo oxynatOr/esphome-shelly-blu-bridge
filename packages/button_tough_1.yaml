@@ -86,10 +86,10 @@ shelly_blu_button_tough_1:
     device_info_button:
       name: "Read Info"
       device_id: ${slug}_device
-    # WARNING: erases all pairing data. The device has to be provisioned again.
-    factory_reset_button:
-      name: "Factory Reset"
-      device_id: ${slug}_device
+    # Resets the device to factory settings and forgets its keys: it has to be paired again.
+    # factory_reset_button:
+    #   name: "Factory Reset"
+    #   device_id: ${slug}_device
 
     buzzer_switch:
       name: "Buzzer"

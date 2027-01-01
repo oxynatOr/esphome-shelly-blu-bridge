@@ -4,8 +4,30 @@ Changelog
 All notable changes to this project. Format follows [Keep a Changelog](https://keepachangelog.com/);
 versions follow [semantic versioning](https://semver.org/).
 
-Unreleased
-----------
+0.3.0 - 2027-01-01
+------------------
+
+Needs ESPHome 2026.11.3 or newer. Tested on an ESP32-C5 with ESPHome 2026.12.3.
+
+### Highlights
+
+- **The bridge listens during a connection.** It now hears button presses while it talks to a TRV or changes a setting. A
+  gap remains while the connection is set up.
+- **Three new devices:** Door/Window Outdoor ZB, Door/Window Mini ZB and Motion ZB.
+- **TRV:** commands arrive faster, its settings are entities in Home Assistant, refused commands are reported, and its clock
+  is set correctly. First tests with the TRV V2.
+- **Easier start:** copy one YAML, no clone needed. New pages for troubleshooting and for the factory reset of every device.
+
+Several of these points come from your feedback. What became of it, and what is being worked on now, is in the
+[roadmap](ROADMAP.md).
+
+### Upgrading from 0.2.0
+
+- **The bindkey no longer appears in the log after pairing.** To see it, for Home Assistant's BTHome integration or as a
+  backup, add `bindkey_log_button` to the device in your YAML, install, and press the button. The key is stored in flash
+  as before, so a paired device does not have to be paired again. See `docs/encryption.md`.
+- **Button Tough 1: the package no longer has the "Factory Reset" button switched on**, as in the other packages: one
+  click by mistake erased the pairing. If you use it, add `factory_reset_button` to the device in your YAML.
 
 ### Added
 
@@ -28,20 +50,32 @@ Unreleased
   `display_brightness`, `display_flip`, `temperature_units`, `child_lock`, the flags `floor_heating`, `accel`,
   `auto_calibrate`, `anticlog`, `power_save`, `silent_mode`, and `device_name`. The bridge reads them once after the
   first status and again after every change; an entity shows what the TRV reports. `packages/trv.yaml` has them.
-  Tried on a TRV: writing `display_brightness`, `display_flip`, `child_lock`; reading the target limits and the
-  offset. The rest follows the Shelly documentation and is not tried.
+  Confirmed on a TRV, writing and reading back: `min_target_temperature`, `max_target_temperature`,
+  `temperature_offset`, `display_brightness`, `display_flip`, `child_lock`. The rest follows the Shelly documentation
+  and is not tried.
 - The TRV example is part of the default Docker compile check.
 - Quick start without cloning the repository: `examples/quick_start.yaml` loads the components and packages of a release
   from GitHub.
 - `docs/factory-reset.md`: how to set each device back to its factory state, and what to do to pair it again.
-- README: links to Shelly's product and Bluetooth documentation per device, a table of tested boards and devices, and
-  when the bridge is needed permanently. TRV page: what works at a glance.
+- README: shorter and restructured, with a table of tested boards and devices. The device pages link to Shelly's product
+  and Bluetooth documentation. `docs/how-it-works.md`: Bluetooth proxies, and when the bridge is needed permanently. TRV
+  page: what works at a glance.
 - README: a column that shows which devices encrypt their advertisements. The Button1 pages now recommend pairing, which
   turns encryption on; before, they only said that pairing is not needed.
 - An issue form for test reports.
+- TRV V2: pairing, values, target temperature, on/off, calibration and boost confirmed on a V2 mounted on a valve. It
+  refuses a boost until it is calibrated.
+- `docs/troubleshooting.md`: what to do when pairing fails or values are missing. `docs/pairing.md` says how to find the MAC
+  address and how to put each device into pairing mode. README: how to update to a new version.
+- `docs/multi-device.md`: how to raise the limit of 10 paired devices.
 
 ### Changed
 
+- README: shorter and in a new order. One table for the devices and one for everything that was tested (boards, firmware,
+  daily use). The explanations moved to `docs/how-it-works.md`, the repository layout and the local build to
+  `CONTRIBUTING.md`, and Shelly's links to the device pages. A drawing shows the setup with a bridge and
+  Bluetooth proxies, and `docs/how-it-works.md` explains how to add them.
+- The documentation tells the TRV V1 and V2 (both SBTR-001AEU) apart. The component for both is `shelly_blu_trv`.
 - The bridge listens to the other devices again while a connection is open (pairing, settings, TRV commands), from
   500 ms after the connection is ready. While it is being set up there is still no scan.
 - TRV: the bridge connects when it hears the TRV, instead of trying blindly until the TRV sends. It listens to the other
@@ -50,13 +84,23 @@ Unreleased
   Commands that wait longer than 60 s are reported in the log.
 - TRV: commands that are waiting are sent on the open connection, one after the other, and the state is read back once
   after the last one. Before, every command had its own connection.
-- Pairing no longer prints the bindkey. It is stored in flash as before; to see it, for Home Assistant or as a backup,
-  add `bindkey_log_button` to the device and press it.
 - The log no longer shows the content of an RPC message that contains the device's location (coordinates), only its
   length, on every log level.
+- The Docker checks and node builds use ESPHome 2026.12.3 (was 2026.12.0). Firmware built with 2026.12.0 can fail to
+  join a WPA2/WPA3 mixed network, for example on a FRITZ!Box; the README warns about that version.
+- A device whose `ble_passkey` equals the passkey it inherits (from the bridge, or the default 123456) is rejected
+  when the YAML is validated, as it already was when both stood in the same block. Give it a `passkey` of its own.
+- TRV: while pairing, the log shows the same framed request as for the other devices, with the time left, and repeats it
+  every 10 s.
+- TRV: commands for a TRV that is not paired are ignored with a warning; they used to start a pairing.
+- `packages/base.yaml`: removed `CONFIG_BT_NIMBLE_SM_BONDING` and `CONFIG_BT_NIMBLE_SM_MITM`. ESP-IDF has no such options,
+  so they had no effect; the bridge sets bonding and MITM in its code, as before.
 
 ### Fixed
 
+- The bridge asks ESPHome for AES-CCM itself. Without `packages/base.yaml` (or its `CONFIG_MBEDTLS_CCM_C` line) recent
+  ESPHome versions leave it out, and encrypted advertisements could not be decrypted.
+- RC Button 4: when pairing fails, the hint in the log says to hold two buttons, as the remote needs since firmware 1.0.22.
 - Reading a characteristic by UUID right after writing another one could return the values shifted by one, so a changed
   setting was reported as not taken and others showed wrong numbers. The read now waits until the search for the written
   characteristic has ended.
@@ -71,6 +115,20 @@ Unreleased
 - Button Tough 1: an all-zero key (encryption not active yet) is read again instead of being stored as the key.
 - Security: no passkey is logged above VERBOSE any more. The Door/Window, the H&T and the Button Tough 1 (also its
   rotated ones), and a failed key read on every model, still wrote them at DEBUG or WARN.
+- The packages for the RC Button 4, the Wall Switch 4 and the Remote Control ZB set `passkey: 123456` and so ignored
+  the `passkey` of the bridge. They inherit it now; it is written the next time the device is provisioned.
+- Factory reset: the bridge forgets the passkey of a device only once the device has confirmed the reset, and no
+  longer reports "done" when the connection ended before that.
+- A command that a device refuses is no longer taken for a success. The TRV reports a refusal inside a normal answer
+  (`"result":{"code":-102,"message":"Error"}`), seen with a boost on a TRV V2. The log now shows a warning with that
+  answer, and commands that are waiting are still sent on the same connection.
+- TRV: a failed status read is repeated after a minute at the latest, not at once, which drained the batteries.
+- TRV: a pairing that does not succeed ends after two minutes instead of connecting again and again.
+- TRV: the command queue is only used in the main loop, keeps the last of several values for the same setting and
+  holds at most 16 commands. Starting the pairing no longer removes the bond of another device that is connected.
+- TRV: the clock is set to the time at which the command is sent. It was the time at which the command was queued, so the
+  TRV's clock was late by as long as the command had waited for the TRV.
+- Docs: the HCI log contains the Wi-Fi password that `wifi_setup` sends.
 
 ### Not included
 

@@ -377,6 +377,7 @@ class ShellyBluBtHomeDevice : public ShellyBluDevice,
   void task_finish(ShellyBluTask *task, const char *result) override;
   void task_fail(ShellyBluTask *task, const char *reason, const char *hint) override;
   void task_settings_changed() override;
+  void task_device_reset() override;
   // DeviceSettingsSession: hand the task's connect and disconnect to the model's hooks.
   void settings_connected() override { on_device_settings_connected_(); }
   void settings_ended(bool connected) override { on_device_settings_ended_(connected); }

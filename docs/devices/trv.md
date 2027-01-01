@@ -1,25 +1,37 @@
-# Shelly BLU TRV (SBTR-001AEU)
+# Shelly BLU TRV V1 and V2 (SBTR-001AEU)
 
 [← Back to the README](../../README.md) · [All devices](../../README.md#supported-devices)
 
-> **Status:** ✅ pairing, status, BTHome values, target temperature and boost (set and clear) confirmed on hardware (ESPHome 2026.12.1, firmware v1.5.2); on/off, calibrate and the clock sync are tried on the device. The BTHome advertisements are not encrypted · Global pair button: no, use its own pairing.
+Shelly documentation: [product page](https://www.shelly.com/blogs/documentation/shelly-blu-trv) · [Bluetooth API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/trv)
+
+> **Status:** ✅ pairing, status, BTHome values, target temperature, on/off and boost (set and clear) confirmed on a TRV V1 (firmware v1.5.2); the same on a [V2](#trv-v2), which has to be calibrated before it takes a boost; calibrate and the clock sync are tried on the device. The BTHome advertisements are not encrypted · Global pair button: no, use its own pairing.
 
 ## What works
 
 | Function | Status |
 |---|---|
-| Pairing, target temperature, boost on and off | ✅ confirmed |
+| Pairing, target temperature, on/off, boost on and off | ✅ confirmed |
 | Temperature, battery, valve position, error messages | ✅ confirmed |
-| On/off, calibration, clock sync | ✅ tried on the device |
-| Settings: display brightness, display flip, child lock | ✅ confirmed; newer than release 0.2.0 |
-| The other [settings](#settings): limits, offset, override, flags | 🟡 in part only read, in part not tried; newer than release 0.2.0 |
-| Schedules | ❌ not supported yet |
+| Calibration, clock sync | ✅ tried on the device |
+| Settings: lowest and highest target temperature, temperature offset, display brightness, display flip, child lock | ✅ confirmed |
+| The other [settings](#settings): override, boost duration, valve, flags, units, name | 🧪 not tried |
+| Schedules | In Home Assistant or on the ESP32, see [Schedules](#schedules). The ones stored in the TRV itself are not supported |
 | Firmware update | ❌ use the Shelly app |
 | Encrypted advertisements | ❌ not possible with firmware v1.5.2, see [Encryption](#encryption) |
 
-I have used it at home every day since autumn 2026. Tested with the TRV V1 (SBTR-001AEU), firmware v1.5.2, on an
-ESP32-C5. **The TRV V2 has not been tested**; a [test report](https://github.com/oxynatOr/esphome-shelly-blu-bridge/issues/new?template=test_report.yml)
-is welcome.
+The table is for the TRV V1, firmware v1.5.2, on an ESP32-C5. I have used it at home every day since autumn 2026.
+
+### TRV V2
+
+Tested with firmware v1.5.2, mounted on a valve:
+
+- ✅ Pairing, temperature, battery, error messages, target temperature, on/off and the clock. A target that was set while
+  the TRV was out of range was sent when it came back.
+- ✅ Calibration with the button in Home Assistant: `errors` went from `not_calibrated` to `none`.
+- ✅ Boost on and off, **after the calibration**. Before it, the TRV refused every boost
+  (`"code":-102,"message":"Error"`). If you see that, look at `errors` and calibrate first.
+- 🧪 How well it regulates a room over a longer time is not evaluated yet. A
+  [test report](https://github.com/oxynatOr/esphome-shelly-blu-bridge/issues/new?template=test_report.yml) is welcome.
 
 ## Features
 
@@ -53,7 +65,8 @@ shelly_blu_trv:
 ```
 
 Pairing: press *Start Pairing*, then press the TRV's button once (pairing mode, 30 s). Holding the button for more
-than 30 seconds is the factory reset. A complete node: [`examples/trv.yaml`](../../examples/trv.yaml).
+than 30 seconds is the factory reset. The bridge tries for two minutes and shows the time left in the log; after that
+the TRV is unpaired and *Start Pairing* has to be pressed again. Commands for a TRV that is not paired are ignored. A complete node: [`examples/trv.yaml`](../../examples/trv.yaml).
 
 Optional entities of `shelly_blu_trv:` (see `packages/trv.yaml` for all of them in use):
 
@@ -101,13 +114,44 @@ default override and boost durations: 1 – 1440 minutes and 4 – 30 °C for th
 limits. The TRV's "no limit" for the override duration (the largest 32-bit number) shows as unknown.
 `min_valve_position` and the flags can also be set by the C++ methods; the entities use the same RPC.
 
-**Status** (ESPHome 2026.12.2, ESP32-C5): writing and reading back `display_brightness`, `display_flip` and
-`child_lock` confirmed on a TRV; `min_target_temperature`, `max_target_temperature` and `temperature_offset` are read,
-their write is not tried. The other settings are not tried yet. If an entity stays unknown, the TRV's answer does not have that field in the form
-the documentation describes (a failed read logs `settings: ... failed`).
+**Status** (ESPHome 2026.12.2, ESP32-C5): writing and reading back `min_target_temperature`, `max_target_temperature`,
+`temperature_offset`, `display_brightness`, `display_flip` and `child_lock` confirmed on a TRV. The other settings are
+not tried yet. If an entity stays unknown, the TRV's answer does not have that field in the form the documentation
+describes (a failed read logs `settings: ... failed`).
 
-**Left out:** schedules (`Trv.AddScheduleRule` and friends: the documentation contradicts itself on whether the cron
+**Left out:** the schedules stored in the TRV (`Trv.AddScheduleRule` and friends: the documentation contradicts itself on whether the cron
 timespec has a seconds field) and the firmware update (no RPC; the Shelly apps do it over an encrypted OTA).
+
+## Schedules
+
+| Where the schedule runs | How | State |
+|---|---|---|
+| Home Assistant | Automation that sets the climate entity | works |
+| ESP32 (the bridge) | ESPHome's [`on_time`](https://esphome.io/components/time/#on-time-trigger), see below | builds, not tried on a TRV |
+| The TRV itself | Up to 10 rules, `Trv.AddScheduleRule` | not supported by the bridge |
+
+On the ESP32, in the node of [`examples/trv.yaml`](../../examples/trv.yaml):
+
+```yaml
+substitutions:
+  timezone: Europe/Berlin          # the default is UTC
+
+shelly_blu_trv:
+  - id: !extend living_room_trv
+    climate:
+      id: living_room_heating
+
+time:
+  - id: !extend sntp_time
+    on_time:
+      - cron: "0 0 7 * * MON-FRI"  # seconds first
+        then:
+          - climate.control:
+              id: living_room_heating
+              target_temperature: 21
+```
+
+The ESP32 needs the correct time and a connection to the TRV. A time that passes while it is off or restarting is skipped.
 
 ## Encryption
 
@@ -169,4 +213,4 @@ are not tested on the device. The TRV's flags and further configuration are the 
 
 ## Compatibility
 
-Shelly BLU TRV (SBTR-001AEU), firmware v1.5.2 on ESPHome 2026.11: pairing and status verified. Firmware v1.0.1 worked on older ESPHome.
+Firmware v1.5.2 on a TRV V1 and a [V2](#trv-v2), ESPHome 2026.12.3. Firmware v1.0.1 worked on older ESPHome.

@@ -3,10 +3,11 @@
 [← Back to the README](../README.md)
 
 Pairing changes two things on a device: it writes a new passkey, and most models then create an encryption key.
-Settings you change through the bridge are stored on the device too. A factory reset erases the pairing keys and
-restores the default settings, see the
-[Shelly documentation](https://shelly-api-docs.shelly.cloud/docs-ble/common). The device can then be paired again
-like a new one.
+Settings you change through the bridge are stored on the device too. **None of this is permanent:** a factory reset erases
+the pairing keys and restores the default settings, see the
+[Shelly documentation](https://shelly-api-docs.shelly.cloud/docs-ble/common), and the device uses its factory passkey
+again. It can then be paired like a new one, with the bridge or with the Shelly app. The bridge does not change the
+firmware of the device.
 
 **For most models: take the battery out, put it back in, then hold the button for 30 seconds.** On those models the
 reset only works shortly after the battery was inserted.
@@ -22,13 +23,13 @@ reset only works shortly after the battery was inserted.
 | RC Button 4 | Re-insert the battery, hold any button for 30 s | not documented | [Shelly](https://www.shelly.com/blogs/documentation/shelly-blu-rc-button-4) |
 | Wall Switch 4 | Re-insert the battery, within 3 minutes hold any button for 30 s | LED turns on | [Shelly](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/button22_ZB) |
 | Remote Control ZB | Hold the left or right button for 30 s | all LEDs flash twice | [Shelly](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/blu_remote) |
-| TRV | Hold the button next to the battery cover for more than 30 s | not documented | [Shelly](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/trv) |
+| TRV V1 | Hold the button next to the battery cover for more than 30 s | not documented | [Shelly](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/trv) |
 
 The steps come from Shelly's documentation; not every one was tried by this project.
 
 ## From Home Assistant
 
-Every model except the TRV has an optional `factory_reset_button`. In most packages it is commented out, because it
+Every model except the TRV has an optional `factory_reset_button`. In the packages it is commented out, because it
 cannot be undone. The bridge then also forgets the passkey it remembered for the device.
 
 ## Using the device with the bridge again

@@ -30,7 +30,7 @@ class ShellyBluRcButton4 : public shelly_blu_bridge::ShellyBluButton {
   // at other handles on this model.
   bool device_info_reads_identity_() const override { return false; }
   const char *pairing_mode_hint_() const override {
-    return "hold a button for ~10 s until the remote enters pairing mode, then try again";
+    return "hold two buttons together for ~10 s until the remote enters pairing mode, then try again";
   }
   const shelly_blu_bridge::ProvisioningProfile &profile() const override {
     static const shelly_blu_bridge::ProvisioningGate gate{

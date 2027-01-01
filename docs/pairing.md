@@ -6,6 +6,38 @@ How the bridge pairs with devices and reads their encryption key. Applies to Doo
 Button1, Button Tough 1 and (not needed to receive it, and without a key) the Remote Control ZB. An unpaired Button1
 works too, but sends its events unencrypted: pair it. For what the resulting key is used for, see [Encryption](encryption.md).
 
+## Finding the MAC address
+
+The bridge needs the MAC address of each device in the YAML. Two ways to find it:
+
+- **With the bridge itself.** Install the node with the example address, press **Pair a Shelly BLU device** and put the
+  device into pairing mode. The log then shows its address and model as `UNKNOWN DEVICE IN PAIRING MODE`. Enter the address
+  in the YAML and install again. This works for the models that use the global pair button.
+- **With an Android phone.** The Shelly BLE Debug App, or any Bluetooth scanner app, lists the devices nearby with their
+  address. Press the button of the device so that it sends. iPhones do not show MAC addresses.
+
+## Putting the device into pairing mode
+
+The bridge needs **Bluetooth** pairing mode. The models with Zigbee have a second pairing mode that is only one press
+away, and the bridge cannot use it. The LED tells them apart.
+
+| Device | Bluetooth pairing | LED or sound | Not this: Zigbee pairing |
+|---|---|---|---|
+| [Button1](https://www.shelly.com/blogs/documentation/shellyblu-button1) | Hold the button for 10 s | not documented | – |
+| [Button Tough 1](https://www.shelly.com/blogs/documentation/shelly-blu-button-tough-1) | Hold the button for 10 s | a melody plays | – |
+| [RC Button 4](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU/wall_us) | Hold two buttons together for 10 s; before firmware 1.0.22 one button is enough | flashes blue | – |
+| [Wall Switch 4](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/button22_ZB) | Press any button 4 times, or hold two buttons together for 10 s | one flash every 2 s | 5 presses, two flashes every 2 s |
+| [Remote Control ZB](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/blu_remote) | Press a button 4 times quickly | LEDs run from left to right | 5 presses, LEDs run from right to left |
+| [Door/Window](https://www.shelly.com/blogs/documentation/shellyblu-door-window) | Hold the button for 10 s | not documented | – |
+| Door/Window Outdoor ZB, Mini ZB ([documented for the sibling SBDW-103C](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/dw_ZB)) | Press the button 4 times quickly, or hold it for 10 s | one flash every 2 s | 5 presses, two flashes every 2 s |
+| [H&T ZB](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/ht_ZB) | Press the button 4 times quickly, or hold it for 10 s | one flash every 2 s | 5 presses, two flashes every 2 s |
+| [Motion ZB](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/BluMotionZB) | Press the button 4 times quickly, or hold it for 10 s | flashes **blue** | 5 presses, flashes **purple** |
+| [TRV V1](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/trv) | Press the button next to the battery cover once | not documented | 3 presses |
+
+The steps come from Shelly's documentation, which is linked in the first column. If you are not sure how many presses the
+device counted, hold the button for 10 s where the table offers it. Do not hold it for 30 seconds: that is the
+[factory reset](factory-reset.md) on most models. If something goes wrong, see [Troubleshooting](troubleshooting.md).
+
 ## One button for every device
 
 `shelly_blu_bridge` can expose a single `pair_button` instead of one per device:
@@ -47,9 +79,13 @@ These three models need their own button. It is also still the way to re-provisi
 
 `passkey` on the bridge is the **new** PIN to write, inherited by any device that does not
 set its own. Only that one is global: `ble_passkey` is the PIN a device currently expects,
-and that is a per-model factory value (288466 Door/Window, 33645 Door/Window Outdoor ZB, 854519 Door/Window Mini ZB, 526527 the Button1/Tough family,
-521241 RC Button 4, 91797 Wall Switch 4, 388953 H&T ZB, 858990 Motion ZB). Setting `passkey` to any of those is rejected at config time, because
-writing a device its own current PIN is acknowledged but changes nothing.
+and that is a per-model factory value (288466 Door/Window, 33645 Door/Window Outdoor ZB, 854519 Door/Window Mini ZB,
+526527 the Button1/Tough family,
+521241 RC Button 4, 91797 Wall Switch 4, 388953 H&T ZB, 858990 Motion ZB). Setting `passkey` to any of those is
+rejected at config time, because writing a device its own current PIN is acknowledged but changes nothing. For the same
+reason a device's `ble_passkey` must not equal the `passkey` it inherits. That happens when a device already uses your
+passkey and you name it in `ble_passkey`, for instance after replacing the ESP: give that device a different `passkey`
+of its own.
 
 ## Reacting to the outcome
 

@@ -13,6 +13,8 @@
 #include <string>
 
 namespace esphome {
+class EntityBase;
+
 namespace shelly_blu_bridge {
 
 using RpcCallback       = std::function<void(bool success, const std::string &result)>;
@@ -74,6 +76,10 @@ const ShellyModel *shelly_model_by_id(uint16_t id);
 // of magnitude as the per-device wait: it has to cover walking to the device and holding
 // its button, not just the hold.
 inline constexpr uint32_t GLOBAL_PAIR_WINDOW_MS = 120000;
+
+// "Name (MAC)" for messages to the user. The name is the one of the entity's sub-device, else the entity's own name
+// without what follows the last " - ". Without an entity only the MAC.
+std::string device_log_label(const EntityBase *entity, const uint8_t *addr);
 
 class ShellyBluDevice {
  public:

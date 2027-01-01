@@ -7,6 +7,11 @@ When a device behaves differently on the bridge than in the official app, the lo
 the Bluetooth host and the controller, in both directions. That is the same kind of record an Android phone writes
 (`btsnoop_hci.log`), so the two can be compared packet by packet.
 
+> **The log contains secrets.** It records the traffic before Bluetooth encrypts it. After `wifi_setup` that includes
+> the **Wi-Fi name and password**, readable by anyone who converts the hex, and other calls can carry PINs and keys. The
+> converted btsnoop file contains the same. Use a throwaway Wi-Fi password for the recording, or change the password
+> afterwards, and do not post either file in an issue unless you have checked it.
+
 ## Switch it on
 
 Build the firmware with the ESP-IDF option `CONFIG_BT_HCI_LOG_DEBUG_EN`. `examples/debug_hci_log.yaml` is the

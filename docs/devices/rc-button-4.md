@@ -2,6 +2,8 @@
 
 [← Back to the README](../../README.md) · [All devices](../../README.md#supported-devices)
 
+Shelly documentation: [product page](https://www.shelly.com/blogs/documentation/shelly-blu-rc-button-4) · [Bluetooth API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU/wall_us)
+
 > **Status:** ✅ pairing and the encrypted events `press`, `double_press`, `triple_press`, `long_press` and `hold` confirmed on hardware (2026-12-19) · Global pair button: yes.
 
 ## Features
@@ -24,8 +26,9 @@ shelly_blu_rc_button_4:
     bridge_id: ble_bridge
     mac_address: "AA:BB:CC:00:00:01"
 
-    # Provisioning model observed on SBBT-004CUS
-    passkey: 123456
+    # passkey: the new PIN that provisioning writes (default: the bridge-wide passkey, or 123456).
+    # passkey: 654321
+    # The factory PIN of the SBBT-004CUS.
     ble_passkey: 521241
 
     # Optional after provisioning / from Shelly app

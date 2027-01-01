@@ -2,6 +2,8 @@
 
 [← Back to the README](../../README.md) · [All devices](../../README.md#supported-devices)
 
+Shelly documentation: [Bluetooth API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/BluMotionZB)
+
 > **Status:** ✅ confirmed on hardware (ESP32-C5, device firmware 1.2.20): pairing, encrypted advertisements, motion and clear, light level, button, beacon mode, and changing hold time, sensitivity, LED and the bright threshold. Not tried: `zigbee_switch`, writing `dark_threshold`, and the `timeout`. Built from a capture of the official app and the [Shelly API documentation](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/BluMotionZB).
 
 ## Features

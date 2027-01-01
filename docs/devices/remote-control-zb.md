@@ -2,6 +2,8 @@
 
 [← Back to the README](../../README.md) · [All devices](../../README.md#supported-devices)
 
+Shelly documentation: [product page](https://www.shelly.com/blogs/documentation/shelly-blu-remote-control-zb) · [Bluetooth API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/blu_remote)
+
 > **Status:** ✅ both buttons (`press`), wheel, channel and magic wand received on a live node (2026-12-19); `hold` is not sent by the tested device · Global pair button: no, use the device's own provisioning button (the pairing flag has never been seen on this model).
 
 Two push buttons, a scroll wheel, a 3-axis "magic wand" orientation and four channels

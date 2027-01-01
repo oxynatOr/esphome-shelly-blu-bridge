@@ -89,6 +89,9 @@ common.add_event_schema(schema, (CONF_ON_PRESS,), ShellyBluMotionPressTrigger)
 CONFIG_SCHEMA = common.finish_schema(schema)
 
 
+FINAL_VALIDATE_SCHEMA = common.final_validate_passkeys
+
+
 async def to_code(config):
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
