@@ -77,7 +77,7 @@ Bulb Gen3).
 | TRV V2 | v1.5.2 | ✅ ² | ➖ | ➖ | ➖ | ➖ | |
 
 - All boards run the same code. ¹ Tested there (C6: an ESP32-C6 Zero): pairing, key read-back and device info.
-- ² Not mounted on a valve: pairing, values, target temperature and on/off work, a boost was refused. See [TRV](docs/devices/trv.md).
+- ² Mounted on a valve. It has to be calibrated before it takes a boost, see [TRV](docs/devices/trv.md#trv-v2).
 - *Firmware* is the tested version, where noted. Others should work, but GATT handles may differ.
 - *In daily use* means in my own home, on an ESP32-C5. Your setup may behave differently.
 - If the bridge controls your heating, keep an eye on it for the first few days.
