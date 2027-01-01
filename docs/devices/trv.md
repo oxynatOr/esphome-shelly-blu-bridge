@@ -1,10 +1,10 @@
-# Shelly BLU TRV V1 (SBTR-001AEU)
+# Shelly BLU TRV V1 and V2 (SBTR-001AEU)
 
 [← Back to the README](../../README.md) · [All devices](../../README.md#supported-devices)
 
 Shelly documentation: [product page](https://www.shelly.com/blogs/documentation/shelly-blu-trv) · [Bluetooth API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/trv)
 
-> **Status:** ✅ pairing, status, BTHome values, target temperature, on/off and boost (set and clear) confirmed on hardware (ESPHome 2026.12.2, firmware v1.5.2); calibrate and the clock sync are tried on the device. The BTHome advertisements are not encrypted · Global pair button: no, use its own pairing.
+> **Status:** ✅ pairing, status, BTHome values, target temperature, on/off and boost (set and clear) confirmed on a TRV V1 (firmware v1.5.2); the [V2](#trv-v2) was tested without a valve; calibrate and the clock sync are tried on the device. The BTHome advertisements are not encrypted · Global pair button: no, use its own pairing.
 
 ## What works
 
@@ -13,15 +13,24 @@ Shelly documentation: [product page](https://www.shelly.com/blogs/documentation/
 | Pairing, target temperature, on/off, boost on and off | ✅ confirmed |
 | Temperature, battery, valve position, error messages | ✅ confirmed |
 | Calibration, clock sync | ✅ tried on the device |
-| Settings: lowest and highest target temperature, temperature offset, display brightness, display flip, child lock | ✅ confirmed; newer than release 0.2.0 |
-| The other [settings](#settings): override, boost duration, valve, flags, units, name | 🧪 not tried; newer than release 0.2.0 |
+| Settings: lowest and highest target temperature, temperature offset, display brightness, display flip, child lock | ✅ confirmed |
+| The other [settings](#settings): override, boost duration, valve, flags, units, name | 🧪 not tried |
 | Schedules | ❌ not supported yet |
 | Firmware update | ❌ use the Shelly app |
 | Encrypted advertisements | ❌ not possible with firmware v1.5.2, see [Encryption](#encryption) |
 
-I have used it at home every day since autumn 2026. Tested with the TRV V1 (SBTR-001AEU), firmware v1.5.2, on an
-ESP32-C5. **The TRV V2 has not been tested**; a [test report](https://github.com/oxynatOr/esphome-shelly-blu-bridge/issues/new?template=test_report.yml)
-is welcome.
+The table is for the TRV V1, firmware v1.5.2, on an ESP32-C5. I have used it at home every day since autumn 2026.
+
+### TRV V2
+
+Tested with firmware v1.5.2, but not mounted on a valve:
+
+- ✅ Pairing, temperature, battery, error messages, target temperature, on/off and the clock. A target that was set while
+  the TRV was out of range was sent when it came back.
+- ❌ It refused a boost (`"code":-102,"message":"Error"`). It does not say why; not being mounted and calibrated is the
+  likely reason, but that is not confirmed.
+- 🧪 Calibration and moving a valve are not tried. A [test report](https://github.com/oxynatOr/esphome-shelly-blu-bridge/issues/new?template=test_report.yml)
+  from a mounted V2 is welcome.
 
 ## Features
 
@@ -55,8 +64,8 @@ shelly_blu_trv:
 ```
 
 Pairing: press *Start Pairing*, then press the TRV's button once (pairing mode, 30 s). Holding the button for more
-than 30 seconds is the factory reset. The bridge tries for two minutes; after that the TRV is unpaired and *Start
-Pairing* has to be pressed again. Commands for a TRV that is not paired are ignored. A complete node: [`examples/trv.yaml`](../../examples/trv.yaml).
+than 30 seconds is the factory reset. The bridge tries for two minutes and shows the time left in the log; after that
+the TRV is unpaired and *Start Pairing* has to be pressed again. Commands for a TRV that is not paired are ignored. A complete node: [`examples/trv.yaml`](../../examples/trv.yaml).
 
 Optional entities of `shelly_blu_trv:` (see `packages/trv.yaml` for all of them in use):
 
@@ -172,4 +181,4 @@ are not tested on the device. The TRV's flags and further configuration are the 
 
 ## Compatibility
 
-Shelly BLU TRV V1 (SBTR-001AEU), firmware v1.5.2 on ESPHome 2026.11: pairing and status verified. Firmware v1.0.1 worked on older ESPHome.
+Firmware v1.5.2 on a TRV V1 and a [V2](#trv-v2), ESPHome 2026.12.3. Firmware v1.0.1 worked on older ESPHome.

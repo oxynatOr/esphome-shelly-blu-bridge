@@ -4,8 +4,10 @@ Changelog
 All notable changes to this project. Format follows [Keep a Changelog](https://keepachangelog.com/);
 versions follow [semantic versioning](https://semver.org/).
 
-Unreleased
-----------
+0.3.0 - 2027-01-01
+------------------
+
+Needs ESPHome 2026.11.3 or newer. Tested on an ESP32-C5 with ESPHome 2026.12.3.
 
 ### Upgrading from 0.2.0
 
@@ -49,7 +51,8 @@ Unreleased
 - README: a column that shows which devices encrypt their advertisements. The Button1 pages now recommend pairing, which
   turns encryption on; before, they only said that pairing is not needed.
 - An issue form for test reports.
-- README: the device table names the TRV V1. The TRV V2 has not been tested.
+- TRV V2: pairing, values, target temperature and on/off confirmed on a V2 that was not mounted on a valve. It refused a
+  boost; calibration is not tried. See `docs/devices/trv.md`.
 - `docs/troubleshooting.md`: what to do when pairing fails or values are missing. `docs/pairing.md` says how to find the MAC
   address and how to put each device into pairing mode. README: how to update to a new version.
 - `docs/multi-device.md`: how to raise the limit of 10 paired devices.
@@ -60,7 +63,7 @@ Unreleased
   daily use). The explanations moved to `docs/how-it-works.md`, the repository layout and the local build to
   `CONTRIBUTING.md`, and Shelly's links to the device pages. A drawing shows the setup with a bridge and
   Bluetooth proxies, and `docs/how-it-works.md` explains how to add them.
-- The documentation calls the TRV (SBTR-001AEU) "TRV V1", since the V2 is not tested. The component is still `shelly_blu_trv`.
+- The documentation tells the TRV V1 and V2 (both SBTR-001AEU) apart. The component for both is `shelly_blu_trv`.
 - The bridge listens to the other devices again while a connection is open (pairing, settings, TRV commands), from
   500 ms after the connection is ready. While it is being set up there is still no scan.
 - TRV: the bridge connects when it hears the TRV, instead of trying blindly until the TRV sends. It listens to the other
@@ -105,7 +108,7 @@ Unreleased
 - Factory reset: the bridge forgets the passkey of a device only once the device has confirmed the reset, and no
   longer reports "done" when the connection ended before that.
 - A command that a device refuses is no longer taken for a success. The TRV reports a refusal inside a normal answer
-  (`"result":{"code":-102,"message":"Error"}`), seen with a boost. The log now shows a warning with that
+  (`"result":{"code":-102,"message":"Error"}`), seen with a boost on a TRV V2. The log now shows a warning with that
   answer, and commands that are waiting are still sent on the same connection.
 - TRV: a failed status read is repeated after a minute at the latest, not at once, which drained the batteries.
 - TRV: a pairing that does not succeed ends after two minutes instead of connecting again and again.

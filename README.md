@@ -37,17 +37,17 @@ documentation.
 | [Wall Switch 4](docs/devices/wall-switch-4.md) | SBBT-104CEU | 4 buttons, hold | 🔑 | global | `wall_switch_4` |
 | [Remote Control ZB](docs/devices/remote-control-zb.md) | SBRC-005B | Buttons, wheel, channel, magic wand | 🔓 | own | `remote_control_zb` |
 | [Door/Window](docs/devices/door-window.md) | SBDW-002C | Contact, lux, tilt, battery | 🔑 | global | `door_window` |
-| [Door/Window Outdoor ZB](docs/devices/door-window-zb.md) | SBDW-302C | Contact, tilt, battery; angle threshold | 🔑 | global | `door_window_zb` ² |
-| [Door/Window Mini ZB](docs/devices/door-window-zb.md) | SBDW-203C | Contact, tilt, light level, battery; thresholds | 🔑 | global | `door_window_mini_zb` ² |
+| [Door/Window Outdoor ZB](docs/devices/door-window-zb.md) | SBDW-302C | Contact, tilt, battery; angle threshold | 🔑 | global | `door_window_zb` |
+| [Door/Window Mini ZB](docs/devices/door-window-zb.md) | SBDW-203C | Contact, tilt, light level, battery; thresholds | 🔑 | global | `door_window_mini_zb` |
 | [H&T ZB](docs/devices/ht.md) | SBHT-203C | Temperature, humidity, battery | 🔑 | own | `ht` |
-| [Motion ZB](docs/devices/motion.md) | SBMO-103Z | Motion, light level, battery; sensitivity, hold time | 🔑 | global | `motion` ² |
-| [TRV V1](docs/devices/trv.md) | SBTR-001AEU | Climate entity, boost, calibration, errors, settings | 🔓 | own | `trv` ¹ |
+| [Motion ZB](docs/devices/motion.md) | SBMO-103Z | Motion, light level, battery; sensitivity, hold time | 🔑 | global | `motion` |
+| [TRV V1, V2](docs/devices/trv.md) | SBTR-001AEU | Climate entity, boost, calibration, errors, settings | 🔓 | own | `trv` ¹ |
 
 - **Encrypted:** 🔑 the device encrypts its advertisements once it is paired. 🔓 its firmware cannot do that, see
   [Encryption](docs/encryption.md#exceptions).
 - **Pair button:** *global* is the one button of the bridge for all devices, *own* is a separate button for this device, see
   [Pairing](docs/pairing.md).
-- ¹ also needs `packages/time.yaml`. ² newer than release v0.2.0, only on `main` so far; so are the settings of the TRV.
+- ¹ also needs `packages/time.yaml`.
 
 The bridge can also set up the Wi-Fi of [Shelly Gen3 devices](docs/rpc-wifi-setup.md) over Bluetooth (confirmed with the
 Bulb Gen3).
@@ -69,11 +69,13 @@ Bulb Gen3).
 | H&T ZB | | ✅ | ✅ ¹ | ✅ ¹ | ✅ ¹ | ✅ ¹ | mid-November 2026 |
 | Motion ZB | v1.2.20 | ✅ | ➖ | ➖ | ➖ | ➖ | |
 | TRV V1 | v1.5.2 | ✅ | ➖ | ➖ | ➖ | ➖ | autumn 2026 |
+| TRV V2 | v1.5.2 | ✅ ² | ➖ | ➖ | ➖ | ➖ | |
 
 - All boards run the same code. ¹ Tested there (C6: an ESP32-C6 Zero): pairing, key read-back and device info.
+- ² Not mounted on a valve: pairing, values, target temperature and on/off work, a boost was refused. See [TRV](docs/devices/trv.md).
 - *Firmware* is the tested version, where noted. Others should work, but GATT handles may differ.
 - *In daily use* means in my own home, on an ESP32-C5. Your setup may behave differently.
-- The TRV V2 is not tested. If the bridge controls your heating, keep an eye on it for the first few days.
+- If the bridge controls your heating, keep an eye on it for the first few days.
 
 ## Quick start
 
@@ -95,13 +97,13 @@ substitutions:
   friendly_name: Shelly BLU Bridge
 
 external_components:
-  - source: github://oxynatOr/esphome-shelly-blu-bridge@v0.2.0
+  - source: github://oxynatOr/esphome-shelly-blu-bridge@v0.3.0
     components: [shelly_blu_bridge, shelly_blu_door_window]
 
 packages:
   shelly_blu:
     url: https://github.com/oxynatOr/esphome-shelly-blu-bridge
-    ref: v0.2.0                       # same version as above
+    ref: v0.3.0                       # same version as above
     files:
       - boards/esp32dev.yaml          # your board
       - packages/base.yaml
@@ -156,7 +158,7 @@ There is a complete node for every device in [`examples/`](examples/). More in [
 
 ### Updating
 
-Change the version in both places of your YAML (`@v0.2.0` and `ref: v0.2.0`) to the new one and install again. The ESP32
+Change the version in both places of your YAML (`@v0.3.0` and `ref: v0.3.0`) to the new one and install again. The ESP32
 keeps keys and passkeys, unless you erase its flash. The [changelog](CHANGELOG.md) says what is new.
 
 ## Good to know

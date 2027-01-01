@@ -117,4 +117,4 @@ Treat the key like a password: keep it in `secrets.yaml`
   the official app. No key is needed or available; see its [device page](devices/remote-control-zb.md).
 - The **TRV V1** (firmware v1.5.2) advertises unencrypted: it takes a passkey as its PIN but makes no key, which
   looks like a firmware limitation. It is
-  controlled over a bonded, encrypted connection. See its [device page](devices/trv.md).
+  controlled over a bonded, encrypted connection. The V2 advertises unencrypted too. See its [device page](devices/trv.md).

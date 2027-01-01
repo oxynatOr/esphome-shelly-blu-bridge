@@ -16,6 +16,8 @@ names the step, the reason and what to do.
 | `no button press arrived` | Press the device's button when the log asks for it, not before |
 | `the device refused to bond` | [Factory reset](factory-reset.md) the device and pair again |
 | `the device is still unencrypted` | `passkey` must be different from the PIN the device uses now (`ble_passkey`) |
+| `pvcy_add_entry failed; rc=519` in red | Harmless. A small list in the Bluetooth chip, for devices that change their address, is full. Shelly BLU devices keep their address, and the pairing is already stored |
+| `No record found for the given address` and `Encryption failed` while pairing a TRV | Normal until you press the button on the TRV: it refuses every attempt before that |
 
 Keep the device within a few metres of the bridge while pairing. Bluetooth proxies do not help here.
 
@@ -34,7 +36,7 @@ Keep the device within a few metres of the bridge while pairing. Bluetooth proxi
 | What you see | What to do |
 |---|---|
 | The configuration check complains about `bluetooth_proxy`, `esp32_ble_tracker` or `ble_client` | They cannot run on the bridge node, see [How it works](how-it-works.md) |
-| `shelly_blu_motion` or a TRV setting is unknown | It is newer than release v0.2.0. Use `main` instead of `v0.2.0` in both places of your YAML until the next release |
+| `shelly_blu_motion`, `shelly_blu_door_window_zb` or a TRV setting is unknown | They came with v0.3.0. Change the version in both places of your YAML, see [Updating](../README.md#updating) |
 
 ## Still stuck?
 
