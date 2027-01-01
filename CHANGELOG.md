@@ -63,8 +63,8 @@ Several of these points come from your feedback. What became of it, and what is 
 - README: a column that shows which devices encrypt their advertisements. The Button1 pages now recommend pairing, which
   turns encryption on; before, they only said that pairing is not needed.
 - An issue form for test reports.
-- TRV V2: pairing, values, target temperature and on/off confirmed on a V2 that was not mounted on a valve. It refused a
-  boost; calibration is not tried. See `docs/devices/trv.md`.
+- TRV V2: pairing, values, target temperature, on/off, calibration and boost confirmed on a V2 mounted on a valve. It
+  refuses a boost until it is calibrated.
 - `docs/troubleshooting.md`: what to do when pairing fails or values are missing. `docs/pairing.md` says how to find the MAC
   address and how to put each device into pairing mode. README: how to update to a new version.
 - `docs/multi-device.md`: how to raise the limit of 10 paired devices.

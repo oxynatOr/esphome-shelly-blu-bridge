@@ -16,7 +16,7 @@ Shelly BLU Bridge is a hobby project; this list shows direction, not promises or
 | RC Button 4 | SBBT-004CUS | Events, secure mode, provisioning |
 | Wall Switch 4 | SBBT-104CEU | Events, secure mode, provisioning, confirmed on hardware |
 | Remote Control ZB | SBRC-005B | Buttons and wheel; Just-Works bond, no encrypted advertisements |
-| TRV V1, V2 | SBTR-001AEU | Pairing, status, target, boost, on/off, calibration, errors and clock on hardware (firmware v1.5.2); advertisements unencrypted; schedules in the TRV itself not supported; V2 tested unmounted only (no boost, no calibration) |
+| TRV V1, V2 | SBTR-001AEU | Pairing, status, target, boost, on/off, calibration, errors and clock on hardware (firmware v1.5.2); advertisements unencrypted; schedules in the TRV itself not supported; V2 tested on a valve, including calibration and boost |
 
 ## In progress
 
@@ -34,7 +34,7 @@ connection first run on my own devices.
 
 Use the [test report form](https://github.com/oxynatOr/esphome-shelly-blu-bridge/issues/new?template=test_report.yml), also when something does not work.
 
-- A TRV V2 that is mounted on a valve: boost and calibration
+- A TRV V2 in daily use: how well it regulates the room
 - Any device on an ESP32, S3, C3 or C6. So far only the H&T ZB was tried there
 
 ## What became of the feedback

@@ -4,7 +4,7 @@
 
 Shelly documentation: [product page](https://www.shelly.com/blogs/documentation/shelly-blu-trv) · [Bluetooth API](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/trv)
 
-> **Status:** ✅ pairing, status, BTHome values, target temperature, on/off and boost (set and clear) confirmed on a TRV V1 (firmware v1.5.2); the [V2](#trv-v2) was tested without a valve; calibrate and the clock sync are tried on the device. The BTHome advertisements are not encrypted · Global pair button: no, use its own pairing.
+> **Status:** ✅ pairing, status, BTHome values, target temperature, on/off and boost (set and clear) confirmed on a TRV V1 (firmware v1.5.2); the same on a [V2](#trv-v2), which has to be calibrated before it takes a boost; calibrate and the clock sync are tried on the device. The BTHome advertisements are not encrypted · Global pair button: no, use its own pairing.
 
 ## What works
 
@@ -23,14 +23,15 @@ The table is for the TRV V1, firmware v1.5.2, on an ESP32-C5. I have used it at 
 
 ### TRV V2
 
-Tested with firmware v1.5.2, but not mounted on a valve:
+Tested with firmware v1.5.2, mounted on a valve:
 
 - ✅ Pairing, temperature, battery, error messages, target temperature, on/off and the clock. A target that was set while
   the TRV was out of range was sent when it came back.
-- ❌ It refused a boost (`"code":-102,"message":"Error"`). It does not say why; not being mounted and calibrated is the
-  likely reason, but that is not confirmed.
-- 🧪 Calibration and moving a valve are not tried. A [test report](https://github.com/oxynatOr/esphome-shelly-blu-bridge/issues/new?template=test_report.yml)
-  from a mounted V2 is welcome.
+- ✅ Calibration with the button in Home Assistant: `errors` went from `not_calibrated` to `none`.
+- ✅ Boost on and off, **after the calibration**. Before it, the TRV refused every boost
+  (`"code":-102,"message":"Error"`). If you see that, look at `errors` and calibrate first.
+- 🧪 How well it regulates a room over a longer time is not evaluated yet. A
+  [test report](https://github.com/oxynatOr/esphome-shelly-blu-bridge/issues/new?template=test_report.yml) is welcome.
 
 ## Features
 
