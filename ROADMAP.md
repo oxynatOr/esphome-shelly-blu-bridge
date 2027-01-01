@@ -16,7 +16,7 @@ Shelly BLU Bridge is a hobby project; this list shows direction, not promises or
 | RC Button 4 | SBBT-004CUS | Events, secure mode, provisioning |
 | Wall Switch 4 | SBBT-104CEU | Events, secure mode, provisioning, confirmed on hardware |
 | Remote Control ZB | SBRC-005B | Buttons and wheel; Just-Works bond, no encrypted advertisements |
-| TRV V1, V2 | SBTR-001AEU | Pairing, status, target, boost, on/off, calibration, errors and clock on hardware (firmware v1.5.2); advertisements unencrypted; schedules in the TRV itself not supported, use Home Assistant; V2 tested unmounted only (no boost, no calibration) |
+| TRV V1, V2 | SBTR-001AEU | Pairing, status, target, boost, on/off, calibration, errors and clock on hardware (firmware v1.5.2); advertisements unencrypted; schedules in the TRV itself not supported; V2 tested unmounted only (no boost, no calibration) |
 
 ## In progress
 
@@ -51,7 +51,7 @@ Articles about earlier versions named some weak points. This is where they stand
 
 ## Later
 
-- [ ] The schedules stored in the TRV itself, which also run without Home Assistant. Schedules in Home Assistant work today, with automations
+- [ ] The schedules stored in the TRV itself (up to 10). Schedules in Home Assistant or on the ESP32 are [possible today](docs/devices/trv.md#schedules)
 - [ ] More Shelly BLU models once a capture of each is available
 - [ ] Documentation of the pairing flow per device, with the log output to expect
 - [ ] Pairing status LED patterns that work without Home Assistant

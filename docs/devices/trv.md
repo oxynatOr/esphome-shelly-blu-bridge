@@ -15,7 +15,7 @@ Shelly documentation: [product page](https://www.shelly.com/blogs/documentation/
 | Calibration, clock sync | ✅ tried on the device |
 | Settings: lowest and highest target temperature, temperature offset, display brightness, display flip, child lock | ✅ confirmed |
 | The other [settings](#settings): override, boost duration, valve, flags, units, name | 🧪 not tried |
-| Schedules | Use Home Assistant, for example an automation. The schedules stored in the TRV itself are not supported |
+| Schedules | In Home Assistant or on the ESP32, see [Schedules](#schedules). The ones stored in the TRV itself are not supported |
 | Firmware update | ❌ use the Shelly app |
 | Encrypted advertisements | ❌ not possible with firmware v1.5.2, see [Encryption](#encryption) |
 
@@ -118,8 +118,39 @@ limits. The TRV's "no limit" for the override duration (the largest 32-bit numbe
 not tried yet. If an entity stays unknown, the TRV's answer does not have that field in the form the documentation
 describes (a failed read logs `settings: ... failed`).
 
-**Left out:** schedules (`Trv.AddScheduleRule` and friends: the documentation contradicts itself on whether the cron
+**Left out:** the schedules stored in the TRV (`Trv.AddScheduleRule` and friends: the documentation contradicts itself on whether the cron
 timespec has a seconds field) and the firmware update (no RPC; the Shelly apps do it over an encrypted OTA).
+
+## Schedules
+
+| Where the schedule runs | How | State |
+|---|---|---|
+| Home Assistant | Automation that sets the climate entity | works |
+| ESP32 (the bridge) | ESPHome's [`on_time`](https://esphome.io/components/time/#on-time-trigger), see below | builds, not tried on a TRV |
+| The TRV itself | Up to 10 rules, `Trv.AddScheduleRule` | not supported by the bridge |
+
+On the ESP32, in the node of [`examples/trv.yaml`](../../examples/trv.yaml):
+
+```yaml
+substitutions:
+  timezone: Europe/Berlin          # the default is UTC
+
+shelly_blu_trv:
+  - id: !extend living_room_trv
+    climate:
+      id: living_room_heating
+
+time:
+  - id: !extend sntp_time
+    on_time:
+      - cron: "0 0 7 * * MON-FRI"  # seconds first
+        then:
+          - climate.control:
+              id: living_room_heating
+              target_temperature: 21
+```
+
+The ESP32 needs the correct time and a connection to the TRV. A time that passes while it is off or restarting is skipped.
 
 ## Encryption
 
